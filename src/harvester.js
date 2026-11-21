@@ -1,6 +1,6 @@
 /* Harvester ant engine: the red harvester ant, Pogonomyrmex barbatus, foraging and patrolling.
  * No page needed. tools/build.py puts this file into the page; tests/harvester.mjs runs it in Node.
- * Units: metres, seconds, radians. The nest entrance is at (0, 0); y points north.
+ * Units: meters, seconds, radians. The nest entrance is at (0, 0); y points north.
  *
  * Every number the engine uses comes from FACTS below, which says where it came from and how sure we are:
  *   measured   a number from a paper that was read (see merge/FACTS-foraging.md)
@@ -25,10 +25,10 @@ const Harvester = (() => {
     gordonHolldobler1987: { cite: "Gordon & Hölldobler 1987", title: "Worker longevity in harvester ants. Psyche 94: 341", link: "https://core.ac.uk/download/194599137.pdf" },
     greene2007: { cite: "Greene & Gordon 2007", title: "How patrollers set foraging direction in harvester ants. American Naturalist 170(6)", link: "https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf" },
     nova2022: { cite: "Nova et al. 2022", title: "Individual variation does not regulate foraging response to humidity in harvester ant colonies. Frontiers in Ecology and Evolution 9: 756204", link: "https://par.nsf.gov/servlets/purl/10389247" },
-    pinter2013: { cite: "Pinter-Wollman et al. 2013", title: "Harvester ants use interactions to regulate forager activation and availability. Animal Behaviour", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" },
+    pinter2013: { cite: "Pinter-Wollman et al. 2013", title: "Harvester ants use interactions to regulate forager activation and availability. Animal Behavior", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" },
     prabhakar2012: { cite: "Prabhakar et al. 2012", title: "The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670", link: "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" },
-    roeder2022: { cite: "Roeder et al. 2022", title: "Thermal tolerance regulates foraging behaviour of ants. Ecological Entomology", link: "https://doi.org/10.1111/een.13118" },
-    schafer2006: { cite: "Schafer et al. 2006", title: "Forager activation and food availability in harvester ants. Animal Behaviour", link: "https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200" },
+    roeder2022: { cite: "Roeder et al. 2022", title: "Thermal tolerance regulates foraging behavior of ants. Ecological Entomology", link: "https://doi.org/10.1111/een.13118" },
+    schafer2006: { cite: "Schafer et al. 2006", title: "Forager activation and food availability in harvester ants. Animal Behavior", link: "https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200" },
     wu1989: { cite: "Wu 1989", title: "Home range orientation of the harvester ant Pogonomyrmex barbatus. Bulletin of the Institute of Zoology, Academia Sinica 28: 87", link: "https://zoolstud.sinica.edu.tw/Journals/28.2/87.pdf" },
   };
 
@@ -47,7 +47,7 @@ const Harvester = (() => {
     { id: "tripsEndWithFood", value: 115 / 116, unit: "share", grade: M, says: "Nearly every trip ends with a seed: 115 of 116 that were followed.", sources: ["beverly2009"] },
     { id: "tripMinutes", value: 13.1, unit: "min", grade: M, says: "A foraging trip lasts 13 minutes on average (median 9.6, from 1.5 to 47). Colony averages run from 7 to 27 minutes.", sources: ["beverly2009", "gordon2002"] },
     { id: "searchShare", value: 0.56, unit: "share", grade: M, says: "A forager spends over half its trip (56%) searching. How long a trip takes depends on the search, not the distance.", sources: ["beverly2009"] },
-    { id: "siteFidelity", value: 0.34, unit: "m", grade: M, says: "A forager goes back to where it last found a seed: its next trip ends within about half a metre of the last (median 0.34 m).", sources: ["beverly2009"] },
+    { id: "siteFidelity", value: 0.34, unit: "m", grade: M, says: "A forager goes back to where it last found a seed: its next trip ends within about half a meter of the last (median 0.34 m).", sources: ["beverly2009"] },
     { id: "tripsPerForager", value: [1, 25], unit: "trips a day", grade: M, says: "A forager makes 1 to 25 trips in a day. Most make a few and a few make many.", sources: ["beverly2009"] },
     { id: "nestMinutes", value: [1, 2], unit: "min", grade: M, says: "A forager spends 1 to 2 minutes in the nest between trips, and drops its seed in the entrance chamber.", sources: ["gordon2025"] },
     { id: "patrollersFirst", value: true, unit: "", grade: M, says: "Patrollers come out first, soon after sunrise. Foragers come out only when patrollers return safely. If the patrollers are taken away, foraging does not start.", sources: ["gordon2002", "greene2007"] },
@@ -61,11 +61,11 @@ const Harvester = (() => {
     { id: "standIn", value: 5, unit: "real ants per ant shown", grade: D, set: true, says: "How many real foragers one ant on the screen stands for.", sources: ["schafer2006"] },
     { id: "trailPatrollers", value: 4, unit: "ants", grade: D, set: true, says: "About 50 patrollers are active against about 1,000 foragers, so 6 here: 4 on the trails and 2 on the mound. How the 50 divide between the two kinds was not found.", sources: ["gordon2002"] },
     { id: "moundPatrollers", value: 2, unit: "ants", grade: D, set: true, says: "Nest mound patrollers: see trail patrollers.", sources: ["gordon2002"] },
-    { id: "speed", value: 0.03, unit: "m/s", grade: D, set: true, lab: { min: 0.01, max: 0.08, name: "Walking speed (metres a second)", short: "Walking speed (m/s)", values: "0.015, 0.03, 0.045, 0.06" },
+    { id: "speed", value: 0.03, unit: "m/s", grade: D, set: true, lab: { min: 0.01, max: 0.08, name: "Walking speed (meters a second)", short: "Walking speed (m/s)", values: "0.015, 0.03, 0.045, 0.06" },
       says: "Walking speed, about 3 cm a second. This is arithmetic, not a measurement: a 10.7 m round trip in the 44% of 13.1 minutes not spent searching.", sources: ["beverly2009"] },
     { id: "siteMean", value: 5.4, unit: "m", grade: M, set: true, says: "A trip ends 5.4 m from the nest on average (1.4 to 13 m). The ground shown is about 12 m across, so trips here are a little shorter.", sources: ["beverly2009"] },
     { id: "siteMin", value: 1.4, unit: "m", grade: M, set: true, says: "The nearest a followed trip ended to the nest.", sources: ["beverly2009"] },
-    { id: "seedDensity", value: 5, unit: "seeds per square metre", grade: D, set: true, lab: { min: 0.3, max: 10, name: "Seeds on the ground (per square metre)", short: "Seeds per square metre", values: "1.25, 2.5, 5, 10" },
+    { id: "seedDensity", value: 5, unit: "seeds per square meter", grade: D, set: true, lab: { min: 0.3, max: 10, name: "Seeds on the ground (per square meter)", short: "Seeds per square meter", values: "1.25, 2.5, 5, 10" },
       says: "How thickly seeds lie. Fitted, not measured: set so that a search takes about as long as the measured 56% of a 13-minute trip.", sources: ["beverly2009"] },
     { id: "seedSense", value: 0.02, unit: "m", grade: U, set: true, says: "How close an ant must come to notice a seed." },
     { id: "searchRadius", value: 0.25, unit: "m", grade: U, set: true, says: "A forager starts its search within this distance of the place it was heading for." },
@@ -97,7 +97,7 @@ const Harvester = (() => {
     { id: "dusk", value: 19 * 3600, unit: "s after midnight", grade: U, set: true, says: "If the ground never gets too hot, the colony still comes in at dusk, taken as 7 in the evening." },
     { id: "tempDawn", value: 22, unit: "°C", grade: U, set: true, says: "Ground temperature at sunrise. The curve through the day is a simple one, not measured." },
     { id: "tempPeak", value: 62, unit: "°C", grade: U, set: true, lab: { min: 30, max: 70, name: "Hottest the ground gets (°C)", short: "Hottest ground (°C)", values: "45, 55, 62, 70" }, says: "Ground temperature at its hottest, at 2 in the afternoon. A simple curve, not measured." },
-    { id: "moundTrip", value: [60, 180], unit: "s", grade: M, set: true, says: "Nest mound patrollers stay within a few centimetres of the entrance for up to a few minutes.", sources: ["gordon2002"] },
+    { id: "moundTrip", value: [60, 180], unit: "s", grade: M, set: true, says: "Nest mound patrollers stay within a few centimeters of the entrance for up to a few minutes.", sources: ["gordon2002"] },
     { id: "circuitTrip", value: [300, 600], unit: "s", grade: M, set: true, says: "The first trail patrollers make zigzag trips of 5 to 10 minutes around the mound.", sources: ["gordon2002"] },
     { id: "trailTrip", value: 1200, unit: "s", grade: M, set: true, says: "Later trail patrollers go out along the foraging directions on trips of about 20 minutes, and settle on a few directions for the day.", sources: ["gordon2002", "greene2007"] },
     { id: "takeAway", value: "none", unit: "", grade: M, set: true, lab: { options: ["none", "mound", "trail", "both"], name: "Patrollers taken away each morning", short: "Patrollers taken away", values: "none, mound, trail, both" },
@@ -111,7 +111,7 @@ const Harvester = (() => {
     { id: "rateSlot", value: 1, unit: "s", grade: U, set: true, says: "The rate rule counts in time slots. The paper does not say how long a slot is; one second is assumed.", sources: ["prabhakar2012"] },
     { id: "rateMax", value: 2, unit: "ants a second", grade: U, set: true, says: "A ceiling on the rate rule, so it cannot wind up without limit. Not in the paper; the highest rate of return it reports is 1.2 ants a second.", sources: ["prabhakar2012"] },
     { id: "searchBase", value: 130, unit: "s", grade: D, set: true, says: "Colony time: the shortest a search takes, on average. Fitted to the walking ants of ant time, which are themselves fitted to the measured trips.", sources: ["beverly2009"] },
-    { id: "searchK", value: 1600, unit: "s × seeds per square metre", grade: D, set: true, says: "Colony time: a search takes the shortest time plus this divided by how thickly seeds lie, on average. Fitted to the walking ants of ant time; a test keeps the two in step.", sources: ["beverly2009"] },
+    { id: "searchK", value: 1600, unit: "s × seeds per square meter", grade: D, set: true, says: "Colony time: a search takes the shortest time plus this divided by how thickly seeds lie, on average. Fitted to the walking ants of ant time; a test keeps the two in step.", sources: ["beverly2009"] },
     // pile and trail: Ken's decision
     { id: "pileTrail", value: true, unit: "", grade: U, set: true, says: "A scent trail forms only at a pile of seeds that you drop. That is a decision for this page, not a field result: in ordinary foraging these ants lay no trails to food." },
     { id: "trailHalfLife", value: 600, unit: "s", grade: U, set: true, says: "How fast a pile's scent trail fades by half." },

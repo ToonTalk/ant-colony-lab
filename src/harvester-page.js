@@ -1,8 +1,8 @@
 // ---------- HARVESTER ANTS on the page ----------
-// The engine (Harvester, from src/harvester.js) works in metres and seconds and knows nothing of the page.
+// The engine (Harvester, from src/harvester.js) works in meters and seconds and knows nothing of the page.
 // Here it is given the same fields the playground's own colony has, so the same drawing, tools and Aunt Hillary
-// work with it. Ants are drawn about twenty times life size, on ground about twelve metres across.
-const H_ACROSS = 12;                       // metres across the longer side of the ground shown
+// work with it. Ants are drawn about twenty times life size, on ground about twelve meters across.
+const H_ACROSS = 12;                       // meters across the longer side of the ground shown
 const H_SPEEDS = [1, 2, 5, 10, 20, 30, 60, 300, 900, 3600, 14400, 43200, 86400];     // times real time; over 60 is colony time
 const H_ANT_TIME = 60;
 let hSpeed = 10, engine = "classic";
@@ -21,10 +21,10 @@ function makeHarvester(seed, options) {
     rules: { ...RULE_DEFAULTS }, trail: world.scent, gw: world.sw, gh: world.sh, R: rng(seed),
   };
 }
-// metres from the nest (y north) to the screen and back
+// meters from the nest (y north) to the screen and back
 const hX = x => colony.W / 2 + x * colony.ppm, hY = y => colony.H / 2 - y * colony.ppm;
 const hMX = px => (px - colony.W / 2) / colony.ppm, hMY = py => (colony.H / 2 - py) / colony.ppm;
-// the ground shown is as many metres as the picture has room for, twelve along its longer side
+// the ground shown is as many meters as the picture has room for, twelve along its longer side
 function hFit() {
   const c = colony, w = c.world;
   c.ppm = Math.max(c.W, c.H) / H_ACROSS; c.fit++;
@@ -95,7 +95,7 @@ function hWhere(x, y) {         // screen place, in words, as seen from the nest
   const mx = hMX(x), my = hMY(y), d = Math.hypot(mx, my);
   if (d < 0.3) return "right at the nest";
   const names = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"];
-  return `about ${d < 1.5 ? d.toFixed(1) : Math.round(d)} metre${d >= 1.5 || d.toFixed(1) !== "1.0" ? "s" : ""} ${names[Math.round(norm(Math.atan2(my, mx) * 180 / Math.PI) / 45) % 8]} of the nest`;
+  return `about ${d < 1.5 ? d.toFixed(1) : Math.round(d)} meter${d >= 1.5 || d.toFixed(1) !== "1.0" ? "s" : ""} ${names[Math.round(norm(Math.atan2(my, mx) * 180 / Math.PI) / 45) % 8]} of the nest`;
 }
 function hDrop(p, amount) {     // a pile where you tap, a few single seeds as you drag
   if (Math.hypot(hMX(p.x), hMY(p.y)) < 0.45) return;
@@ -257,7 +257,7 @@ function hSense() {
   L.push(`Hunger: ${hu.word}. The pantry is ${Math.round(hu.f * 100)}% full` + (c.ants ? `, enough for about ${days > 60 ? Math.round(days / 30) + " months" : Math.round(days) + " days"}.` : ".") +
     (w.pantry <= 0 ? ` My ants are starving to death: ${w.starved} starved so far.` : "") +
     (w.pantry <= 0 && c.ants <= 8 ? " So few ants are left that I can barely hold a thought together." : ""));
-  L.push(`Food: single seeds lie scattered on the ground, about ${p.seedDensity} to the square metre.`);
+  L.push(`Food: single seeds lie scattered on the ground, about ${p.seedDensity} to the square meter.`);
   for (const q of w.piles()) L.push(`Food: a pile of ${q.n} seeds that the Anteater dropped, ${hWhere(hX(q.x), hY(q.y))}.`);
   L.push(w.scentTotal > 1 ? "Scent: a trail to a pile of seeds. My foragers lay scent only for a pile, never for scattered seeds." : "Scent: none. My foragers lay no trails to scattered seeds.");
   for (const sp of w.spiders) L.push(`Danger: a spider is ${sp.drop ? "dropping onto the ground" : sp.rest > 0 && sp.meals ? "eating one of my ants" : sp.mode === "leave" ? "leaving" : "hunting"} ${hWhere(hX(sp.x), hY(sp.y))}.`);
@@ -289,7 +289,7 @@ How your ants work on this page. Describe these as your ants' habits:
 - A forager walks out to a place, searches there until it finds one seed, and carries it home. It goes back to about the same place next time. Seeds lie scattered singly, so there are no scent trails. Only a pile that the Anteater drops gets a trail.
 - Coming home, a forager goes down the tunnel into the entrance chamber, a room about 7 cm long just under the mound, and puts its seed down. Foragers waiting there touch antennae with each one that comes in with a seed. A waiting forager that has had enough meetings lately goes out. So the more foragers come back with seeds, the more go out; when food is scarce, trips are long, few come back, and few go out. If nobody comes back for four or five minutes, the waiting foragers go deeper into the nest. No ant decides any of this, and neither do you: it is how you think.
 - Late in the morning, when the ground passes about ${p.hotLimit} °C, foraging stops, and the colony stays in until the next sunrise.
-- Each ant on the page stands for ${p.standIn} real foragers. They are drawn about twenty times life size, on ground about twelve metres across.
+- Each ant on the page stands for ${p.standIn} real foragers. They are drawn about twenty times life size, on ground about twelve meters across.
 - The clock can run from real time up to a minute each second with every ant shown walking (ant time), or faster, up to a day each second (colony time), when single ants can't be followed and the comings and goings follow a rule that scientists fitted to real colonies.
 - The pantry: every seed carried home goes in, and the colony eats from it every day. A real colony's store lasts most of a year, so hunger comes slowly, over weeks of bad foraging. With food to spare the queen's brood grows into new ants; with an empty pantry ants starve.
 - Your mind depends on how many ants you have to think with; it's given under WHAT YOU FEEL as "My mind". Clear (30 ants or more): your usual self. A little foggy (under 30): you lose a word now and then. Failing (under 18): confused and forgetful, drifting off the subject, a bit like a great computer winding down. Almost gone (under 8): only a few slow, broken words get through. Never quote song lyrics or lines from films.
@@ -370,7 +370,7 @@ const H_LAB_IDEAS = [
 // a grade, the sentence and the papers, for a setting in the form
 const hSourceHtml = f => `<b class="grade ${f.grade}">${gradeWords[f.grade]}</b> ${escHtml(f.says)} ${factSources(f)}`;
 const hLabSteps = plan => Math.round(plan.seconds / (plan.clock === "ant" ? H_LAB_DT : H_LAB_CHUNK));
-// a fresh harvester colony for one run, on the standard patch of ground: 12 metres square, nest in the middle
+// a fresh harvester colony for one run, on the standard patch of ground: 12 meters square, nest in the middle
 function hLabSetup(c, seed) {
   const opts = {};
   for (const p of H_LAB_PARAMS) opts[p.id] = c[p.id];
@@ -407,7 +407,7 @@ const H_LAB_RULES = `How the simulated ants work. These are red harvester ants, 
 - Back in the nest, a forager waits in the entrance chamber. It goes out again when it has met enough foragers coming in with seeds ("meetings needed"). So the more foragers return with seeds, the more go out. Damp air makes each meeting more likely to count.
 - When the ground gets hotter than "too hot to forage", no forager leaves and those outside come home. The ground warms from sunrise to its hottest at two in the afternoon. The colony does not come out again that day.
 - Every seed carried home goes into the pantry, which holds about ten months of food. Each ant eats from it every day. With food to spare new ants are raised; with an empty pantry ants starve.
-- Each run is a fresh colony on ground 12 metres square with the nest in the middle. A run is either one morning, from just before sunrise to two in the afternoon, with every ant walking, or a number of days in which trips are not walked out but timed, and foragers leave by a rule fitted to real colonies. Repeat number 1 always starts from the same random numbers, repeat 2 from another set, and so on.
+- Each run is a fresh colony on ground 12 meters square with the nest in the middle. A run is either one morning, from just before sunrise to two in the afternoon, with every ant walking, or a number of days in which trips are not walked out but timed, and foragers leave by a rule fitted to real colonies. Repeat number 1 always starts from the same random numbers, repeat 2 from another set, and so on.
 
 What was measured in each run: seeds brought home; foraging trips begun; the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.
 

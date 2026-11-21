@@ -19,9 +19,9 @@ Three grades: **measured** (a number from a paper I read), **derived** (my arith
 
 ## The daily round
 
-1. **Nest mound patrollers come out first**, soon after sunrise. They stay within a few centimetres of the entrance for up to a few minutes. (Gordon 2002)
+1. **Nest mound patrollers come out first**, soon after sunrise. They stay within a few centimeters of the entrance for up to a few minutes. (Gordon 2002)
 2. **Trail patrollers follow.** The earliest make zigzag trips of 5 to 10 minutes around the mound. Later ones go out along the foraging directions on trips of about 20 minutes, and settle on a few directions for the day. (Gordon 2002)
-3. **Foragers come out only when patrollers return safely.** Patrollers return at about one every 10 seconds. A forager recognises a patroller by smell during a brief touch of antennae. The return of 10 to 30 patrollers can release hundreds of foragers. (Greene & Gordon 2007; Gordon 2025)
+3. **Foragers come out only when patrollers return safely.** Patrollers return at about one every 10 seconds. A forager recognizes a patroller by smell during a brief touch of antennae. The return of 10 to 30 patrollers can release hundreds of foragers. (Greene & Gordon 2007; Gordon 2025)
 4. **If patrollers do not return, foraging does not start.** Removing nest mound patrollers stopped foraging in 3 of 3 trials, for at least an hour in two of them. Removing trail patrollers stopped it in 4 of 5 colonies; in one colony no ant left the nest for 11 hours. (Gordon 2002)
 5. **Foraging ends late in the morning**, at about 11 am to noon on a clear summer day, when the ground passes about 50 °C and the air dries. (Nova et al. 2022; Gordon et al. 2023)
 6. **Nest maintenance workers clear refuse at the end of the morning** and carry it to the midden. (Gordon 2025)
@@ -79,7 +79,7 @@ with `q` = 0.05, `floor` = 0.01 ants a second, and `c` fitted per trial between 
 2. Take away the patrollers and no forager leaves that morning.
 3. One seed per trip; nearly every trip ends with a seed.
 4. No scent trail forms on scattered seeds.
-5. A forager's next trip ends within about half a metre of its last find.
+5. A forager's next trip ends within about half a meter of its last find.
 6. Double the seeds: trips get shorter, returns get faster, more foragers go out.
 7. Stop the returns for 3 minutes: departures fall within a minute or two and recover. Stop them for 10: recovery is slow.
 8. Mean trip time lands between 7 and 27 minutes at natural seed density.
@@ -102,8 +102,8 @@ Walking speed, measured directly. Homing in this species. The time slot in the P
 - Gordon, Steiner, Das & Walker 2023. Harvester ant colonies differ in collective behavioural plasticity to regulate water loss. *Royal Society Open Science* 10: 230726. https://par.nsf.gov/servlets/purl/10486712
 - Greene & Gordon 2007. How patrollers set foraging direction in harvester ants. *American Naturalist* 170(6). https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf
 - Nova, Pagliara & Gordon 2022. Individual variation does not regulate foraging response to humidity in harvester ant colonies. *Frontiers in Ecology and Evolution* 9: 756204. https://par.nsf.gov/servlets/purl/10389247
-- Pinter-Wollman et al. 2013. Harvester ants use interactions to regulate forager activation and availability. *Animal Behaviour*. https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282
+- Pinter-Wollman et al. 2013. Harvester ants use interactions to regulate forager activation and availability. *Animal Behavior*. https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282
 - Prabhakar, Dektar & Gordon 2012. The regulation of ant colony foraging activity without spatial information. *PLOS Computational Biology* 8: e1002670. https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670
-- Roeder, Paraskevopoulos & Roeder 2022. Thermal tolerance regulates foraging behaviour of ants. *Ecological Entomology*. https://doi.org/10.1111/een.13118
-- Schafer et al. 2006. Forager activation and food availability in harvester ants. *Animal Behaviour*. https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200
+- Roeder, Paraskevopoulos & Roeder 2022. Thermal tolerance regulates foraging behavior of ants. *Ecological Entomology*. https://doi.org/10.1111/een.13118
+- Schafer et al. 2006. Forager activation and food availability in harvester ants. *Animal Behavior*. https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200
 - Wu 1989. Home range orientation of the harvester ant *Pogonomyrmex barbatus*. *Bulletin of the Institute of Zoology, Academia Sinica* 28: 87. https://zoolstud.sinica.edu.tw/Journals/28.2/87.pdf

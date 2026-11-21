@@ -1,14 +1,14 @@
 // ---------- BE AN ANT: the harvester colony seen from the ground, in 3D ----------
-// The same colony as on the map, at true size: an ant is about a centimetre long and the ground about twelve
-// metres across. You choose an ant on the map, follow it, look through its eyes, or steer it yourself.
+// The same colony as on the map, at true size: an ant is about a centimeter long and the ground about twelve
+// meters across. You choose an ant on the map, follow it, look through its eyes, or steer it yourself.
 // three.js is fetched only when this view is first opened. Grown from merge/prototype/view.js.
-// Scene units are centimetres. The engine's x (east) is the scene's X, and its y (north) is the scene's -Z.
+// Scene units are centimeters. The engine's x (east) is the scene's X, and its y (north) is the scene's -Z.
 const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
 const ant3d = {
   on: false, choosing: false, ready: false, failed: false, id: -1, steer: false, eyes: false, keys: {},
   cam: { smYaw: 0, fYaw: 0, fPitch: 0.36, fDist: 7 }, toastT: 0, deepT: 0, hotT: 0, loading: null, gl: null,
 };
-const A3 = { M: 0.23, MAXA: 170, MAXSEED: 3000, STEER_SPEED: 4 };       // M: centimetres for one unit of the ant drawing
+const A3 = { M: 0.23, MAXA: 170, MAXSEED: 3000, STEER_SPEED: 4 };       // M: centimeters for one unit of the ant drawing
 const a3Ant = () => colony.kind === "harvester" ? colony.world.ants.find(a => a.id === ant3d.id) : null;
 // how fast the clock may run: every ant must walk while this view is open, and a steered ant needs time to steer
 const hClockSpeed = () => !ant3d.on ? hSpeed : Math.min(hSpeed, ant3d.steer && a3Ant() && colony.world.isOut(a3Ant()) ? A3.STEER_SPEED : H_ANT_TIME);
@@ -56,7 +56,7 @@ function a3Build() {
   const tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3(), tmpP = new T.Vector3(), tmpE = new T.Euler(), tmpC = new T.Color();
   const Y_AXIS = new T.Vector3(0, 1, 0);
 
-  // desert soil: a picture of grains that repeats every six centimetres
+  // desert soil: a picture of grains that repeats every six centimeters
   (() => {
     const S = 1024, c = document.createElement("canvas"), b = document.createElement("canvas");
     c.width = c.height = b.width = b.height = S;
@@ -216,7 +216,7 @@ function a3Build() {
       putLimb(vA, vK, 0.045 * m); putLimb(vK, vB, 0.035 * m);
     }
   }
-  // the storybook spider of the map, a few centimetres across
+  // the storybook spider of the map, a few centimeters across
   function drawSpider(sp) {
     const R = 2.2, x = sp.x * 100, z = -sp.y * 100, fx = Math.cos(sp.h), fz = -Math.sin(sp.h), lx = fz, lz = -fx, up = sp.drop * 60 + 1.6;
     yawQ.setFromAxisAngle(Y_AXIS, sp.h);
@@ -477,7 +477,7 @@ ant3d.look = () => {
   a3Frame(0);
   const gl = G.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4), seen = new Set();
   for (let i = 0; i < 400; i++) { gl.readPixels((i * 7919) % w, (i * 104729) % h, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); seen.add((px[0] >> 3) << 10 | (px[1] >> 3) << 5 | px[2] >> 3); }
-  return { width: w, height: h, colours: seen.size, drawn: ant3d.drawn };
+  return { width: w, height: h, colors: seen.size, drawn: ant3d.drawn };
 };
 
 // ---- buttons and keys ----

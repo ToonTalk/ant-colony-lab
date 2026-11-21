@@ -7,7 +7,7 @@
 With the harvester ants on the Colony page there is a button, **Be an ant**.
 
 1. Press it and every ant on the map gets a ring. Tap one, or press **Start in the nest as a forager**.
-2. The map gives way to the same colony seen from the ground, in 3D, at true size: the ant is about a centimetre long, a seed a millimetre or two, a grass stem towers over it, and the ground runs twelve metres. It is the same colony at the same moment, not a copy.
+2. The map gives way to the same colony seen from the ground, in 3D, at true size: the ant is about a centimeter long, a seed a millimeter or two, a grass stem towers over it, and the ground runs twelve meters. It is the same colony at the same moment, not a copy.
 3. A line of words says what the ant is doing and why, from the engine's own state: "Searching for a seed. It has been looking for 4 minutes. Nobody told it where the seeds are."
 4. **Ant's eyes** puts you just in front of its face, with its antennae waving in front of you.
 5. **Steer it yourself** hands you the ant. W or the up arrow walks; A and D or the side arrows turn; on a touch screen there are three round buttons.
@@ -22,7 +22,7 @@ While you steer:
 - If you stay out a quarter of an hour after the ground gets too hot, the ant turns for home by itself.
 - If your ant is eaten, you are sent back to choose another.
 
-While you are down among the ants **you cannot talk to Aunt Hillary**. Her box is greyed, and a note says why: one ant cannot talk with the whole colony, any more than one nerve cell can talk with you.
+While you are down among the ants **you cannot talk to Aunt Hillary**. Her box is grayed, and a note says why: one ant cannot talk with the whole colony, any more than one nerve cell can talk with you.
 
 ## Files
 
@@ -59,8 +59,8 @@ The lab guide at first answered "do real ants do that too?" without naming anyon
 
 - **It needs to be online the first time**, for three.js. The artifact edition may load from cdnjs, but this has not been tried on claude.ai.
 - **Ants walk through pebbles, grass and each other.** Nothing in the engine is an obstacle.
-- **The mound is a low ring of gravel half a metre out**, a few centimetres high. Its shape is drawn, not measured.
-- **The spider is the map's storybook spider**, a few centimetres across.
+- **The mound is a low ring of gravel half a meter out**, a few centimeters high. Its shape is drawn, not measured.
+- **The spider is the map's storybook spider**, a few centimeters across.
 - **No smell goggles.** The prototype's ants laid trails; these lay none, except to a pile you drop. That trail shows as a violet glow on the ground.
 - **You can steer a patroller too.** Going home down the entrance is what lets the others out.
 - **The 2D map is still drawn underneath** while the 3D view is open. It costs a little time each frame.
@@ -69,5 +69,5 @@ The lab guide at first answered "do real ants do that too?" without naming anyon
 ## Not done
 
 - The view has not been opened on a real phone, or inside claude.ai.
-- Nothing to do in the nest but wait. The deeper nest, the brood and the queen belong to the later behaviours.
-- README and the making-of page still do not mention any of this.
+- Nothing to do in the nest but wait. The deeper nest, the brood and the queen belong to the later behaviors.
+- README and the making-of page were brought up to date afterwards, the same day.

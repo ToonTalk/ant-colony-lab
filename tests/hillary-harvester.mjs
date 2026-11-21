@@ -93,7 +93,7 @@ for (const model of models) {
     await labGo();
     return labBrief().split("AVERAGES FOR EACH SETTING")[1].trim();
   })()`);
-  out += `\n### The lab guide: seeds on the ground, 1.25 and 5 to the square metre, one morning each, twice\n\nAverages the guide was given:\n\n\`\`\`\n${table}\n\`\`\`\n`;
+  out += `\n### The lab guide: seeds on the ground, 1.25 and 5 to the square meter, one morning each, twice\n\nAverages the guide was given:\n\n\`\`\`\n${table}\n\`\`\`\n`;
   for (const q of ["What should I look at first?", "Just tell me: why are the trips shorter with more seeds?", "the trips took about half as long with 5 seeds as with 1.25. i think its because they find a seed sooner", "So do real harvester ants do that too? How do you know?"]) {
     const n0 = log.length;
     const text = await page.evaluate(`labAsk(${JSON.stringify(q)})`);

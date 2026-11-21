@@ -399,11 +399,11 @@ await test("harvester ants: the tools work on them, and licking up the patroller
     const told = sense();
     setEngine("classic");
     return { stopped, fresh, pile, piles, onNest, fleeing, ripples, spidersNow, spiderEaten: colonies.harvester.spiderEaten, left: colonies.harvester.spiders.length,
-      where: /pile of \\d+ seeds that the Anteater dropped, about \\d(\\.\\d)? metres? (north-)?east of the nest/.test(told), told: told.slice(0, 1500) };`);
+      where: /pile of \\d+ seeds that the Anteater dropped, about \\d(\\.\\d)? meters? (north-)?east of the nest/.test(told), told: told.slice(0, 1500) };`);
   assert(s.stopped.licked >= 2 && s.stopped.departures === 0 && s.stopped.youEaten === s.stopped.licked && s.stopped.told, JSON.stringify(s.stopped));
   assert(s.fresh && s.pile === 45 && s.piles === 1 && s.onNest === 0, JSON.stringify({ fresh: s.fresh, pile: s.pile, piles: s.piles, onNest: s.onNest }));
   assert(s.fleeing >= 1 && s.ripples === 1 && s.spidersNow === 1 && s.spiderEaten === 3 && s.left === 0, JSON.stringify({ fleeing: s.fleeing, ripples: s.ripples, spiders: s.spidersNow, eaten: s.spiderEaten, left: s.left }));
-  assert(s.where, "she should be told where the pile is, in metres: " + s.told);
+  assert(s.where, "she should be told where the pile is, in meters: " + s.told);
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `${s.stopped.licked} patrollers licked up and no forager left that morning`;
 });
@@ -518,9 +518,9 @@ await test("Science lab, harvester ants: days by the rate rule, with chart, tabl
       days, morning, morningRow, closed: !watch && !labBusy, restored: before === live() };`);
   const [poor, rich] = s.rows;
   assert(s.rows.length === 2 && poor.seedDensity === 0.5 && rich.seedDensity === 5 && rich.home > poor.home * 3 && rich.pantryEnd > poor.pantryEnd + 10 && rich.tripMin < poor.tripMin, JSON.stringify(s.rows));
-  assert(s.head.includes("Seeds per square metre") && s.head.includes("Seeds brought home") && /each run for 30 days/.test(s.summary) && s.title === "Pantry at the end (%)" && s.dots === 2, s.head.join(" | ") + " / " + s.summary);
-  assert(/^Run,Foragers,Walking speed \(m\/s\),Seeds per square metre,/.test(s.csvHead) && /Length of run/.test(s.csvHead) && /,30 days,/.test(s.csvFirst), s.csvHead + " / " + s.csvFirst);
-  assert(/Changed: Seeds per square metre, values 0.5, 5/.test(s.brief) && /About "Seeds per square metre" \(it starts at 5\):.*\[derived: Beverly et al. 2009\]/.test(s.brief) && /Each colony ran for 30 days;/.test(s.brief) && /More seeds, more ants/.test(s.brief), s.brief);
+  assert(s.head.includes("Seeds per square meter") && s.head.includes("Seeds brought home") && /each run for 30 days/.test(s.summary) && s.title === "Pantry at the end (%)" && s.dots === 2, s.head.join(" | ") + " / " + s.summary);
+  assert(/^Run,Foragers,Walking speed \(m\/s\),Seeds per square meter,/.test(s.csvHead) && /Length of run/.test(s.csvHead) && /,30 days,/.test(s.csvFirst), s.csvHead + " / " + s.csvFirst);
+  assert(/Changed: Seeds per square meter, values 0.5, 5/.test(s.brief) && /About "Seeds per square meter" \(it starts at 5\):.*\[derived: Beverly et al. 2009\]/.test(s.brief) && /Each colony ran for 30 days;/.test(s.brief) && /More seeds, more ants/.test(s.brief), s.brief);
   assert(s.guide, "the guide should get the harvester ants' rules: " + s.sys);
   for (const [name, o] of [["days", s.days], ["morning", s.morning]]) {
     assert(o.shown && o.label === "Seeds" && o.mid > 0 && o.ended && o.drawn, name + ": " + JSON.stringify({ shown: o.shown, label: o.label, mid: o.mid, ended: o.ended, drawn: o.drawn }));
@@ -560,14 +560,14 @@ await test("be an ant: choose one on the map, go down beside it in 3D, and Aunt 
   assert(s.choosing.on && s.choosing.bar && s.choosing.toolbar === "none" && !s.choosing.scene, JSON.stringify(s.choosing));
   assert(s.picked.on && s.picked.id && s.picked.noDrop && s.picked.speed === 10 && s.picked.clock === 10, "tapping an ant should open the view beside it, in ant time: " + JSON.stringify(s.picked));
   assert(s.view.ready && s.view.scene && s.view.bar && s.view.toolbar === "none" && s.view.kind === "ant", JSON.stringify(s.view));
-  assert(s.view.look.colours > 25 && s.view.look.drawn > 50, "the 3D picture should show ground, sky and ants: " + JSON.stringify(s.view.look));
+  assert(s.view.look.colors > 25 && s.view.look.drawn > 50, "the 3D picture should show ground, sky and ants: " + JSON.stringify(s.view.look));
   assert(/Searching for a seed|Gripping a seed|Carrying its one seed/.test(s.view.story) && /Drag to look around/.test(s.view.hint), s.view.story + " / " + s.view.hint);
   assert(s.locked.box && s.locked.send && /Go back to the map/.test(s.locked.words) && /One ant cannot talk with the whole colony/.test(s.locked.note) && s.locked.said === null, JSON.stringify(s.locked));
-  assert(s.eyes.pressed === "true" && s.eyes.look.colours > 15, JSON.stringify(s.eyes));
+  assert(s.eyes.pressed === "true" && s.eyes.look.colors > 15, JSON.stringify(s.eyes));
   assert(s.eaten.choosing && !s.eaten.on && /That ant is gone/.test(s.eaten.toast), JSON.stringify(s.eaten));
   assert(!s.back.on && !s.back.choosing && !s.back.scene && s.back.toolbar !== "none" && !s.back.box && !s.back.send, JSON.stringify(s.back));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
-  return `${s.view.look.drawn} ants drawn, ${s.view.look.colours} shades in the picture`;
+  return `${s.view.look.drawn} ants drawn, ${s.view.look.colors} shades in the picture`;
 });
 
 await test("be an ant: steer a forager to a seed and home, then wait in the entrance chamber like any other", async () => {

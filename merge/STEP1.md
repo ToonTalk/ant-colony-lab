@@ -5,10 +5,10 @@
 ## What changed
 
 - **`src/index.src.html`**: the 36 shared variables that make up a colony (the same list `labSnapshot` already saved) now live in one object, `colony`. 523 uses were rewritten, for example `pantry` became `colony.pantry`.
-- **`labSnapshot` / `labRestore`**: shortened to copy and restore that object. Same behaviour.
+- **`labSnapshot` / `labRestore`**: shortened to copy and restore that object. Same behavior.
 - **`tests/run.mjs`**: one line. The checks reach the colony's variables through `with (colony)`. No assertion was changed.
 
-No behaviour was changed on purpose, and none was found to have changed.
+No behavior was changed on purpose, and none was found to have changed.
 
 ## How it was checked
 

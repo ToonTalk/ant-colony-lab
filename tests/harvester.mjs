@@ -77,7 +77,7 @@ test("4. no scent trail forms on scattered seeds, only at a pile that is dropped
   return `a pile of 45, ${Math.hypot(a.x, a.y).toFixed(1)} m out, was carried home in ${minutes} minutes along a scent trail`;
 });
 
-test("5. a forager's next trip ends within about half a metre of its last find", () => {
+test("5. a forager's next trip ends within about half a meter of its last find", () => {
   const meds = [];
   for (const seed of SEEDS) {
     const w = new World(seed); until(w, 10.5);

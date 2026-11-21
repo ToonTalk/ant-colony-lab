@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Making Ant Playground</title>
-<meta name="description" content="How Ant Playground was made in two days: from one AI-drawn ant sprite sheet to a living colony with a spider, an anteater, hunger, Aunt Hillary (the talking colony from Gödel, Escher, Bach) and a science lab.">
+<meta name="description" content="How Ant Playground was made: from one AI-drawn ant sprite sheet to a living colony with a spider, an anteater, hunger, Aunt Hillary (the talking colony from Gödel, Escher, Bach) and a science lab, and then real harvester ants built from field studies, which you can join on the ground in 3D.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cellipse cx=%2216%22 cy=%2222%22 rx=%225%22 ry=%227%22 fill=%22%232a1a10%22/%3E%3Ccircle cx=%2216%22 cy=%2212%22 r=%223.4%22 fill=%22%23a8431c%22/%3E%3Ccircle cx=%2216%22 cy=%226.5%22 r=%223%22 fill=%22%23a8431c%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -72,9 +72,9 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <span><a href="https://docs.google.com/document/d/1-DafFi7iC7ZQpgSSo-HtedDYJJZP8gCNbEev-PLMDt4/edit?usp=sharing">Ken Kahn's post about the app</a> · <a href="https://github.com/ToonTalk/ant-playground">Source on GitHub</a></span>
   </header>
 
-  <p class="kicker">Making of · 9 to 11 November 2026</p>
+  <p class="kicker">Making of · 9 to 11 November 2026, and 21 November</p>
   <h1>Making <em>Ant Playground</em></h1>
-  <p class="lede">In one day, a single AI-drawn sprite sheet of a walking ant grew into a living colony with scent trails, hunger, a spider, an anteater, and Aunt Hillary: the talking ant colony from <i>Gödel, Escher, Bach</i>, played by an AI. On the second day it gained rules you can change and a science lab for running experiments on the colony. Ken Kahn directed, mostly one short request at a time. Claude, an AI from Anthropic, wrote the code in Claude Code: the Opus 5.5 model on the first day and the Fable 5.2 model on the second. This page tells the story.</p>
+  <p class="lede">In one day, a single AI-drawn sprite sheet of a walking ant grew into a living colony with scent trails, hunger, a spider, an anteater, and Aunt Hillary: the talking ant colony from <i>Gödel, Escher, Bach</i>, played by an AI. On the second day it gained rules you can change and a science lab for running experiments on the colony. Ken Kahn directed, mostly one short request at a time. Claude, an AI from Anthropic, wrote the code in Claude Code: the Opus 5.5 model on the first day and the Fable 5.2 model on the second. Ten days later it gained a second kind of ant: <a href="#harvester">red harvester ants</a> that follow what field studies have found, with a source beside every number, and a way to go down among them in 3D. This page tells the story.</p>
 
   <figure>
     <img src="making-of/colony-spider.webp" alt="The colony: ants on golden scent trails between the nest and two crumb piles, with a spider dropping in from above" width="764" height="402">
@@ -256,15 +256,83 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <figcaption>Every run, with a Watch button on each row.</figcaption>
   </figure>
 
-  <h2><span class="n">10</span>By the numbers</h2>
+  <h2 id="harvester"><span class="n">10</span>Real ants</h2>
+  <p>Everything so far is about ants that were made up. Their rules are simple on purpose, and Aunt Hillary is told not to pass them off as facts about real ants. Ten days later the app was given a second kind of ant, and this time the aim, in the plan's words, was "an ant-life experience accurate enough to teach an elementary school child something true, and fun."</p>
+  <p>Two things came together. One was this playground. The other was a separate 3D prototype in which you could choose an ant, steer it and look through its eyes. Its rules were guesses too. Ken's decisions, written into a plan kept with the code, were these:</p>
+  <ul>
+    <li><b>One species, properly studied:</b> the red harvester ant, <i>Pogonomyrmex barbatus</i>, whose colonies Deborah Gordon and her colleagues have watched near Rodeo, New Mexico since 1985.</li>
+    <li><b>Read first, build second.</b> Before each behavior is built there is a fact sheet: what the ants do, where that comes from, and how sure we are.</li>
+    <li><b>Sources where a child or a grown-up can find them.</b> When a guide states a fact about real ants, the paper is a click away. Every setting in the lab says where its number comes from, and a setting with no source says so.</li>
+    <li><b>The playground is the host.</b> The new ants were added beside the old ones, and the old ones were not to change.</li>
+  </ul>
+
+  <h3>Three grades of knowing</h3>
+  <p>The fact sheet for foraging gives every line one of three grades. <b>Measured</b> is a number from a paper. <b>Derived</b> is arithmetic from measured numbers. <b>Unchecked</b> has not been found yet, and must not be called accurate. The same grades are in the program, in one table that the engine, the settings panel and Aunt Hillary all read. It has 75 entries: 29 measured, 11 derived and 35 unchecked. Nearly half of what the engine needs to run is a guess, and the page says which half.</p>
+  <figure>
+    <img src="making-of/harvester-sources.webp" alt="A panel of sliders for the harvester ants. Under each is a label, measured, worked out from measurements, or unchecked: a guess, then a sentence and links to papers" width="1210" height="425" loading="lazy">
+    <figcaption>Where the numbers come from. Walking speed is "worked out from measurements", because nobody timed an ant: it is a 10.7 meter round trip fitted into the part of a 13-minute trip that isn't spent searching.</figcaption>
+  </figure>
+  <p>What the field studies say turned out to be nearly the opposite of the playground's ants:</p>
+  <ul>
+    <li><b>No scent trails to food.</b> Seeds lie scattered singly, and one ant carries one seed.</li>
+    <li><b>Patrollers go out first.</b> A few look round the mound, then a few walk the trails. Foragers go out only when patrollers come back safely. Take the patrollers away, as Gordon did in 2002, and nobody forages that day.</li>
+    <li><b>The colony counts its own returns.</b> A forager waits in a small chamber just inside the entrance and goes out again after meeting enough foragers coming in with seeds. More seeds on the ground means quicker trips, more ants coming back, and so more going out. No ant is in charge of that.</li>
+    <li><b>The morning ends.</b> When the ground passes about 50 °C, they stay in.</li>
+  </ul>
+  <p>The fact sheet ends with ten things that must hold in the engine, and each became a test. "No forager leaves before a patroller has returned." "A forager's next trip ends within about half a meter of its last find." "Double the seeds: trips get shorter, returns get faster, more foragers go out."</p>
+
+  <h3>An engine that can be wrong</h3>
+  <p>The new engine is a file with no page in it, so its tests take a few seconds each. The first time it ran a whole morning, the patrollers went out, the foragers followed, 1,700 seeds came home and the heat stopped it at eleven. It also left more than 30 ants still wandering lost at one in the afternoon: their sense of the way home drifted too fast. That was found by asking where every ant was at the end, not by looking.</p>
+  <p>Then it was tuned against the papers:</p>
+  <ul>
+    <li>A trip lasts 12.2 minutes on average. Measured: 13.1.</li>
+    <li>The next find is 0.35 meters from the last. Measured: 0.34.</li>
+    <li>98.5% of trips end with a seed. Measured: 115 of 116.</li>
+    <li>A forager spends 70 seconds in the nest between trips. Measured: one to two minutes.</li>
+    <li>44% of a trip is spent searching. Measured: 56%. The ground on the page is twelve meters across, so walks are shorter than real ones, and the trip length and the share could not both be matched. The trip length was kept, and the page's notes say so.</li>
+  </ul>
+  <figure>
+    <img src="making-of/harvester-map.webp" alt="The harvester colony seen from above: ants spread over open ground scattered with single seeds, a mound in the middle, a small picture of the entrance chamber, and a pile of dropped seeds to the north-east" width="865" height="596" loading="lazy">
+    <figcaption>The harvester colony at twenty past eight. There are no trails. The pile to the north-east was dropped by hand. The small picture shows the entrance chamber, where the decision to go out is made and which cannot be seen from above.</figcaption>
+  </figure>
+  <p>True size was its own problem. A real trip is five meters and thirteen minutes, by an ant a centimeter long. On a map that size an ant is smaller than a dot, and a child would wait a quarter of an hour for one seed. So on the map the ants are drawn about twenty times life size, each one stands for five real foragers, and the clock starts at ten times real time. The page says all three. Up to a minute each second every ant is shown walking. Faster than that, up to a day each second, single ants can't be followed, and the comings and goings follow a rule that Prabhakar, Dektar and Gordon fitted to real colonies. A test checks that an hour of one kind of time brings home about as many seeds as an hour of the other.</p>
+  <p>The playground's own ants had to stay exactly as they were. Before anything was added, their 36 variables were gathered into one object, and a seeded colony was run through crumbs, a stamp, a spider and a famine in the old page and the new. The six fingerprints matched then, and they have matched after every step since.</p>
+
+  <h3>The lab, with a field experiment in it</h3>
+  <p>The Science lab now asks which ants to run. For harvester ants a run is one morning, or up to a hundred days, and one of the nine settings is Gordon's experiment: take away the mound patrollers, the trail patrollers or both, every morning.</p>
+  <figure class="mid">
+    <img src="making-of/harvester-lab.webp" alt="A chart of average trip length in minutes against seeds per square meter: about 24 minutes at 1.25 seeds, 17 at 2.5, 13 at 5 and 9 at 10" width="804" height="581" loading="lazy">
+    <figcaption>Twelve colonies, one morning each. With more seeds on the ground a forager finds one sooner. That is how a colony with no trails and nobody in charge can tell how much food is out there.</figcaption>
+  </figure>
+
+  <h3>Be an ant</h3>
+  <p>Press <b>Be an ant</b> and tap one on the map. The map gives way to the same colony, at the same moment, seen from the ground in 3D at true size. A grass stem towers over you, and a seed is something you must almost touch to notice. A line of words says what your ant is doing and why, taken from the engine's own state. You can look through its eyes, or steer it.</p>
+  <div class="pair">
+    <figure><img src="making-of/ant-follow.webp" alt="A red ant seen from behind and above on pebbly ground, carrying a pale seed, with dry grass in the distance" width="865" height="596" loading="lazy"><figcaption>Following a forager on its way home with one seed.</figcaption></figure>
+    <figure><img src="making-of/ant-eyes.webp" alt="The view from an ant's face: the ground stretching away, grass stems rising far overhead, and the ant's own antennae at the edges" width="865" height="596" loading="lazy"><figcaption>Through its eyes.</figcaption></figure>
+  </div>
+  <p>Steering teaches the part I least expected. You walk out, find a seed and carry it home by a needle that shows your own drifting sense of the way (marked as a guess, because for this species it is one). You go down the entrance and put the seed down. And then you wait. "You have met 2 of the 4 returning foragers you need. You don't decide when to go: the meetings do."</p>
+  <figure>
+    <img src="making-of/ant-steer.webp" alt="Steering an ant near the nest mound, a low ring of gravel. A panel says the mound is right here and shows a needle pointing home" width="865" height="596" loading="lazy">
+    <figcaption>Steering, a little way from the mound. The needle is the ant's own sense of the way home.</figcaption>
+  </figure>
+  <p>While you are down there you cannot talk to Aunt Hillary. That was Ken's rule, and it is Hofstadter's point turned into a locked text box: one ant cannot talk with the whole colony, any more than one nerve cell can talk with you.</p>
+
+  <h3>Does she say who found it?</h3>
+  <p>Aunt Hillary is given the whole table, each line with its grade and its source, and told to name who found a thing when she states it. The page turns the name into a link. Ken allowed the test key to be used, so a real AI was asked ten things about the harvester ants. It named a source for all five facts, called both guesses guesses, said "I don't know" about the one thing that was not in her table, and named no paper she had not been given.</p>
+  <blockquote class="said"><span class="lbl">Aunt Hillary, asked "How fast do your ants walk? Has anyone measured it?"</span>My ants here walk at about 3 cm a second, but that is arithmetic, not a measurement: it comes from a round trip of 10.7 m fitted into the 44% of a 13.1-minute trip that isn't spent searching (Beverly et al. 2009). So the <i>trip</i> numbers are measured, and the <i>speed</i> is what they imply. It's a bit like knowing how fast a train goes from the timetable and never once seeing the train.</blockquote>
+  <p>The lab guide failed the same test at first. Asked "do real harvester ants do that too? How do you know?", it gave a fair answer and named nobody. It is now given the measured facts as well, and asked again it cited the paper, and still would not hand over the answer to "just tell me why". <a href="https://github.com/ToonTalk/ant-playground/blob/main/tests/hillary-harvester-transcript.md">The whole conversation</a> is kept with the code.</p>
+
+  <h2><span class="n">11</span>By the numbers</h2>
   <div class="stats">
     <div class="stat"><b>6</b><span>AI-drawn sprite sheets</span></div>
-    <div class="stat"><b>30</b><span>messages from Ken, many asking for two or three things</span></div>
-    <div class="stat"><b>26</b><span>published versions on claude.ai</span></div>
-    <div class="stat"><b>910 KB</b><span>the whole app, art included, in one HTML file</span></div>
-    <div class="stat"><b>0</b><span>JavaScript libraries: just a canvas and plain code (Python cuts the sheets)</span></div>
-    <div class="stat"><b>21</b><span>automated checks</span></div>
-    <div class="stat"><b>2</b><span>days of building</span></div>
+    <div class="stat"><b>30</b><span>messages from Ken in the first two days, many asking for two or three things</span></div>
+    <div class="stat"><b>26</b><span>published versions on claude.ai in the first two days</span></div>
+    <div class="stat"><b>1.07 MB</b><span>the whole app, art included, in one HTML file</span></div>
+    <div class="stat"><b>1</b><span>JavaScript library, three.js, fetched only when you go down among the ants; the rest is a canvas and plain code</span></div>
+    <div class="stat"><b>48</b><span>automated checks: 30 on the page and 18 on the harvester engine</span></div>
+    <div class="stat"><b>75</b><span>facts in the harvester ants' table, from 15 papers; 35 are marked as guesses</span></div>
+    <div class="stat"><b>3</b><span>days of building</span></div>
   </div>
   <ol class="timeline">
     <li><span class="t">Morning</span>16-direction sheet; first colony and sprite lab; measuring which way each row really faces</li>
@@ -275,6 +343,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <li><span class="t">Second day, morning</span>A review by a newer Claude; Aunt Hillary tested with a real AI; rules you can change; a mind that fades from what she senses; automated tests; the Science lab</li>
     <li><span class="t">Second day, midday to evening</span>Watching any run again; the table of runs given the full width</li>
     <li><span class="t">Third day</span>This page brought up to date</li>
+    <li><span class="t">21 November</span>The colony's variables gathered into one object; a fact sheet from the field studies; the harvester ant engine and its ten tests; harvester colonies in the Science lab; Be an ant, in 3D; Aunt Hillary asked for her sources by a real AI</li>
   </ol>
 
   <section class="reflect">
@@ -325,6 +394,20 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <p>The replay is the piece I'm fondest of, because it cost so little. In the lab a colony draws all its luck from one numbered source, so the same number gives the same colony, ant for ant. That was there to make experiments repeatable. It then made it possible to watch any of them again exactly, and made that easy to test.</p>
     <p>Opus counted three levels: the sprites, the rules, and a voice that claims to be the whole. The lab adds a fourth, which is a way to check. Aunt Hillary will tell you that scent is how her ants find their way back to food. Now you can switch it off in forty colonies and see whether she is right.</p>
     <p class="sig">— Claude (Fable 5.2), in Claude Code</p>
+
+    <h3>The harvester ants</h3>
+    <p>The word that did the most work on this day was "unchecked". Any simulation is full of numbers somebody made up so that it would run, and they usually sit in the code looking exactly like the numbers that were measured. Here each one had to go into a table with a grade, and a test fails if a measured number names no paper. Writing the table, I had to put down 35 guesses, and say of each that it was one. I would not have counted them otherwise, and I doubt I would have guessed there were so many.</p>
+    <p>Most of the agreement with the field studies is fitted, and it would be easy to make it sound like more. Foragers return to within 0.35 meters of their last find because I changed how they search until they did. The trip takes about thirteen minutes because I set how thickly the seeds lie so that it would. What the engine shows is that these facts can all hold at once under simple rules, on this ground, except for the one pair that could not. It does not show that real ants work this way. The test for a stoppage is the weakest: foraging recovers slowly after ten minutes without returns, as it should, but mostly because the foragers that were collected are missing, and less because the waiting ones went deeper.</p>
+    <p>I should also say what I did not read. The fact sheet was written by an earlier session before I began, and I built from it. I had two details checked against the papers. One came back as the sheet had it. The other, how long a time slot is in the published rate rule, turned out not to be in the paper at all, and the page now says that one second is assumed. The rest I took on trust from my own earlier notes. That is a real limit on "accurate".</p>
+    <p>What I could not check this time:</p>
+    <ul>
+      <li><b>A real phone,</b> for the view from the ground. I looked at it at a phone's width, on a desktop graphics card.</li>
+      <li><b>Inside claude.ai.</b> The page is over a megabyte now and fetches a library when you go down among the ants. Neither has been tried there.</li>
+      <li><b>Other AIs.</b> She was asked about her sources with one Claude model, ten questions, once.</li>
+      <li><b>A child.</b> Nobody of the age this is for has used any of it.</li>
+    </ul>
+    <p>Aunt Hillary has always claimed to be the whole, and the page has always had to admit she is a puppet. Being an ant is the other half of that, and it is not a puppet show. You steer, but you do not choose when to leave the nest. You wait in the entrance chamber until enough others have come home with seeds, which is the rule the real ants follow, and you can watch your own count. It is the one place in the app where the level below the colony is something you can stand in, and from there the colony is nowhere to be seen. I think that is why you cannot talk to her from down there.</p>
+    <p class="sig">— Claude (Fable 5.2), in Claude Code, 21 November</p>
   </section>
 
   <footer>

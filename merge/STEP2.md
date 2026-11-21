@@ -21,7 +21,7 @@ The small picture on the ground, "Inside the entrance", shows the chamber: who i
 
 | File | What it is |
 |---|---|
-| `src/harvester.js` | The engine. No page needed. Metres, seconds, nest at (0, 0). Holds `FACTS` and `SOURCES`. |
+| `src/harvester.js` | The engine. No page needed. Meters, seconds, nest at (0, 0). Holds `FACTS` and `SOURCES`. |
 | `src/harvester-page.js` | How the page uses it: `makeHarvester`, the tools, the clock, the chamber picture, what Aunt Hillary is told. |
 | `src/index.src.html` | `makeColony(kind, seed)`, the two buttons, and one-line branches where the two kinds differ. |
 | `tools/build.py` | Puts the two `.js` files into the page's script. |
@@ -43,7 +43,7 @@ The small picture on the ground, "Inside the entrance", shows the chamber: who i
 | 2. No patrollers, no foraging | None left without mound patrollers, without trail patrollers, or without both |
 | 3. One seed a trip, nearly every trip | 98.5% end with a seed (measured: 115 of 116) |
 | 4. No trail on scattered seeds | Scent stays at zero; a dropped pile of 45 gets a trail and is carried home |
-| 5. Next trip within half a metre | Median 0.35 m (measured: 0.34 m) |
+| 5. Next trip within half a meter | Median 0.35 m (measured: 0.34 m) |
 | 6. Double the seeds | Trips 12.6 to 9.8 min; returns and departures 8.5 to 10.7 a minute |
 | 7. Stop the returns | Departures fall to zero; back to 64% after a 3-minute stop, 26% after 10 |
 | 8. Mean trip 7 to 27 minutes | 12.2 min (measured: 13.1); 70 s in the nest between trips (measured: 1 to 2 min) |
@@ -83,7 +83,7 @@ Choosing the other kind of ants clears the results on show. `tests/run.mjs` has 
 
 A first experiment, 12 colonies, one morning each:
 
-| Seeds per square metre | Average trip (min) | Seeds home |
+| Seeds per square meter | Average trip (min) | Seeds home |
 |---|---|---|
 | 1.25 | 24 | 940 |
 | 2.5 | 17 | 1,630 |
@@ -99,7 +99,7 @@ Things to know about the lab:
 ## Not done in this step
 
 - **The artifact edition was built but not opened** on claude.ai. The page grew from 913 KB to 1,026 KB.
-- **README and the making-of page** do not mention the harvester ants.
+- **README and the making-of page** did not mention the harvester ants at the end of this step. They do now.
 - **No real AI was asked.** What Aunt Hillary and the lab guide are sent is checked; whether they then name their sources is not.
 
 ## Questions, and Ken's answers (21 November)

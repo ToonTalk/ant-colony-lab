@@ -4,6 +4,11 @@
 
 A top-down ant colony built from AI-drawn sprite sheets. Ants wander, find crumbs, carry them home and lay scent trails that the others follow. A spider can be let in to hunt them. You are the Anteater, and you can chat with **Aunt Hillary**, the colony as a whole, who answers as a superorganism.
 
+There are two kinds of ants, chosen with two buttons above the colony:
+
+- **Playground ants** have made-up rules that are easy to change. Most of this page is about them.
+- **Harvester ants** follow what field studies of the red harvester ant have found, with a source beside every number. You can go down among them in 3D. See [Harvester ants](#harvester-ants).
+
 Aunt Hillary is a made-up character from the dialogue "Prelude... Ant Fugue" in Douglas Hofstadter's *Gödel, Escher, Bach* (1979). In the book, no single ant understands anything, but the colony as a whole can think and talk. Real colonies don't talk or think in words. Scientists do call a colony a *superorganism*, because many ants following simple rules work together like one living thing with no ant in charge. Aunt Hillary imagines what that whole might say if it had a point of view. Here she is played by an AI, which is told to say plainly that she's make-believe if anyone asks. With each question it is sent a plain-words summary of what the colony is doing right now, and you can read that summary in the "What she feels" tab of her panel.
 
 ## What you can do
@@ -28,7 +33,7 @@ Aunt Hillary is a made-up character from the dialogue "Prelude... Ant Fugue" in 
 
 ## Science lab
 
-The **Science lab** tab runs real experiments on the colony.
+The **Science lab** tab runs real experiments on the colony. Its form starts by asking which ants to run. The list below is for the playground ants; the harvester ants' lab is described after it.
 
 - **Change one thing** (or two) and choose the values to try:
   - how long scent lasts, whether there is scent at all, and how much it spreads
@@ -44,7 +49,41 @@ The **Science lab** tab runs real experiments on the colony.
 - **What is measured:** crumbs brought home, time to the first crumb, time to collect all the food, ants at the end, the most ants at once, ants that starved, the pantry at the end, and how long the colony survived.
 - **Lab guide:** an AI to think the results through with. It is told to ask before it tells, to point at particular rows and not read the pattern out, and to give a smaller hint, not the answer, when asked to "just tell me". It uses the same AI settings as Aunt Hillary.
 
+With **Harvester ants** chosen in the lab:
+
+- **Nine settings**, each with its grade and its sources: foragers, walking speed, seeds on the ground, how many meetings a forager needs, dampness of the air, the temperature that stops foraging, the hottest the ground gets, how much the colony eats, and **patrollers taken away each morning** (a field experiment from Gordon 2002).
+- **A run** is one morning with every ant walking (a couple of seconds for each colony), or 3, 10, 30 or 100 days.
+- **What is measured:** seeds brought home, foraging trips, the average trip in minutes, minutes after sunrise until the first forager left, the most foragers out at once, ants at the end, ants that starved, and the pantry at the end.
+- Charts, the table, the spreadsheet, Watch and the lab guide work the same way. The lab guide is given the measured facts and names its source when it states one.
+
+## Harvester ants
+
+Press **Harvester ants** above the colony. These are red harvester ants, *Pogonomyrmex barbatus*, as Deborah Gordon and her colleagues have studied them near Rodeo, New Mexico since 1985.
+
+- **Patrollers first.** Soon after sunrise a few nest mound patrollers come out, then trail patrollers. Foragers go out only when patrollers come back safely. Lick up the patrollers early in the morning and nobody forages that day.
+- **One seed a trip, and no trails.** A forager walks out, searches until it finds one seed, carries it home, and goes back to about the same place next time. Seeds lie scattered singly. Only a pile you drop gets a scent trail.
+- **Nobody in charge.** A forager waiting in the entrance chamber goes out again after meeting enough foragers coming in with seeds. More seeds means quicker trips, more ants coming back, and so more going out. A small picture, "Inside the entrance", shows who is waiting and how stirred each one is.
+- **The morning ends.** When the ground passes about 50 °C, foraging stops until the next sunrise.
+- **Scale.** Each ant on the map stands for five real foragers and is drawn about twenty times life size, on ground about twelve meters across. A real trip takes 13 minutes, so the clock starts at ten times real time.
+- **The Clock** runs from real time to a day each second. Up to a minute each second every ant walks. Faster than that, the comings and goings follow a rule fitted to real colonies (Prabhakar, Dektar and Gordon 2012), and you can watch the pantry and the colony over weeks.
+- **Where the numbers come from.** A panel under the colony lists the settings you can change. Each says whether its number is *measured* (from a paper), *worked out from measurements*, or *unchecked: a guess*, with links to the papers. Below it is the whole table: 75 entries, of which 35 are marked as guesses.
+- **Aunt Hillary** is given the same table and told to name who found a thing when she states it. A name such as "Gordon 2002" in her answer becomes a link to the paper.
+
+### Be an ant
+
+With the harvester ants showing, press **Be an ant** and tap an ant on the map, or start in the nest as a forager.
+
+- The map gives way to the same colony seen from the ground in 3D, at true size: an ant is about a centimeter long.
+- A line of words says what the ant is doing and why.
+- **Ant's eyes** looks out from just in front of its face.
+- **Steer it yourself:** W or the up arrow walks, A and D or the side arrows turn, and there are buttons for touch screens. Find a seed, carry it home by the needle that shows your own sense of the way, and go down the entrance. Then you wait in the entrance chamber, like any other forager, for the meetings that send you out again.
+- While you are down among the ants you cannot talk to Aunt Hillary: one ant cannot talk with the whole colony.
+
+The 3D view uses three.js, which is fetched from cdnjs the first time the view is opened, so it needs to be online then. Nothing else on the page needs it.
+
 ## Hunger
+
+This section is about the playground ants. The harvester ants have a pantry too, but a real colony's seed store lasts most of a year, so their hunger comes over weeks, and its numbers are all marked unchecked.
 
 - **The pantry:** every crumb carried home goes into the pantry, and every ant eats from it all the time.
 - **The queen:** she lays new ants, which crawl out of the nest, only when the pantry has food to spare, and faster the fuller it is. Each egg costs food, so the colony grows when food is plentiful and shrinks when ants starve or are eaten. A very small colony's queen lays whenever she can, slowly, so it can recover.
@@ -85,23 +124,34 @@ python tools/extract_extras.py    # food + spider -> build/food-atlas.webp, buil
 python tools/build.py             # -> index.html (this site) and ant-playground.html (artifact)
 ```
 
-`src/index.src.html` is the page source. The build inlines the atlases, so `index.html` is one self-contained file.
+`src/index.src.html` is the page source. The build inlines the atlases, so `index.html` is one self-contained file. The harvester ants are in three more files that the build puts into the page's script:
+
+- `src/harvester.js`: the engine, with no page in it, and the table of facts (`Harvester.FACTS`) with their sources.
+- `src/harvester-page.js`: how the page uses the engine.
+- `src/harvester-3d.js`: the view from the ground.
+
+`merge/` has the notes from adding them: the plan, a fact sheet for foraging and patrolling with its sources, and what each step did and left undone.
 
 `old/index-16dir.src.html` is the first version, built for an earlier 16-direction ant sheet.
 
 ## Tests
 
 ```
-node tests/run.mjs        # 21 checks on the built page in headless Chrome; no AI is called
-node tests/hillary.mjs    # talks to Aunt Hillary with a real Claude key (costs a little)
-node tests/labguide.mjs   # a pretend student talks to the Science lab's guide (costs a little)
+node tests/run.mjs                # 30 checks on the built page in headless Chrome; no AI is called
+node tests/harvester.mjs          # 18 checks on the harvester ant engine, in Node alone
+node tests/hillary.mjs            # talks to Aunt Hillary with a real Claude key (costs a little)
+node tests/labguide.mjs           # a pretend student talks to the Science lab's guide (costs a little)
+node tests/hillary-harvester.mjs  # asks her and the lab guide about the harvester ants: do they name their sources? (costs a little)
 ```
 
-Both need Node 22 or newer and Chrome.
+They need Node 22 or newer. All but `tests/harvester.mjs` need Chrome, and the two "be an ant" checks in `tests/run.mjs` need to be online, for three.js.
 
 - `tests/run.mjs` steps the colony by hand, so minutes of colony time take a moment. It checks that a fed colony grows, an unfed one starves slowly enough to watch her fade, the rules do what they say, resizing keeps the scent, touch gestures work, and Claude's streamed answers are read correctly.
-- `tests/hillary.mjs` asks her twelve things across the colony's states (fed, hungry, starving, fading, fed again) and writes what she said to `tests/hillary-transcript.md`. - `tests/labguide.mjs` runs one experiment, then has a pretend student say six things, including "Just tell me the answer", and writes the guide's replies to `tests/labguide-transcript.md`.
-- Both real-key scripts read the key from the environment variable `ANT-PLAYGROUND-ANTHROPIC-KEY`. It never enters the browser: the page's request is handed to the script, which adds the key (`tests/relay.mjs`).
+- `tests/harvester.mjs` starts with the ten things the fact sheet says must hold in the engine, such as "no forager leaves before a patroller has returned" and "a forager's next trip ends within about half a meter of its last find". Every colony in it is seeded, so the numbers are the same each time.
+- `tests/hillary.mjs` asks her twelve things across the colony's states (fed, hungry, starving, fading, fed again) and writes what she said to `tests/hillary-transcript.md`.
+- `tests/labguide.mjs` runs one experiment, then has a pretend student say six things, including "Just tell me the answer", and writes the guide's replies to `tests/labguide-transcript.md`.
+- `tests/hillary-harvester.mjs` asks her ten things about the harvester ants, and the lab guide four, and counts the sources named, any that were never given to her, and whether guesses are called guesses. The answers are in `tests/hillary-harvester-transcript.md`.
+- The real-key scripts read the key from the environment variable `ANT-PLAYGROUND-ANTHROPIC-KEY`. It never enters the browser: the page's request is handed to the script, which adds the key (`tests/relay.mjs`).
 - `tests/shot.mjs` takes a picture of the Science lab, for checking the layout by eye (add `--watch` to open a replay).
 
 ## License

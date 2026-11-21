@@ -12,11 +12,13 @@ Users may be anywhere in the world and any age in the range.
 ## Where things stand
 
 - Branch `harvester-engine`, in the clone at `C:\Users\toont\ant-playground-merge`. `main` and `C:\Users\toont\ant-sprite` are untouched and stay so.
-- **Step one, done.** The colony's 36 state variables live in one object, `colony`. No change in behaviour. See `STEP1.md`.
+- **Step one, done.** The colony's 36 state variables live in one object, `colony`. No change in behavior. See `STEP1.md`.
 - **Fact sheet for foraging and patrolling, done.** See `FACTS-foraging.md`. It ends with ten things that must hold in the engine.
 - **Step two, done.** The harvester engine is behind `colony`, switchable with the old one, with its ten tests, the table of facts, the two clocks, the entrance chamber picture, and the Science lab running either kind of ants. See `STEP2.md`.
 - **Step three, done.** "Be an ant": the harvester colony seen from the ground in 3D, at true size. Choose an ant on the map, follow it, look through its eyes, or steer it yourself. See `STEP3.md`.
 - **Asked a real AI.** Aunt Hillary named a source for every fact, called guesses guesses, and invented none. See `tests/hillary-harvester-transcript.md`.
+- **README and the making-of page** describe the harvester ants and Be an ant (21 November).
+- **Spelling is American** throughout, in the app's words and in these notes. Titles of papers are left as published.
 
 ## Decisions made (by Ken unless marked)
 
@@ -30,7 +32,7 @@ Users may be anywhere in the world and any age in the range.
 - The page opens on the playground ants, at least until step three (21 November).
 - The rate rule's time slot is taken as one second (21 November).
 - Claude commits, on this branch. Ken pushes.
-- Check the literature before building each behaviour: mechanisms first, numbers after, one sourced fact sheet per behaviour.
+- Check the literature before building each behavior: mechanisms first, numbers after, one sourced fact sheet per behavior.
 
 ## Standing requirements
 
@@ -47,7 +49,7 @@ Defaults agreed on 21 November:
 - True distances and speeds. An arena about 12 m across. The clock runs at 10 times real time by default, because one real trip takes 13 minutes.
 - About 120 foragers stand in for about 600. The app says so. Rates per ant stay real.
 - Heat and dryness end foraging before noon, with a simple temperature curve.
-- Homing by path integration with drift is kept from the prototype but labelled as an assumption. It is not shown as a rule.
+- Homing by path integration with drift is kept from the prototype but labeled as an assumption. It is not shown as a rule.
 - A small cutaway of the entrance chamber comes in with this step, not later. The decision to go out is made there and cannot be seen from above.
 
 What was built (all six are done; `STEP2.md` has the results):
@@ -63,7 +65,6 @@ What is left of step two:
 
 - Open the 3D view on a real phone.
 - Open the artifact edition on claude.ai once. The page is now about 1 MB.
-- Mention the harvester ants in the README and the making-of page.
 
 ## Step three: the 3D view
 
@@ -71,7 +72,7 @@ Done: `src/harvester-3d.js`, on the harvester engine, with one ant steered by ha
 
 `prototype/` holds the 3D prototype this grew from: a model with no dependence on the page (`model.js`, 31 checks in `test.js`) and a three.js view (`view.js`: choose an ant, steer it, see through its eyes, smell goggles). It models a different species (*Messor barbarus*) and is here as a source of working parts, not as the engine.
 
-## Later behaviours
+## Later behaviors
 
 Brood and queen care, cleaning and the midden, guard duty, and how ants switch tasks. Each gets its fact sheet first, then rules, tests, a lab experiment, something Aunt Hillary feels, and a role to play.
 
