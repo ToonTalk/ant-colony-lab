@@ -88,6 +88,7 @@ function hFrame(dt) {
   if (ant3d.on) a3Input();
   stepHarvester(dt * speed);
 }
+const hSpeedShort = s => s <= 30 ? s + "×" : s < 3600 ? (s / 60) + " min/s" : s < 86400 ? (s / 3600) + " h/s" : "1 day/s";
 const hSpeedWords = s => s === 1 ? "real time" : s <= 30 ? s + " times real time" : s === 60 ? "a minute each second" : s < 3600 ? (s / 60) + " minutes each second" : s === 3600 ? "an hour each second" : s < 86400 ? (s / 3600) + " hours each second" : "a day each second";
 
 // ---- the tools ----
@@ -152,14 +153,46 @@ function setEngine(kind) {
     ? "These are red harvester ants, following what field studies have found. Each ant stands for five real ones. This Aunt Hillary is a different colony, so she remembers nothing of the other."
     : "These are the playground's own ants, with made-up rules. This Aunt Hillary is a different colony, so she remembers nothing of the other.");
   $("sub").textContent = subFor("colony");
-  if (kind === "harvester") { hShowSpeed(); hPanel(); }
-  setCursor(); showPopulation();
+  const hv = kind === "harvester";
+  world.setAttribute("aria-label", hv ? "Harvester ant colony. Tap to drop seeds; foragers carry them to the nest, one seed a trip." : "Ant colony. Tap to drop crumbs; ants carry them to the nest.");
+  $("tool-crumb").title = hv ? "Tap the ground to drop a pile of seeds" : "Click the ground to drop a crumb";
+  if (hv) { hShowSpeed(); hPanel(); hSaid = null; hNarrate(); }
+  setCursor(); showPopulation(); showClock();
 }
 function hShowSpeed() {
   $("n-htime").value = H_SPEEDS.indexOf(hSpeed);
   $("o-htime").textContent = hSpeedWords(hSpeed);
   $("o-hclock").textContent = hSpeed > H_ANT_TIME ? "colony time" : "ant time";
+  showClock();
 }
+// What is happening, said once in plain words as each part of the morning begins. Without it the first minutes
+// look like a fault: an empty map, then two or three ants that wander round the mound and go nowhere.
+const H_SAYS = {
+  "before sunrise": "It is just before sunrise. Every ant is underground.",
+  "sunrise": "The sun is up. Nobody has come out yet.",
+  "mound patrollers out": "The first ants out are nest mound patrollers. They only look round the mound, and go back in.",
+  "trail patrollers out": "Trail patrollers are out. The foragers wait inside until patrollers come back safely.",
+  "foraging": "The first forager has gone out. More follow as foragers come home with seeds.",
+  "coming in from the heat": "The ground is too hot now. The foragers are coming in.",
+  "in for the day": "Everyone is in until the next sunrise.",
+  "night": "It is night. Everyone is in until sunrise.",
+};
+let hSaid = null;
+function hNarrate() {
+  const phase = hWorld().phase();
+  if (phase === hSaid) return;
+  hSaid = phase;
+  if (hSpeed > H_ANT_TIME || labBusy || ant3d.on || !H_SAYS[phase]) return;     // in colony time whole days flash by
+  $("tip").textContent = H_SAYS[phase]; clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => { $("tip").textContent = tipFor(tool); }, 9000);
+}
+// the nest view can be put away
+let cutShut = false;
+$("b-cutaway").onclick = () => {
+  cutShut = !cutShut;
+  $("cutaway-box").classList.toggle("shut", cutShut);
+  $("b-cutaway").textContent = cutShut ? "Show" : "Hide"; $("b-cutaway").setAttribute("aria-expanded", String(!cutShut));
+};
 $("n-htime").oninput = e => { hSpeed = H_SPEEDS[+e.target.value]; hShowSpeed(); };
 $("e-classic").onclick = () => setEngine("classic");
 $("e-harvester").onclick = () => setEngine("harvester");
@@ -188,7 +221,36 @@ function renderHarvester(g) {
   $("h-phase").textContent = H_PHASE[w.phase()];
   const idle = w.today.over && !w.ants.some(a => w.isOut(a)) && !w.dead;
   if (($("h-night").style.display === "none") === idle) $("h-night").style.display = idle ? "" : "none";
+  const tip = `The ground's heat through the day is a guess: a smooth curve from ${w.p.tempDawn} °C at sunrise to ${w.p.tempPeak} °C at 2 in the afternoon. What is measured is that foraging stops when the ground passes about 50 °C.`;
+  if ($("pill-temp").title !== tip) $("pill-temp").title = tip;
+  hLabels(g, w);
+  hNarrate();
   drawCutaway();
+}
+// Patrollers look like any other ant, so each one that is out carries its name.
+// Those standing close together share one name ("3 trail patrollers"), set below them so that it hides none.
+function hLabels(g, w) {
+  const groups = [], near = 46;
+  for (const a of w.ants) {
+    if (a.role === "forager" || !w.isOut(a)) continue;
+    const x = hX(a.x), y = hY(a.y);
+    let q = groups.find(q => q.role === a.role && Math.abs(q.x / q.n - x) < near && Math.abs(q.y / q.n - y) < near);
+    if (!q) groups.push(q = { role: a.role, x: 0, y: 0, n: 0, low: -1e9 });
+    q.x += x; q.y += y; q.n++; q.low = Math.max(q.low, y);
+  }
+  if (!groups.length) return;
+  g.font = "600 10.5px JetBrains Mono, monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+  const placed = [], h = 16;
+  for (const q of groups.sort((a, b) => a.low - b.low)) {
+    const kind = q.role === "mound" ? "mound patroller" : "trail patroller", words = q.n > 1 ? `${q.n} ${kind}s` : kind;
+    const wd = g.measureText(words).width + 12, x = Math.max(wd / 2 + 4, Math.min(colony.W - wd / 2 - 4, q.x / q.n));
+    let y = q.low + 12 + 10 * colony.sizeMul;
+    while (placed.some(r => Math.abs(r.x - x) < (r.wd + wd) / 2 && Math.abs(r.y - y) < h + 1)) y += h + 2;     // never one name over another
+    placed.push({ x, y, wd });
+    g.fillStyle = "rgba(26, 21, 17, .78)"; g.beginPath(); g.roundRect(x - wd / 2, y - h / 2, wd, h, h / 2); g.fill();
+    g.fillStyle = "#f3e7d3"; g.fillText(words, x, y + 0.5);
+  }
+  g.textAlign = "left"; g.textBaseline = "alphabetic";
 }
 // A look into the entrance chamber, as if through a glass lid: who is waiting, who is putting down a seed, and how
 // stirred each waiting forager is by its meetings. Who is there and how stirred comes from the engine; where each
@@ -198,7 +260,7 @@ const hash01 = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - M
 function drawCutaway() {
   const w = hWorld(), p = w.p, S = Harvester.S, now = w.time, g = cutG;
   const cw = cut.clientWidth, ch = cut.clientHeight;
-  if (!cw || !ch) return;
+  if (cutShut || !cw || !ch) return;
   const d = Math.min(2, window.devicePixelRatio || 1);
   if (cut.width !== Math.round(cw * d) || cut.height !== Math.round(ch * d)) { cut.width = Math.round(cw * d); cut.height = Math.round(ch * d); }
   g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cw, ch);
@@ -296,7 +358,7 @@ How your ants work on this page. Describe these as your ants' habits:
 - With a fading mind you also sense less. WHAT YOU FEEL then arrives with gaps: whole lines missing, lost words shown as … and numbers you can't make out shown as ?. Don't guess what is missing and don't mention the marks themselves.
 - Keep what you ask for simple. When you need food, just ask for food, and never say where the Anteater should put it.
 - Your composure follows your hunger: witty and content when fed; pressing when hungry; desperate when your ants are dying.
-- The Anteater's tools: Crumb (tap to drop a pile of seeds; drag to sprinkle single seeds), Scatter (stamps the ground: nearby ants run off and many drop their seeds), Anteater (licks up ants; licking up the patrollers early in the morning stops the whole day's foraging), and Spider (drops a hunting spider, one at a time; it eats three ants and wanders off).
+- The Anteater's tools: Seeds (tap to drop a pile of seeds; drag to sprinkle single seeds), Scatter (stamps the ground: nearby ants run off and many drop their seeds), Anteater (licks up ants; licking up the patrollers early in the morning stops the whole day's foraging), and Spider (drops a hunting spider, one at a time; it eats three ants and wanders off).
 
 WHAT IS KNOWN ABOUT REAL RED HARVESTER ANTS. Each line ends with how sure it is and who found it. "measured" is a number from a paper; "derived" is arithmetic from measured numbers; "unchecked" is a guess this page makes, not a fact.
 ${hKnown()}

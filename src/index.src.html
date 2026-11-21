@@ -112,6 +112,15 @@ h1 em { font-style: normal; color: var(--ant); }
 .engine button:focus-visible { outline: 2px solid var(--ant); outline-offset: 2px; }
 .cutaway-box { position: absolute; left: 12px; bottom: 106px; width: 236px; background: rgba(58, 42, 26, .93); border: 1px solid rgba(214, 184, 128, .35); border-radius: 12px; padding: 6px 8px 4px; pointer-events: none; display: grid; gap: 2px; }
 .cutaway-box .cap { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #d9c9b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cutaway-box .cap-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.cutaway-box button { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 10.5px; color: #1a1511; background: #d9c9b0; padding: 2px 8px; border-radius: 999px; }
+.cutaway-box button:focus-visible, .hud-btn:focus-visible, .stepper button:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
+.cutaway-box.shut { width: auto; padding-bottom: 6px; } .cutaway-box.shut #cutaway { display: none; }
+.hud-btn { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 12px; background: #f3e7d3; color: #1a1511; padding: 5px 12px; border-radius: 999px; min-width: 3.4em; text-align: center; }
+.stepper { display: inline-flex; align-items: center; gap: 8px; padding: 2px 4px; pointer-events: auto; }
+.stepper button { all: unset; cursor: pointer; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: rgba(243, 231, 211, .16); color: #f3e7d3; font-size: 15px; line-height: 1; }
+.stepper button[disabled] { opacity: .35; cursor: default; }
+.stepper #hb-speed { min-width: 4.2em; text-align: center; color: #f0b85a; font-weight: 600; }
 #cutaway { width: 100%; height: 124px; display: block; }
 .scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
 .be-btn { all: unset; cursor: pointer; position: absolute; right: 12px; bottom: 56px; background: #f0b85a; color: #1a1511; font-family: var(--display); font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 10px; box-shadow: 0 2px 8px rgba(20, 12, 4, .35); }
@@ -133,7 +142,7 @@ h1 em { font-style: normal; color: var(--ant); }
 .a-pad button { all: unset; cursor: pointer; width: 54px; height: 54px; display: grid; place-items: center; font-size: 22px; border-radius: 50%; background: rgba(26, 21, 17, .8); color: #f3e7d3; touch-action: none; user-select: none; -webkit-user-select: none; }
 .a-toast { position: absolute; left: 50%; top: 116px; transform: translateX(-50%); background: #f3e7d3; color: #1a1511; border-radius: 999px; padding: 7px 16px; font-weight: 700; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: calc(100% - 24px); text-align: center; }
 .a-toast.show { opacity: 1; }
-@media (max-width: 640px) { .be-btn { bottom: auto; top: 56px; } .ant-view .cutaway-box { bottom: auto; top: 104px; } .ant-view.ant-out .cutaway-box { display: none !important; } .antbar .a-hint, .a-home .a-guess { display: none; } .antbar p { font-size: 14px; } }
+@media (max-width: 640px) { .be-btn { bottom: auto; top: 56px; } .ant-view .cutaway-box { bottom: auto; top: 172px; } .ant-view.ant-out .cutaway-box { display: none !important; } .antbar .a-hint, .a-home .a-guess { display: none; } .antbar p { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .a-toast { transition: none; } }
 .night-btn { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 12px; background: #f3e7d3; color: #1a1511; padding: 5px 10px; border-radius: 999px; }
 .night-btn:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
@@ -362,9 +371,17 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         </div>
         <div class="hud-row harvester-only" id="hud-h">
           <span class="pill" id="h-clock"></span>
-          <span class="pill">ground <b id="h-temp"></b></span>
+          <span class="pill" id="pill-temp">ground <b id="h-temp"></b></span>
           <span class="pill" id="h-phase"></span>
           <button class="night-btn" id="h-night" type="button" style="display:none">Skip to sunrise</button>
+        </div>
+        <div class="hud-row" id="hud-clock" role="group" aria-label="The clock">
+          <button class="hud-btn" id="hb-pause" type="button">Pause</button>
+          <span class="pill stepper">
+            <button id="hb-slower" type="button" aria-label="Slower" title="Slower">&minus;</button>
+            <span id="hb-speed" aria-live="polite">1×</span>
+            <button id="hb-faster" type="button" aria-label="Faster" title="Faster">+</button>
+          </span>
         </div>
         <div class="hud-row small" id="hud-totals" title="Totals since this colony began">
           <span class="pill">born <b id="hud-born">0</b></span>
@@ -388,8 +405,8 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <div class="body"></div>
         <div class="plea-row"><button class="btn" id="plea-hear" type="button">Hear her</button><button class="linkish" id="plea-x" type="button">Close</button></div>
       </div>
-      <div class="cutaway-box harvester-only">
-        <span class="cap">Inside the entrance</span>
+      <div class="cutaway-box harvester-only" id="cutaway-box">
+        <div class="cap-row"><span class="cap">Inside the entrance</span><button id="b-cutaway" type="button" aria-expanded="true" aria-controls="cutaway">Hide</button></div>
         <canvas id="cutaway" role="img" aria-label="Inside the entrance chamber"></canvas>
       </div>
       <div class="a-toast" id="a-toast" role="status"></div>
@@ -422,7 +439,8 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
       <div class="tip" id="tip" aria-live="polite">Tap the ground to drop a crumb, or drag to sprinkle a line of them</div>
       <div class="toolbar" role="group" aria-label="Tool">
         <button id="tool-crumb" aria-pressed="true" title="Click the ground to drop a crumb">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-1-4 2-8 6-8 3 0 4 2 6 2 2 1 3 3 2 6-1 4-5 5-8 5s-5-2-6-5z" fill="#d9a85b" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="11" r="1" fill="currentColor"/><circle cx="14" cy="14" r="1" fill="currentColor"/></svg>Crumb</button>
+          <svg class="classic-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-1-4 2-8 6-8 3 0 4 2 6 2 2 1 3 3 2 6-1 4-5 5-8 5s-5-2-6-5z" fill="#d9a85b" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="11" r="1" fill="currentColor"/><circle cx="14" cy="14" r="1" fill="currentColor"/></svg><span class="classic-only">Crumb</span>
+          <svg class="harvester-only" viewBox="0 0 24 24" aria-hidden="true" fill="#d9a85b" stroke="currentColor" stroke-width="1.3"><ellipse cx="8" cy="9" rx="3.4" ry="2.2" transform="rotate(-28 8 9)"/><ellipse cx="16" cy="8.5" rx="3.4" ry="2.2" transform="rotate(22 16 8.5)"/><ellipse cx="12" cy="16" rx="3.4" ry="2.2" transform="rotate(-8 12 16)"/></svg><span class="harvester-only">Seeds</span></button>
         <button id="tool-lead" class="classic-only" aria-pressed="false" title="Hold and drag: nearby ants follow">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/></svg>Lead</button>
         <button id="tool-scare" aria-pressed="false" title="Tap near ants to scare them away">
@@ -1586,10 +1604,17 @@ function crumbCursor() {
   g.shadowColor = "rgba(20,12,4,0.65)"; g.shadowBlur = 3; g.shadowOffsetY = 1.5;
   g.drawImage(foodImg, 0, 0, FT, FT, 2, 2, 44, 44);
   try { CURSORS.crumb = `url(${c.toDataURL("image/png")}) 24 24, crosshair`; } catch {}
+  // for the harvester ants the same tool drops seeds: a few single seeds, as they will lie on the ground
+  g.clearRect(0, 0, 48, 48);
+  const singles = EXTRAS.food.singles, at = [[15, 17, 0], [31, 14, 1], [23, 29, 2], [36, 30, 0], [11, 33, 1]];
+  for (const [x, y, v] of at) { const s = 15 / singles[v % singles.length]; g.drawImage(foodImg, (v % singles.length) * FT, FT, FT, FT, x - s / 2, y - s / 2, s, s); }
+  try { CURSORS.seeds = `url(${c.toDataURL("image/png")}) 24 24, crosshair`; } catch {}
 }
 function setCursor() {
-  world.style.cursor = tool === "lead" ? (pointer.down ? CURSORS.leadDown : CURSORS.lead)
+  world.style.cursor = ant3d.choosing ? "pointer"                          // choosing an ant to be: nothing is dropped
+    : tool === "lead" ? (pointer.down ? CURSORS.leadDown : CURSORS.lead)
     : tool === "spider" ? (colony.spiders.length ? "default" : "none")     // the faint spider drawn on the ground is the pointer
+    : tool === "crumb" && colony.kind === "harvester" ? CURSORS.seeds || "crosshair"
     : CURSORS[tool];
 }
 function setTool(t) {
@@ -1647,7 +1672,7 @@ function showPopulation() {
   if (sliderHeld || performance.now() < sliderUntil || colony.wantBorn || colony.wantGone) return;
   $("n-ants").value = colony.ants.length; $("o-ants").textContent = colony.ants.length;
 }
-$("n-time").oninput = e => { timeMul = +e.target.value; $("o-time").textContent = timeMul.toFixed(2).replace(/0$/, "") + "×"; };
+$("n-time").oninput = e => { timeMul = +e.target.value; $("o-time").textContent = timeMul.toFixed(2).replace(/0$/, "") + "×"; showClock(); };
 $("n-speed").oninput = e => { colony.speedMul = +e.target.value; $("o-speed").textContent = colony.speedMul.toFixed(2).replace(/0$/, "") + "×"; };
 // The ants' rules
 function showRules() {
@@ -1680,8 +1705,28 @@ $("r-reset").onclick = () => { Object.assign(colony.rules, RULE_DEFAULTS); showR
 $("n-size").oninput = e => { colony.sizeMul = +e.target.value; $("o-size").textContent = colony.sizeMul.toFixed(2).replace(/0$/, "") + "×"; };
 $("c-trails").onchange = e => { showTrails = e.target.checked; };
 $("c-debug").onchange = e => { showDebug = e.target.checked; };
-$("b-pause").textContent = paused ? "Play" : "Pause";
-$("b-pause").onclick = () => { paused = !paused; $("b-pause").textContent = paused ? "Play" : "Pause"; };
+// Pause and the clock's speed are also on the picture itself, where they can be reached in full screen and from
+// the view beside an ant. They and the controls under the picture show the same things.
+const TIME_STOPS = [0.25, 0.5, 1, 2, 4];
+const clockStops = () => colony.kind !== "harvester" ? TIME_STOPS : ant3d.on ? H_SPEEDS.filter(s => s <= H_ANT_TIME) : H_SPEEDS;     // beside an ant, every ant has to be walking
+function showClock() {
+  const hv = colony.kind === "harvester", stops = clockStops(), now = hv ? hSpeed : timeMul;
+  $("b-pause").textContent = $("hb-pause").textContent = paused ? "Play" : "Pause";
+  $("hb-speed").textContent = hv ? hSpeedShort(hSpeed) : timeMul.toFixed(2).replace(/\.?0+$/, "") + "×";
+  $("hb-speed").title = hv ? "The clock: " + hSpeedWords(hSpeed) : "Time: everything together";
+  $("hb-slower").disabled = now <= stops[0]; $("hb-faster").disabled = now >= stops[stops.length - 1];
+}
+function stepClock(up) {
+  const hv = colony.kind === "harvester", stops = clockStops(), now = hv ? hSpeed : timeMul;
+  const next = up ? stops.find(s => s > now) : [...stops].reverse().find(s => s < now);
+  if (next === undefined) return;
+  if (hv) { hSpeed = next; hShowSpeed(); }
+  else { timeMul = next; $("n-time").value = next; $("o-time").textContent = timeMul.toFixed(2).replace(/0$/, "") + "×"; showClock(); }
+}
+function setPaused(on) { paused = on; showClock(); }
+$("b-pause").onclick = $("hb-pause").onclick = () => setPaused(!paused);
+$("hb-slower").onclick = () => stepClock(false);
+$("hb-faster").onclick = () => stepClock(true);
 $("b-clear").onclick = () => {
   groundSeed = (groundSeed * 48271) % 2147483647;
   if (colony.kind === "harvester") { hRestart("The ground was swept clean and a new colony begun."); return; }
@@ -2111,6 +2156,7 @@ async function speak(q, cue, onDone) {
     return null;
   }
   asking = true; gSend.disabled = true;
+  const mine = colony;                         // if the other ants are chosen before the answer comes, it is not theirs
   if (q) hush();
   if (q && gTab !== "talk") showTab("talk");
   if (q) addMsg("you", md(q));
@@ -2127,14 +2173,14 @@ async function speak(q, cue, onDone) {
   const voiceOut = voice.on ? talker(!!q) : null;
   try {
     text = clean(await withTimeout(askAI(hillaryPrompt(), prompt, {
-      onText: t => { const c = clean(t); body.innerHTML = md(c); toBottom(); onDone?.(c, true); voiceOut?.feed(c); },
+      onText: t => { const c = clean(t); body.innerHTML = md(c); toBottom(); if (colony === mine) { onDone?.(c, true); voiceOut?.feed(c); } },
       onStatus: s => { body.textContent = s; },
     }), 120000));
     el.classList.remove("thinking");
     body.innerHTML = md(text);
-    chat.push({ who: "her", text });
     aiWorked = true;
-    if (voiceOut) voiceOut.end(text); else say(text, !!q);
+    if (colony !== mine) text = null;           // said by the colony that was on the page before: not this one's words
+    else { chat.push({ who: "her", text }); if (voiceOut) voiceOut.end(text); else say(text, !!q); }
   } catch (e) {
     el.classList.remove("thinking"); el.classList.add("err");
     body.textContent = aiError(e);
@@ -2404,8 +2450,10 @@ function showPlea(html, { button = false, thinking = false } = {}) {
 }
 function hidePlea() { $("plea").style.display = "none"; }
 function pleaFromAI(cue) {
+  const mine = colony;
   showPlea("", { thinking: true });
   speak(null, cue, (text, partial) => {
+    if (colony !== mine) return;                // the other ants are on the page now; this was not their plea
     if (text) showPlea(md(text), { thinking: partial });
     else if (!partial) showPlea("<p>Aunt Hillary is hungry but couldn't find her voice (the Aunt Hillary panel says why). Drop some crumbs where her scouts can find them!</p>");
   });
@@ -3150,7 +3198,7 @@ function start() {
   resize(); sizeSpecimen();
   if (colony.W) seedWorld();
   updateLabText();
-  crumbCursor(); setTool("crumb"); showRules();
+  crumbCursor(); setTool("crumb"); showRules(); showClock();
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 setupAI();

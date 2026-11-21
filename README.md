@@ -60,12 +60,12 @@ With **Harvester ants** chosen in the lab:
 
 Press **Harvester ants** above the colony. These are red harvester ants, *Pogonomyrmex barbatus*, as Deborah Gordon and her colleagues have studied them near Rodeo, New Mexico since 1985.
 
-- **Patrollers first.** Soon after sunrise a few nest mound patrollers come out, then trail patrollers. Foragers go out only when patrollers come back safely. Lick up the patrollers early in the morning and nobody forages that day.
-- **One seed a trip, and no trails.** A forager walks out, searches until it finds one seed, carries it home, and goes back to about the same place next time. Seeds lie scattered singly. Only a pile you drop gets a scent trail.
-- **Nobody in charge.** A forager waiting in the entrance chamber goes out again after meeting enough foragers coming in with seeds. More seeds means quicker trips, more ants coming back, and so more going out. A small picture, "Inside the entrance", shows who is waiting and how stirred each one is.
+- **Patrollers first.** Soon after sunrise a few nest mound patrollers come out, then trail patrollers. Each patroller that is out carries its name on the map, and a line of words says what is happening as each part of the morning begins. Foragers go out only when patrollers come back safely. Lick up the patrollers early in the morning and nobody forages that day.
+- **One seed a trip, and no trails.** A forager walks out, searches until it finds one seed, carries it home, and goes back to about the same place next time. Seeds lie scattered singly. Only a pile you drop gets a scent trail. The Crumb tool becomes **Seeds** for these ants.
+- **Nobody in charge.** A forager waiting in the entrance chamber goes out again after meeting enough foragers coming in with seeds. More seeds means quicker trips, more ants coming back, and so more going out. A small picture, "Inside the entrance", shows who is waiting and how stirred each one is. Its **Hide** button puts it away.
 - **The morning ends.** When the ground passes about 50 °C, foraging stops until the next sunrise.
 - **Scale.** Each ant on the map stands for five real foragers and is drawn about twenty times life size, on ground about twelve meters across. A real trip takes 13 minutes, so the clock starts at ten times real time.
-- **The Clock** runs from real time to a day each second. Up to a minute each second every ant walks. Faster than that, the comings and goings follow a rule fitted to real colonies (Prabhakar, Dektar and Gordon 2012), and you can watch the pantry and the colony over weeks.
+- **The Clock** runs from real time to a day each second. Pause and the clock's speed are also on the picture itself, so they can be reached in full screen. Up to a minute each second every ant walks. Faster than that, the comings and goings follow a rule fitted to real colonies (Prabhakar, Dektar and Gordon 2012), and you can watch the pantry and the colony over weeks.
 - **Where the numbers come from.** A panel under the colony lists the settings you can change. Each says whether its number is *measured* (from a paper), *worked out from measurements*, or *unchecked: a guess*, with links to the papers. Below it is the whole table: 75 entries, of which 35 are marked as guesses.
 - **Aunt Hillary** is given the same table and told to name who found a thing when she states it. A name such as "Gordon 2002" in her answer becomes a link to the paper.
 
@@ -73,7 +73,7 @@ Press **Harvester ants** above the colony. These are red harvester ants, *Pogono
 
 With the harvester ants showing, press **Be an ant** and tap an ant on the map, or start in the nest as a forager.
 
-- The map gives way to the same colony seen from the ground in 3D, at true size: an ant is about a centimeter long.
+- The map gives way to the same colony seen from the ground in 3D, at true size: an ant is about a centimeter long. The clock starts at twice real time here, and the map gets its own speed back when you return.
 - A line of words says what the ant is doing and why.
 - **Ant's eyes** looks out from just in front of its face.
 - **Steer it yourself:** W or the up arrow walks, A and D or the side arrows turn, and there are buttons for touch screens. Find a seed, carry it home by the needle that shows your own sense of the way, and go down the entrance. Then you wait in the entrance chamber, like any other forager, for the meetings that send you out again.
@@ -137,7 +137,7 @@ python tools/build.py             # -> index.html (this site) and ant-playground
 ## Tests
 
 ```
-node tests/run.mjs                # 30 checks on the built page in headless Chrome; no AI is called
+node tests/run.mjs                # 31 checks on the built page in headless Chrome; no AI is called
 node tests/harvester.mjs          # 18 checks on the harvester ant engine, in Node alone
 node tests/hillary.mjs            # talks to Aunt Hillary with a real Claude key (costs a little)
 node tests/labguide.mjs           # a pretend student talks to the Science lab's guide (costs a little)

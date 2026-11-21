@@ -533,6 +533,43 @@ await test("Science lab, harvester ants: days by the rate rule, with chart, tabl
   return `30 days: pantry ${poor.pantryEnd}% with few seeds, ${rich.pantryEnd}% with many; both replays end on their rows`;
 });
 
+await test("harvester ants: a Seeds tool, the clock and Pause on the picture, the nest view put away, and no words from the other colony", async () => {
+  const s = await run(`hSpeed = 10; setEngine("harvester"); const tip0 = $("tip").textContent; setTool("crumb"); render();
+    const vis = el => getComputedStyle(el).display !== "none", shows = c => $("world").style.cursor.includes(c.slice(4, c.indexOf(")")));
+    const said = { tip: tip0, known: Object.values(H_SAYS).includes(tip0) };
+    const seeds = { label: [...$("tool-crumb").querySelectorAll("span")].filter(vis).map(e => e.textContent).join(), icons: [...$("tool-crumb").querySelectorAll("svg")].filter(vis).length,
+      own: !!CURSORS.seeds && CURSORS.seeds !== CURSORS.crumb, cursor: shows(CURSORS.seeds), title: $("tool-crumb").title };
+    $("b-be").click(); const choosing = $("world").style.cursor; $("a-cancel").click(); const after = shows(CURSORS.seeds);
+    hSpeed = 10; hShowSpeed();
+    const clock = { onPicture: document.querySelector(".stage").contains($("hb-pause")) && vis($("hud-clock")), at: $("hb-speed").textContent };
+    $("hb-faster").click(); clock.up = [hSpeed, $("hb-speed").textContent, $("o-htime").textContent];
+    $("hb-slower").click(); $("hb-slower").click(); clock.down = [hSpeed, $("hb-speed").textContent, +$("n-htime").value];
+    hSpeed = 86400; hShowSpeed(); clock.top = [$("hb-speed").textContent, $("hb-faster").disabled]; hSpeed = 10; hShowSpeed();
+    const was = paused; $("hb-pause").click(); const p1 = [paused !== was, $("hb-pause").textContent === $("b-pause").textContent]; $("b-pause").click(); const p2 = [paused === was, $("hb-pause").textContent, $("b-pause").textContent];
+    $("b-cutaway").click(); const shut = { canvas: vis($("cutaway")), box: vis($("cutaway-box")), text: $("b-cutaway").textContent, open: $("b-cutaway").getAttribute("aria-expanded") };
+    $("b-cutaway").click(); const open = { canvas: vis($("cutaway")), text: $("b-cutaway").textContent };
+    setEngine("classic");
+    const classic = { label: [...$("tool-crumb").querySelectorAll("span")].filter(vis).map(e => e.textContent).join(), cursor: shows(CURSORS.crumb), at: $("hb-speed").textContent, cut: vis($("cutaway-box")) };
+    $("hb-faster").click(); classic.up = [timeMul, $("hb-speed").textContent, +$("n-time").value, $("o-time").textContent]; $("hb-slower").click(); classic.back = timeMul;
+    // the playground colony asks for food; the Anteater changes to the harvester ants before the words arrive
+    let arrive; const real = window.askAI; window.askAI = () => new Promise(r => { arrive = r; });
+    pleaFromAI("Ask for food."); const asked = vis($("plea"));
+    setEngine("harvester"); arrive("We are quite starved, you see."); await new Promise(r => setTimeout(r, 60));
+    const stale = { asked, plea: vis($("plea")), chat: chat.length, asking };
+    window.askAI = real; setEngine("classic");
+    return { said, seeds, choosing, after, clock, p1, p2, shut, open, classic, stale };`);
+  assert(s.said.known, "switching should say what is happening: " + s.said.tip);
+  assert(s.seeds.label === "Seeds" && s.seeds.icons === 1 && s.seeds.own && s.seeds.cursor && /seeds/.test(s.seeds.title), JSON.stringify(s.seeds));
+  assert(s.choosing === "pointer" && s.after, "choosing an ant should not show the seeds pointer: " + s.choosing);
+  assert(s.clock.onPicture && s.clock.at === "10×" && s.clock.up[0] === 20 && s.clock.up[1] === "20×" && /20 times/.test(s.clock.up[2]) && s.clock.down[0] === 5 && s.clock.down[2] === 2 && s.clock.top[0] === "1 day/s" && s.clock.top[1], JSON.stringify(s.clock));
+  assert(s.p1[0] && s.p1[1] && s.p2[0] && s.p2[1] === s.p2[2], JSON.stringify([s.p1, s.p2]));
+  assert(!s.shut.canvas && s.shut.box && s.shut.text === "Show" && s.shut.open === "false" && s.open.canvas && s.open.text === "Hide", JSON.stringify([s.shut, s.open]));
+  assert(s.classic.label === "Crumb" && s.classic.cursor && s.classic.at === "1×" && !s.classic.cut && s.classic.up[0] === 2 && s.classic.up[1] === "2×" && s.classic.up[2] === 2 && s.classic.back === 1, JSON.stringify(s.classic));
+  assert(s.stale.asked && !s.stale.plea && s.stale.chat === 0 && !s.stale.asking, "a plea from the other colony should be dropped: " + JSON.stringify(s.stale));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `the clock steps 5×, 10×, 20×; a late plea from the other colony is dropped`;
+});
+
 // ---------- be an ant: the view from the ground, in 3D (needs to be online, for three.js, and WebGL) ----------
 await test("be an ant: choose one on the map, go down beside it in 3D, and Aunt Hillary can't be spoken to meanwhile", async () => {
   const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400);
@@ -558,7 +595,7 @@ await test("be an ant: choose one on the map, go down beside it in 3D, and Aunt 
     setEngine("classic");
     return { choosing, picked, view, locked, eyes, eaten, back };`);
   assert(s.choosing.on && s.choosing.bar && s.choosing.toolbar === "none" && !s.choosing.scene, JSON.stringify(s.choosing));
-  assert(s.picked.on && s.picked.id && s.picked.noDrop && s.picked.speed === 10 && s.picked.clock === 10, "tapping an ant should open the view beside it, in ant time: " + JSON.stringify(s.picked));
+  assert(s.picked.on && s.picked.id && s.picked.noDrop && s.picked.speed === 2 && s.picked.clock === 2, "tapping an ant should open the view beside it, at twice real time: " + JSON.stringify(s.picked));
   assert(s.view.ready && s.view.scene && s.view.bar && s.view.toolbar === "none" && s.view.kind === "ant", JSON.stringify(s.view));
   assert(s.view.look.colors > 25 && s.view.look.drawn > 50, "the 3D picture should show ground, sky and ants: " + JSON.stringify(s.view.look));
   assert(/Searching for a seed|Gripping a seed|Carrying its one seed/.test(s.view.story) && /Drag to look around/.test(s.view.hint), s.view.story + " / " + s.view.hint);
@@ -604,7 +641,7 @@ await test("be an ant: steer a forager to a seed and home, then wait in the entr
     const done = { manual: me.manual, on: ant3d.on, box: gQ.disabled };
     setEngine("classic");
     return { taken, still, walked, turned, seed, frames, inNest, unloading, mine, again, done };`);
-  assert(s.taken.manual && s.taken.steer && s.taken.clock === 4 && s.taken.pressed === "true" && s.taken.pad !== "none", JSON.stringify(s.taken));
+  assert(s.taken.manual && s.taken.steer && s.taken.clock === 2 &&s.taken.pressed === "true" && s.taken.pad !== "none", JSON.stringify(s.taken));
   assert(s.still === 0, "with nothing pressed the ant should stand still, but it moved " + s.still);
   assert(s.walked.grabbed || (Math.abs(s.walked.far - s.walked.want) < s.walked.want * 0.12 && s.walked.along > s.walked.far * 0.98), "W should walk straight ahead at the ant's own speed: " + JSON.stringify(s.walked));
   assert(s.turned > 0.25 && s.turned < 1.5, "the left arrow should turn it left, about 1.2 radians in half a second: " + s.turned);
@@ -614,7 +651,7 @@ await test("be an ant: steer a forager to a seed and home, then wait in the entr
   assert(s.again.out && s.again.manual && s.again.near < 0.06 && s.again.clock === 4, "after its meetings it should come out, still in hand: " + JSON.stringify(s.again));
   assert(!s.done.manual && !s.done.on && !s.done.box, JSON.stringify(s.done));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
-  return `walked ${Math.round(s.walked.far * 100)} cm in two seconds at four times real time; home in ${Math.round(s.frames / 30)} s`;
+  return `walked ${Math.round(s.walked.far * 100)} cm in two seconds at twice real time; home in ${Math.round(s.frames / 30)} s`;
 });
 
 await page.close();

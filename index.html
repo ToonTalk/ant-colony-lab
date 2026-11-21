@@ -121,6 +121,15 @@ h1 em { font-style: normal; color: var(--ant); }
 .engine button:focus-visible { outline: 2px solid var(--ant); outline-offset: 2px; }
 .cutaway-box { position: absolute; left: 12px; bottom: 106px; width: 236px; background: rgba(58, 42, 26, .93); border: 1px solid rgba(214, 184, 128, .35); border-radius: 12px; padding: 6px 8px 4px; pointer-events: none; display: grid; gap: 2px; }
 .cutaway-box .cap { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #d9c9b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cutaway-box .cap-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.cutaway-box button { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 10.5px; color: #1a1511; background: #d9c9b0; padding: 2px 8px; border-radius: 999px; }
+.cutaway-box button:focus-visible, .hud-btn:focus-visible, .stepper button:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
+.cutaway-box.shut { width: auto; padding-bottom: 6px; } .cutaway-box.shut #cutaway { display: none; }
+.hud-btn { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 12px; background: #f3e7d3; color: #1a1511; padding: 5px 12px; border-radius: 999px; min-width: 3.4em; text-align: center; }
+.stepper { display: inline-flex; align-items: center; gap: 8px; padding: 2px 4px; pointer-events: auto; }
+.stepper button { all: unset; cursor: pointer; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: rgba(243, 231, 211, .16); color: #f3e7d3; font-size: 15px; line-height: 1; }
+.stepper button[disabled] { opacity: .35; cursor: default; }
+.stepper #hb-speed { min-width: 4.2em; text-align: center; color: #f0b85a; font-weight: 600; }
 #cutaway { width: 100%; height: 124px; display: block; }
 .scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
 .be-btn { all: unset; cursor: pointer; position: absolute; right: 12px; bottom: 56px; background: #f0b85a; color: #1a1511; font-family: var(--display); font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 10px; box-shadow: 0 2px 8px rgba(20, 12, 4, .35); }
@@ -142,7 +151,7 @@ h1 em { font-style: normal; color: var(--ant); }
 .a-pad button { all: unset; cursor: pointer; width: 54px; height: 54px; display: grid; place-items: center; font-size: 22px; border-radius: 50%; background: rgba(26, 21, 17, .8); color: #f3e7d3; touch-action: none; user-select: none; -webkit-user-select: none; }
 .a-toast { position: absolute; left: 50%; top: 116px; transform: translateX(-50%); background: #f3e7d3; color: #1a1511; border-radius: 999px; padding: 7px 16px; font-weight: 700; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: calc(100% - 24px); text-align: center; }
 .a-toast.show { opacity: 1; }
-@media (max-width: 640px) { .be-btn { bottom: auto; top: 56px; } .ant-view .cutaway-box { bottom: auto; top: 104px; } .ant-view.ant-out .cutaway-box { display: none !important; } .antbar .a-hint, .a-home .a-guess { display: none; } .antbar p { font-size: 14px; } }
+@media (max-width: 640px) { .be-btn { bottom: auto; top: 56px; } .ant-view .cutaway-box { bottom: auto; top: 172px; } .ant-view.ant-out .cutaway-box { display: none !important; } .antbar .a-hint, .a-home .a-guess { display: none; } .antbar p { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .a-toast { transition: none; } }
 .night-btn { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 12px; background: #f3e7d3; color: #1a1511; padding: 5px 10px; border-radius: 999px; }
 .night-btn:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
@@ -372,9 +381,17 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         </div>
         <div class="hud-row harvester-only" id="hud-h">
           <span class="pill" id="h-clock"></span>
-          <span class="pill">ground <b id="h-temp"></b></span>
+          <span class="pill" id="pill-temp">ground <b id="h-temp"></b></span>
           <span class="pill" id="h-phase"></span>
           <button class="night-btn" id="h-night" type="button" style="display:none">Skip to sunrise</button>
+        </div>
+        <div class="hud-row" id="hud-clock" role="group" aria-label="The clock">
+          <button class="hud-btn" id="hb-pause" type="button">Pause</button>
+          <span class="pill stepper">
+            <button id="hb-slower" type="button" aria-label="Slower" title="Slower">&minus;</button>
+            <span id="hb-speed" aria-live="polite">1×</span>
+            <button id="hb-faster" type="button" aria-label="Faster" title="Faster">+</button>
+          </span>
         </div>
         <div class="hud-row small" id="hud-totals" title="Totals since this colony began">
           <span class="pill">born <b id="hud-born">0</b></span>
@@ -398,8 +415,8 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <div class="body"></div>
         <div class="plea-row"><button class="btn" id="plea-hear" type="button">Hear her</button><button class="linkish" id="plea-x" type="button">Close</button></div>
       </div>
-      <div class="cutaway-box harvester-only">
-        <span class="cap">Inside the entrance</span>
+      <div class="cutaway-box harvester-only" id="cutaway-box">
+        <div class="cap-row"><span class="cap">Inside the entrance</span><button id="b-cutaway" type="button" aria-expanded="true" aria-controls="cutaway">Hide</button></div>
         <canvas id="cutaway" role="img" aria-label="Inside the entrance chamber"></canvas>
       </div>
       <div class="a-toast" id="a-toast" role="status"></div>
@@ -432,7 +449,8 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
       <div class="tip" id="tip" aria-live="polite">Tap the ground to drop a crumb, or drag to sprinkle a line of them</div>
       <div class="toolbar" role="group" aria-label="Tool">
         <button id="tool-crumb" aria-pressed="true" title="Click the ground to drop a crumb">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-1-4 2-8 6-8 3 0 4 2 6 2 2 1 3 3 2 6-1 4-5 5-8 5s-5-2-6-5z" fill="#d9a85b" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="11" r="1" fill="currentColor"/><circle cx="14" cy="14" r="1" fill="currentColor"/></svg>Crumb</button>
+          <svg class="classic-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-1-4 2-8 6-8 3 0 4 2 6 2 2 1 3 3 2 6-1 4-5 5-8 5s-5-2-6-5z" fill="#d9a85b" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="11" r="1" fill="currentColor"/><circle cx="14" cy="14" r="1" fill="currentColor"/></svg><span class="classic-only">Crumb</span>
+          <svg class="harvester-only" viewBox="0 0 24 24" aria-hidden="true" fill="#d9a85b" stroke="currentColor" stroke-width="1.3"><ellipse cx="8" cy="9" rx="3.4" ry="2.2" transform="rotate(-28 8 9)"/><ellipse cx="16" cy="8.5" rx="3.4" ry="2.2" transform="rotate(22 16 8.5)"/><ellipse cx="12" cy="16" rx="3.4" ry="2.2" transform="rotate(-8 12 16)"/></svg><span class="harvester-only">Seeds</span></button>
         <button id="tool-lead" class="classic-only" aria-pressed="false" title="Hold and drag: nearby ants follow">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/></svg>Lead</button>
         <button id="tool-scare" aria-pressed="false" title="Tap near ants to scare them away">
@@ -2523,10 +2541,17 @@ function crumbCursor() {
   g.shadowColor = "rgba(20,12,4,0.65)"; g.shadowBlur = 3; g.shadowOffsetY = 1.5;
   g.drawImage(foodImg, 0, 0, FT, FT, 2, 2, 44, 44);
   try { CURSORS.crumb = `url(${c.toDataURL("image/png")}) 24 24, crosshair`; } catch {}
+  // for the harvester ants the same tool drops seeds: a few single seeds, as they will lie on the ground
+  g.clearRect(0, 0, 48, 48);
+  const singles = EXTRAS.food.singles, at = [[15, 17, 0], [31, 14, 1], [23, 29, 2], [36, 30, 0], [11, 33, 1]];
+  for (const [x, y, v] of at) { const s = 15 / singles[v % singles.length]; g.drawImage(foodImg, (v % singles.length) * FT, FT, FT, FT, x - s / 2, y - s / 2, s, s); }
+  try { CURSORS.seeds = `url(${c.toDataURL("image/png")}) 24 24, crosshair`; } catch {}
 }
 function setCursor() {
-  world.style.cursor = tool === "lead" ? (pointer.down ? CURSORS.leadDown : CURSORS.lead)
+  world.style.cursor = ant3d.choosing ? "pointer"                          // choosing an ant to be: nothing is dropped
+    : tool === "lead" ? (pointer.down ? CURSORS.leadDown : CURSORS.lead)
     : tool === "spider" ? (colony.spiders.length ? "default" : "none")     // the faint spider drawn on the ground is the pointer
+    : tool === "crumb" && colony.kind === "harvester" ? CURSORS.seeds || "crosshair"
     : CURSORS[tool];
 }
 function setTool(t) {
@@ -2584,7 +2609,7 @@ function showPopulation() {
   if (sliderHeld || performance.now() < sliderUntil || colony.wantBorn || colony.wantGone) return;
   $("n-ants").value = colony.ants.length; $("o-ants").textContent = colony.ants.length;
 }
-$("n-time").oninput = e => { timeMul = +e.target.value; $("o-time").textContent = timeMul.toFixed(2).replace(/0$/, "") + "×"; };
+$("n-time").oninput = e => { timeMul = +e.target.value; $("o-time").textContent = timeMul.toFixed(2).replace(/0$/, "") + "×"; showClock(); };
 $("n-speed").oninput = e => { colony.speedMul = +e.target.value; $("o-speed").textContent = colony.speedMul.toFixed(2).replace(/0$/, "") + "×"; };
 // The ants' rules
 function showRules() {
@@ -2617,8 +2642,28 @@ $("r-reset").onclick = () => { Object.assign(colony.rules, RULE_DEFAULTS); showR
 $("n-size").oninput = e => { colony.sizeMul = +e.target.value; $("o-size").textContent = colony.sizeMul.toFixed(2).replace(/0$/, "") + "×"; };
 $("c-trails").onchange = e => { showTrails = e.target.checked; };
 $("c-debug").onchange = e => { showDebug = e.target.checked; };
-$("b-pause").textContent = paused ? "Play" : "Pause";
-$("b-pause").onclick = () => { paused = !paused; $("b-pause").textContent = paused ? "Play" : "Pause"; };
+// Pause and the clock's speed are also on the picture itself, where they can be reached in full screen and from
+// the view beside an ant. They and the controls under the picture show the same things.
+const TIME_STOPS = [0.25, 0.5, 1, 2, 4];
+const clockStops = () => colony.kind !== "harvester" ? TIME_STOPS : ant3d.on ? H_SPEEDS.filter(s => s <= H_ANT_TIME) : H_SPEEDS;     // beside an ant, every ant has to be walking
+function showClock() {
+  const hv = colony.kind === "harvester", stops = clockStops(), now = hv ? hSpeed : timeMul;
+  $("b-pause").textContent = $("hb-pause").textContent = paused ? "Play" : "Pause";
+  $("hb-speed").textContent = hv ? hSpeedShort(hSpeed) : timeMul.toFixed(2).replace(/\.?0+$/, "") + "×";
+  $("hb-speed").title = hv ? "The clock: " + hSpeedWords(hSpeed) : "Time: everything together";
+  $("hb-slower").disabled = now <= stops[0]; $("hb-faster").disabled = now >= stops[stops.length - 1];
+}
+function stepClock(up) {
+  const hv = colony.kind === "harvester", stops = clockStops(), now = hv ? hSpeed : timeMul;
+  const next = up ? stops.find(s => s > now) : [...stops].reverse().find(s => s < now);
+  if (next === undefined) return;
+  if (hv) { hSpeed = next; hShowSpeed(); }
+  else { timeMul = next; $("n-time").value = next; $("o-time").textContent = timeMul.toFixed(2).replace(/0$/, "") + "×"; showClock(); }
+}
+function setPaused(on) { paused = on; showClock(); }
+$("b-pause").onclick = $("hb-pause").onclick = () => setPaused(!paused);
+$("hb-slower").onclick = () => stepClock(false);
+$("hb-faster").onclick = () => stepClock(true);
 $("b-clear").onclick = () => {
   groundSeed = (groundSeed * 48271) % 2147483647;
   if (colony.kind === "harvester") { hRestart("The ground was swept clean and a new colony begun."); return; }
@@ -3048,6 +3093,7 @@ async function speak(q, cue, onDone) {
     return null;
   }
   asking = true; gSend.disabled = true;
+  const mine = colony;                         // if the other ants are chosen before the answer comes, it is not theirs
   if (q) hush();
   if (q && gTab !== "talk") showTab("talk");
   if (q) addMsg("you", md(q));
@@ -3064,14 +3110,14 @@ async function speak(q, cue, onDone) {
   const voiceOut = voice.on ? talker(!!q) : null;
   try {
     text = clean(await withTimeout(askAI(hillaryPrompt(), prompt, {
-      onText: t => { const c = clean(t); body.innerHTML = md(c); toBottom(); onDone?.(c, true); voiceOut?.feed(c); },
+      onText: t => { const c = clean(t); body.innerHTML = md(c); toBottom(); if (colony === mine) { onDone?.(c, true); voiceOut?.feed(c); } },
       onStatus: s => { body.textContent = s; },
     }), 120000));
     el.classList.remove("thinking");
     body.innerHTML = md(text);
-    chat.push({ who: "her", text });
     aiWorked = true;
-    if (voiceOut) voiceOut.end(text); else say(text, !!q);
+    if (colony !== mine) text = null;           // said by the colony that was on the page before: not this one's words
+    else { chat.push({ who: "her", text }); if (voiceOut) voiceOut.end(text); else say(text, !!q); }
   } catch (e) {
     el.classList.remove("thinking"); el.classList.add("err");
     body.textContent = aiError(e);
@@ -3341,8 +3387,10 @@ function showPlea(html, { button = false, thinking = false } = {}) {
 }
 function hidePlea() { $("plea").style.display = "none"; }
 function pleaFromAI(cue) {
+  const mine = colony;
   showPlea("", { thinking: true });
   speak(null, cue, (text, partial) => {
+    if (colony !== mine) return;                // the other ants are on the page now; this was not their plea
     if (text) showPlea(md(text), { thinking: partial });
     else if (!partial) showPlea("<p>Aunt Hillary is hungry but couldn't find her voice (the Aunt Hillary panel says why). Drop some crumbs where her scouts can find them!</p>");
   });
@@ -4115,6 +4163,7 @@ function hFrame(dt) {
   if (ant3d.on) a3Input();
   stepHarvester(dt * speed);
 }
+const hSpeedShort = s => s <= 30 ? s + "×" : s < 3600 ? (s / 60) + " min/s" : s < 86400 ? (s / 3600) + " h/s" : "1 day/s";
 const hSpeedWords = s => s === 1 ? "real time" : s <= 30 ? s + " times real time" : s === 60 ? "a minute each second" : s < 3600 ? (s / 60) + " minutes each second" : s === 3600 ? "an hour each second" : s < 86400 ? (s / 3600) + " hours each second" : "a day each second";
 
 // ---- the tools ----
@@ -4179,14 +4228,46 @@ function setEngine(kind) {
     ? "These are red harvester ants, following what field studies have found. Each ant stands for five real ones. This Aunt Hillary is a different colony, so she remembers nothing of the other."
     : "These are the playground's own ants, with made-up rules. This Aunt Hillary is a different colony, so she remembers nothing of the other.");
   $("sub").textContent = subFor("colony");
-  if (kind === "harvester") { hShowSpeed(); hPanel(); }
-  setCursor(); showPopulation();
+  const hv = kind === "harvester";
+  world.setAttribute("aria-label", hv ? "Harvester ant colony. Tap to drop seeds; foragers carry them to the nest, one seed a trip." : "Ant colony. Tap to drop crumbs; ants carry them to the nest.");
+  $("tool-crumb").title = hv ? "Tap the ground to drop a pile of seeds" : "Click the ground to drop a crumb";
+  if (hv) { hShowSpeed(); hPanel(); hSaid = null; hNarrate(); }
+  setCursor(); showPopulation(); showClock();
 }
 function hShowSpeed() {
   $("n-htime").value = H_SPEEDS.indexOf(hSpeed);
   $("o-htime").textContent = hSpeedWords(hSpeed);
   $("o-hclock").textContent = hSpeed > H_ANT_TIME ? "colony time" : "ant time";
+  showClock();
 }
+// What is happening, said once in plain words as each part of the morning begins. Without it the first minutes
+// look like a fault: an empty map, then two or three ants that wander round the mound and go nowhere.
+const H_SAYS = {
+  "before sunrise": "It is just before sunrise. Every ant is underground.",
+  "sunrise": "The sun is up. Nobody has come out yet.",
+  "mound patrollers out": "The first ants out are nest mound patrollers. They only look round the mound, and go back in.",
+  "trail patrollers out": "Trail patrollers are out. The foragers wait inside until patrollers come back safely.",
+  "foraging": "The first forager has gone out. More follow as foragers come home with seeds.",
+  "coming in from the heat": "The ground is too hot now. The foragers are coming in.",
+  "in for the day": "Everyone is in until the next sunrise.",
+  "night": "It is night. Everyone is in until sunrise.",
+};
+let hSaid = null;
+function hNarrate() {
+  const phase = hWorld().phase();
+  if (phase === hSaid) return;
+  hSaid = phase;
+  if (hSpeed > H_ANT_TIME || labBusy || ant3d.on || !H_SAYS[phase]) return;     // in colony time whole days flash by
+  $("tip").textContent = H_SAYS[phase]; clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => { $("tip").textContent = tipFor(tool); }, 9000);
+}
+// the nest view can be put away
+let cutShut = false;
+$("b-cutaway").onclick = () => {
+  cutShut = !cutShut;
+  $("cutaway-box").classList.toggle("shut", cutShut);
+  $("b-cutaway").textContent = cutShut ? "Show" : "Hide"; $("b-cutaway").setAttribute("aria-expanded", String(!cutShut));
+};
 $("n-htime").oninput = e => { hSpeed = H_SPEEDS[+e.target.value]; hShowSpeed(); };
 $("e-classic").onclick = () => setEngine("classic");
 $("e-harvester").onclick = () => setEngine("harvester");
@@ -4215,7 +4296,36 @@ function renderHarvester(g) {
   $("h-phase").textContent = H_PHASE[w.phase()];
   const idle = w.today.over && !w.ants.some(a => w.isOut(a)) && !w.dead;
   if (($("h-night").style.display === "none") === idle) $("h-night").style.display = idle ? "" : "none";
+  const tip = `The ground's heat through the day is a guess: a smooth curve from ${w.p.tempDawn} °C at sunrise to ${w.p.tempPeak} °C at 2 in the afternoon. What is measured is that foraging stops when the ground passes about 50 °C.`;
+  if ($("pill-temp").title !== tip) $("pill-temp").title = tip;
+  hLabels(g, w);
+  hNarrate();
   drawCutaway();
+}
+// Patrollers look like any other ant, so each one that is out carries its name.
+// Those standing close together share one name ("3 trail patrollers"), set below them so that it hides none.
+function hLabels(g, w) {
+  const groups = [], near = 46;
+  for (const a of w.ants) {
+    if (a.role === "forager" || !w.isOut(a)) continue;
+    const x = hX(a.x), y = hY(a.y);
+    let q = groups.find(q => q.role === a.role && Math.abs(q.x / q.n - x) < near && Math.abs(q.y / q.n - y) < near);
+    if (!q) groups.push(q = { role: a.role, x: 0, y: 0, n: 0, low: -1e9 });
+    q.x += x; q.y += y; q.n++; q.low = Math.max(q.low, y);
+  }
+  if (!groups.length) return;
+  g.font = "600 10.5px JetBrains Mono, monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+  const placed = [], h = 16;
+  for (const q of groups.sort((a, b) => a.low - b.low)) {
+    const kind = q.role === "mound" ? "mound patroller" : "trail patroller", words = q.n > 1 ? `${q.n} ${kind}s` : kind;
+    const wd = g.measureText(words).width + 12, x = Math.max(wd / 2 + 4, Math.min(colony.W - wd / 2 - 4, q.x / q.n));
+    let y = q.low + 12 + 10 * colony.sizeMul;
+    while (placed.some(r => Math.abs(r.x - x) < (r.wd + wd) / 2 && Math.abs(r.y - y) < h + 1)) y += h + 2;     // never one name over another
+    placed.push({ x, y, wd });
+    g.fillStyle = "rgba(26, 21, 17, .78)"; g.beginPath(); g.roundRect(x - wd / 2, y - h / 2, wd, h, h / 2); g.fill();
+    g.fillStyle = "#f3e7d3"; g.fillText(words, x, y + 0.5);
+  }
+  g.textAlign = "left"; g.textBaseline = "alphabetic";
 }
 // A look into the entrance chamber, as if through a glass lid: who is waiting, who is putting down a seed, and how
 // stirred each waiting forager is by its meetings. Who is there and how stirred comes from the engine; where each
@@ -4225,7 +4335,7 @@ const hash01 = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - M
 function drawCutaway() {
   const w = hWorld(), p = w.p, S = Harvester.S, now = w.time, g = cutG;
   const cw = cut.clientWidth, ch = cut.clientHeight;
-  if (!cw || !ch) return;
+  if (cutShut || !cw || !ch) return;
   const d = Math.min(2, window.devicePixelRatio || 1);
   if (cut.width !== Math.round(cw * d) || cut.height !== Math.round(ch * d)) { cut.width = Math.round(cw * d); cut.height = Math.round(ch * d); }
   g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cw, ch);
@@ -4323,7 +4433,7 @@ How your ants work on this page. Describe these as your ants' habits:
 - With a fading mind you also sense less. WHAT YOU FEEL then arrives with gaps: whole lines missing, lost words shown as … and numbers you can't make out shown as ?. Don't guess what is missing and don't mention the marks themselves.
 - Keep what you ask for simple. When you need food, just ask for food, and never say where the Anteater should put it.
 - Your composure follows your hunger: witty and content when fed; pressing when hungry; desperate when your ants are dying.
-- The Anteater's tools: Crumb (tap to drop a pile of seeds; drag to sprinkle single seeds), Scatter (stamps the ground: nearby ants run off and many drop their seeds), Anteater (licks up ants; licking up the patrollers early in the morning stops the whole day's foraging), and Spider (drops a hunting spider, one at a time; it eats three ants and wanders off).
+- The Anteater's tools: Seeds (tap to drop a pile of seeds; drag to sprinkle single seeds), Scatter (stamps the ground: nearby ants run off and many drop their seeds), Anteater (licks up ants; licking up the patrollers early in the morning stops the whole day's foraging), and Spider (drops a hunting spider, one at a time; it eats three ants and wanders off).
 
 WHAT IS KNOWN ABOUT REAL RED HARVESTER ANTS. Each line ends with how sure it is and who found it. "measured" is a number from a paper; "derived" is arithmetic from measured numbers; "unchecked" is a guess this page makes, not a fact.
 ${hKnown()}
@@ -4456,9 +4566,9 @@ Saying where facts come from:
 const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
 const ant3d = {
   on: false, choosing: false, ready: false, failed: false, id: -1, steer: false, eyes: false, keys: {},
-  cam: { smYaw: 0, fYaw: 0, fPitch: 0.36, fDist: 7 }, toastT: 0, deepT: 0, hotT: 0, loading: null, gl: null,
+  cam: { smYaw: 0, fYaw: 0, fPitch: 0.36, fDist: 7 }, toastT: 0, deepT: 0, hotT: 0, loading: null, gl: null, mapSpeed: null,
 };
-const A3 = { M: 0.23, MAXA: 170, MAXSEED: 3000, STEER_SPEED: 4 };       // M: centimeters for one unit of the ant drawing
+const A3 = { M: 0.23, MAXA: 170, MAXSEED: 3000, STEER_SPEED: 4, START_SPEED: 2 };       // M: centimeters for one unit of the ant drawing
 const a3Ant = () => colony.kind === "harvester" ? colony.world.ants.find(a => a.id === ant3d.id) : null;
 // how fast the clock may run: every ant must walk while this view is open, and a steered ant needs time to steer
 const hClockSpeed = () => !ant3d.on ? hSpeed : Math.min(hSpeed, ant3d.steer && a3Ant() && colony.world.isOut(a3Ant()) ? A3.STEER_SPEED : H_ANT_TIME);
@@ -4751,6 +4861,7 @@ function a3Show() {
   $("a-hint").textContent = !on ? "" : ant3d.steer ? `W or the up arrow walks. A and D, or the side arrows, turn. While you walk, the clock runs no faster than ${A3.STEER_SPEED} times real time.`
     : "Drag to look around. Scroll or pinch to come closer. Tap another ant to follow it instead.";
   hillaryLock(on);
+  setCursor(); showClock();
   if (on) requestAnimationFrame(a3Resize);
 }
 // While you are an ant you cannot talk to Aunt Hillary: one ant knows nothing of the colony's thoughts.
@@ -4765,7 +4876,7 @@ function a3Choose() {
   a3Release(); ant3d.on = false; ant3d.choosing = true; ant3d.id = -1;
   a3Show();
 }
-function a3Cancel() { a3Release(); ant3d.on = false; ant3d.choosing = false; ant3d.id = -1; a3Show(); setTool(tool); }
+function a3Cancel() { a3Close(); }
 // a tap on the map while choosing: the nearest ant that is out
 function a3Pick(p) {
   let best = null, bd = 34 * 34;
@@ -4789,7 +4900,10 @@ function a3Newcomer() {
 }
 function a3Open(id, steer) {
   if (colony.kind !== "harvester") return Promise.resolve(false);
-  if (hSpeed > H_ANT_TIME) { hSpeed = 10; hShowSpeed(); }             // every ant has to be walking
+  // Beside an ant a centimeter long, the map's ten times real time is a blur, so the clock starts at twice real
+  // time here. The clock on the picture changes it, and the map gets its own speed back afterwards.
+  if (ant3d.mapSpeed === null) ant3d.mapSpeed = hSpeed;
+  if (!ant3d.on && hSpeed > A3.START_SPEED) { hSpeed = A3.START_SPEED; hShowSpeed(); }
   ant3d.choosing = false; ant3d.on = true; ant3d.failed = false;
   a3Follow(id);
   if (steer) a3Steer(true);
@@ -4811,7 +4925,11 @@ function a3Steer(on) {
   else a3Release();
   a3Show();
 }
-function a3Close() { a3Release(); ant3d.on = false; ant3d.choosing = false; ant3d.id = -1; a3Show(); setTool(tool); }
+function a3Close() {
+  a3Release(); ant3d.on = false; ant3d.choosing = false; ant3d.id = -1;
+  if (ant3d.mapSpeed !== null) { hSpeed = ant3d.mapSpeed; ant3d.mapSpeed = null; hShowSpeed(); }
+  a3Show(); setTool(tool);
+}
 function a3Resize() {
   const G = ant3d.gl, c = $("scene3d"); if (!G || !c.clientWidth || !c.clientHeight) return;
   G.renderer.setSize(c.clientWidth, c.clientHeight, false);
@@ -5010,7 +5128,7 @@ function start() {
   resize(); sizeSpecimen();
   if (colony.W) seedWorld();
   updateLabText();
-  crumbCursor(); setTool("crumb"); showRules();
+  crumbCursor(); setTool("crumb"); showRules(); showClock();
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 setupAI();

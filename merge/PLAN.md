@@ -91,7 +91,7 @@ Brood and queen care, cleaning and the midden, guard duty, and how ants switch t
 
 - Build: `python3 tools/build.py` (`python` on Ken's Windows machine). It puts `src/harvester.js` and `src/harvester-page.js` into the page.
 - Engine tests: `node tests/harvester.mjs`. No page, about a minute. 18 checks pass.
-- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the two "be an ant" checks need to be online, for three.js). 30 checks pass on this branch.
+- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the two "be an ant" checks need to be online, for three.js). 31 checks pass on this branch.
 - A real AI: `node tests/hillary-harvester.mjs` (needs the key in `ANT-PLAYGROUND-ANTHROPIC-KEY`; 14 requests).
 - Is the playground engine still the same? Save an earlier build as `baseline.html` beside `index.html` and run `node merge/compare.mjs`.
 - Prototype tests: `node merge/prototype/test.js`.

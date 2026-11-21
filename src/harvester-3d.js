@@ -6,9 +6,9 @@
 const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
 const ant3d = {
   on: false, choosing: false, ready: false, failed: false, id: -1, steer: false, eyes: false, keys: {},
-  cam: { smYaw: 0, fYaw: 0, fPitch: 0.36, fDist: 7 }, toastT: 0, deepT: 0, hotT: 0, loading: null, gl: null,
+  cam: { smYaw: 0, fYaw: 0, fPitch: 0.36, fDist: 7 }, toastT: 0, deepT: 0, hotT: 0, loading: null, gl: null, mapSpeed: null,
 };
-const A3 = { M: 0.23, MAXA: 170, MAXSEED: 3000, STEER_SPEED: 4 };       // M: centimeters for one unit of the ant drawing
+const A3 = { M: 0.23, MAXA: 170, MAXSEED: 3000, STEER_SPEED: 4, START_SPEED: 2 };       // M: centimeters for one unit of the ant drawing
 const a3Ant = () => colony.kind === "harvester" ? colony.world.ants.find(a => a.id === ant3d.id) : null;
 // how fast the clock may run: every ant must walk while this view is open, and a steered ant needs time to steer
 const hClockSpeed = () => !ant3d.on ? hSpeed : Math.min(hSpeed, ant3d.steer && a3Ant() && colony.world.isOut(a3Ant()) ? A3.STEER_SPEED : H_ANT_TIME);
@@ -301,6 +301,7 @@ function a3Show() {
   $("a-hint").textContent = !on ? "" : ant3d.steer ? `W or the up arrow walks. A and D, or the side arrows, turn. While you walk, the clock runs no faster than ${A3.STEER_SPEED} times real time.`
     : "Drag to look around. Scroll or pinch to come closer. Tap another ant to follow it instead.";
   hillaryLock(on);
+  setCursor(); showClock();
   if (on) requestAnimationFrame(a3Resize);
 }
 // While you are an ant you cannot talk to Aunt Hillary: one ant knows nothing of the colony's thoughts.
@@ -315,7 +316,7 @@ function a3Choose() {
   a3Release(); ant3d.on = false; ant3d.choosing = true; ant3d.id = -1;
   a3Show();
 }
-function a3Cancel() { a3Release(); ant3d.on = false; ant3d.choosing = false; ant3d.id = -1; a3Show(); setTool(tool); }
+function a3Cancel() { a3Close(); }
 // a tap on the map while choosing: the nearest ant that is out
 function a3Pick(p) {
   let best = null, bd = 34 * 34;
@@ -339,7 +340,10 @@ function a3Newcomer() {
 }
 function a3Open(id, steer) {
   if (colony.kind !== "harvester") return Promise.resolve(false);
-  if (hSpeed > H_ANT_TIME) { hSpeed = 10; hShowSpeed(); }             // every ant has to be walking
+  // Beside an ant a centimeter long, the map's ten times real time is a blur, so the clock starts at twice real
+  // time here. The clock on the picture changes it, and the map gets its own speed back afterwards.
+  if (ant3d.mapSpeed === null) ant3d.mapSpeed = hSpeed;
+  if (!ant3d.on && hSpeed > A3.START_SPEED) { hSpeed = A3.START_SPEED; hShowSpeed(); }
   ant3d.choosing = false; ant3d.on = true; ant3d.failed = false;
   a3Follow(id);
   if (steer) a3Steer(true);
@@ -361,7 +365,11 @@ function a3Steer(on) {
   else a3Release();
   a3Show();
 }
-function a3Close() { a3Release(); ant3d.on = false; ant3d.choosing = false; ant3d.id = -1; a3Show(); setTool(tool); }
+function a3Close() {
+  a3Release(); ant3d.on = false; ant3d.choosing = false; ant3d.id = -1;
+  if (ant3d.mapSpeed !== null) { hSpeed = ant3d.mapSpeed; ant3d.mapSpeed = null; hShowSpeed(); }
+  a3Show(); setTool(tool);
+}
 function a3Resize() {
   const G = ant3d.gl, c = $("scene3d"); if (!G || !c.clientWidth || !c.clientHeight) return;
   G.renderer.setSize(c.clientWidth, c.clientHeight, false);
