@@ -1,0 +1,880 @@
+/* Harvester ant engine: the red harvester ant, Pogonomyrmex barbatus, foraging and patrolling.
+ * No page needed. tools/build.py puts this file into the page; tests/harvester.mjs runs it in Node.
+ * Units: metres, seconds, radians. The nest entrance is at (0, 0); y points north.
+ *
+ * Every number the engine uses comes from FACTS below, which says where it came from and how sure we are:
+ *   measured   a number from a paper that was read (see merge/FACTS-foraging.md)
+ *   derived    arithmetic from measured numbers, or a number fitted so that a measured one comes out
+ *   unchecked  not found in the literature yet. Do not call it accurate.
+ * The page's settings panel and Aunt Hillary's knowledge read the same table.
+ *
+ * Two clocks. Ant time (step) walks every ant. Colony time (stepColony) keeps every ant but treats a trip
+ * as a length of time, and sends foragers out by the published rate rule (Prabhakar et al. 2012).
+ */
+const Harvester = (() => {
+  "use strict";
+
+  const SOURCES = {
+    beverly2009: { cite: "Beverly et al. 2009", title: "How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633", link: "https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf" },
+    gordon2002: { cite: "Gordon 2002", title: "The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)", link: "https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" },
+    gordon2011: { cite: "Gordon et al. 2011", title: "Colony variation in the collective regulation of foraging by harvester ants. Behavioral Ecology", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3071749" },
+    gordon2013: { cite: "Gordon et al. 2013", title: "Harvester ant colony variation in foraging activity and response to humidity. PLOS ONE 8: e63363", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3662670" },
+    gordon2023: { cite: "Gordon et al. 2023", title: "Harvester ant colonies differ in collective behavioural plasticity to regulate water loss. Royal Society Open Science 10: 230726", link: "https://par.nsf.gov/servlets/purl/10486712" },
+    gordon2024: { cite: "Gordon 2024", title: "The life history of harvester ant colonies", link: "https://bibbase.org/network/publication/gordon-thelifehistoryofharvesterantcolonies-2024" },
+    gordon2025: { cite: "Gordon 2025", title: "Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" },
+    gordonHolldobler1987: { cite: "Gordon & Hölldobler 1987", title: "Worker longevity in harvester ants. Psyche 94: 341", link: "https://core.ac.uk/download/194599137.pdf" },
+    greene2007: { cite: "Greene & Gordon 2007", title: "How patrollers set foraging direction in harvester ants. American Naturalist 170(6)", link: "https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf" },
+    nova2022: { cite: "Nova et al. 2022", title: "Individual variation does not regulate foraging response to humidity in harvester ant colonies. Frontiers in Ecology and Evolution 9: 756204", link: "https://par.nsf.gov/servlets/purl/10389247" },
+    pinter2013: { cite: "Pinter-Wollman et al. 2013", title: "Harvester ants use interactions to regulate forager activation and availability. Animal Behaviour", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" },
+    prabhakar2012: { cite: "Prabhakar et al. 2012", title: "The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670", link: "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" },
+    roeder2022: { cite: "Roeder et al. 2022", title: "Thermal tolerance regulates foraging behaviour of ants. Ecological Entomology", link: "https://doi.org/10.1111/een.13118" },
+    schafer2006: { cite: "Schafer et al. 2006", title: "Forager activation and food availability in harvester ants. Animal Behaviour", link: "https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200" },
+    wu1989: { cite: "Wu 1989", title: "Home range orientation of the harvester ant Pogonomyrmex barbatus. Bulletin of the Institute of Zoology, Academia Sinica 28: 87", link: "https://zoolstud.sinica.edu.tw/Journals/28.2/87.pdf" },
+  };
+
+  // id, value, unit, grade, says (plain words), sources. `set` marks a number the engine uses as a setting;
+  // `lab` marks one the page lets you change, with its range.
+  const M = "measured", D = "derived", U = "unchecked";
+  const FACTS = [
+    // ---- the colony: knowledge for the guide ----
+    { id: "workers", value: 10000, unit: "ants", grade: M, says: "A grown colony has about 10,000 workers, reached at 5 years old; about 2,000 at 2 years.", sources: ["gordon2025"] },
+    { id: "colonyLife", value: [20, 30], unit: "years", grade: M, says: "A colony lives 20 to 30 years, as long as its one queen.", sources: ["gordon2025", "gordon2024"] },
+    { id: "workerLife", value: 1, unit: "years", grade: M, says: "A worker lives about a year. Ants working outside were seen for at most 33 days after they were marked.", sources: ["nova2022", "gordonHolldobler1987"] },
+    { id: "foragersOut", value: 600, unit: "ants", grade: M, says: "About 600 foragers are out at once.", sources: ["schafer2006"] },
+    { id: "tripsPerMorning", value: 5000, unit: "trips", grade: M, says: "A large colony makes more than 5,000 foraging trips in one morning.", sources: ["gordon2025"] },
+    { id: "storeMonths", value: [9, 12], unit: "months", grade: M, says: "The seed store lasts at least 9 to 12 months.", sources: ["gordon2025"] },
+    { id: "noTrails", value: true, unit: "", grade: M, says: "In ordinary foraging there are no scent trails to food. Seeds lie scattered by wind and flooding, and one ant carries one seed.", sources: ["gordon2011", "prabhakar2012"] },
+    { id: "tripsEndWithFood", value: 115 / 116, unit: "share", grade: M, says: "Nearly every trip ends with a seed: 115 of 116 that were followed.", sources: ["beverly2009"] },
+    { id: "tripMinutes", value: 13.1, unit: "min", grade: M, says: "A foraging trip lasts 13 minutes on average (median 9.6, from 1.5 to 47). Colony averages run from 7 to 27 minutes.", sources: ["beverly2009", "gordon2002"] },
+    { id: "searchShare", value: 0.56, unit: "share", grade: M, says: "A forager spends over half its trip (56%) searching. How long a trip takes depends on the search, not the distance.", sources: ["beverly2009"] },
+    { id: "siteFidelity", value: 0.34, unit: "m", grade: M, says: "A forager goes back to where it last found a seed: its next trip ends within about half a metre of the last (median 0.34 m).", sources: ["beverly2009"] },
+    { id: "tripsPerForager", value: [1, 25], unit: "trips a day", grade: M, says: "A forager makes 1 to 25 trips in a day. Most make a few and a few make many.", sources: ["beverly2009"] },
+    { id: "nestMinutes", value: [1, 2], unit: "min", grade: M, says: "A forager spends 1 to 2 minutes in the nest between trips, and drops its seed in the entrance chamber.", sources: ["gordon2025"] },
+    { id: "patrollersFirst", value: true, unit: "", grade: M, says: "Patrollers come out first, soon after sunrise. Foragers come out only when patrollers return safely. If the patrollers are taken away, foraging does not start.", sources: ["gordon2002", "greene2007"] },
+    { id: "returnsSetTheRate", value: true, unit: "", grade: M, says: "A forager waiting in the entrance chamber leaves after it meets foragers coming back with seeds. More food means quicker trips, more ants coming back, and so more going out. No ant is in charge.", sources: ["pinter2013", "gordon2011"] },
+    { id: "heatShortensTrips", value: true, unit: "", grade: M, says: "As the ground warms toward the limit, trips get shorter in time, not longer in distance. (Read from the paper's summary only.)", sources: ["roeder2022"] },
+    { id: "bothSmells", value: true, unit: "", grade: M, says: "A waiting forager needs both the smell of a forager and the smell of a seed. Either alone does nothing.", sources: ["pinter2013"] },
+
+    // ---- settings the engine uses ----
+    { id: "foragers", value: 120, unit: "ants", grade: D, set: true, lab: { min: 20, max: 160, whole: true, name: "Foragers" },
+      says: "Each forager on the screen stands for five real ones: about 120 stand in for about 600.", sources: ["schafer2006"] },
+    { id: "standIn", value: 5, unit: "real ants per ant shown", grade: D, set: true, says: "How many real foragers one ant on the screen stands for.", sources: ["schafer2006"] },
+    { id: "trailPatrollers", value: 4, unit: "ants", grade: D, set: true, says: "About 50 patrollers are active against about 1,000 foragers, so 6 here: 4 on the trails and 2 on the mound. How the 50 divide between the two kinds was not found.", sources: ["gordon2002"] },
+    { id: "moundPatrollers", value: 2, unit: "ants", grade: D, set: true, says: "Nest mound patrollers: see trail patrollers.", sources: ["gordon2002"] },
+    { id: "speed", value: 0.03, unit: "m/s", grade: D, set: true, lab: { min: 0.01, max: 0.08, name: "Walking speed (metres a second)" },
+      says: "Walking speed, about 3 cm a second. This is arithmetic, not a measurement: a 10.7 m round trip in the 44% of 13.1 minutes not spent searching.", sources: ["beverly2009"] },
+    { id: "siteMean", value: 5.4, unit: "m", grade: M, set: true, says: "A trip ends 5.4 m from the nest on average (1.4 to 13 m). The ground shown is about 12 m across, so trips here are a little shorter.", sources: ["beverly2009"] },
+    { id: "siteMin", value: 1.4, unit: "m", grade: M, set: true, says: "The nearest a followed trip ended to the nest.", sources: ["beverly2009"] },
+    { id: "seedDensity", value: 5, unit: "seeds per square metre", grade: D, set: true, lab: { min: 0.3, max: 10, name: "Seeds on the ground (per square metre)" },
+      says: "How thickly seeds lie. Fitted, not measured: set so that a search takes about as long as the measured 56% of a 13-minute trip.", sources: ["beverly2009"] },
+    { id: "seedSense", value: 0.02, unit: "m", grade: U, set: true, says: "How close an ant must come to notice a seed." },
+    { id: "searchRadius", value: 0.25, unit: "m", grade: U, set: true, says: "A forager starts its search within this distance of the place it was heading for." },
+    { id: "searchTurn", value: 0.9, unit: "rad/√s", grade: U, set: true, says: "How much a searching forager twists and turns." },
+    { id: "searchStay", value: 420, unit: "s", grade: U, set: true, says: "How long a forager searches close by before it widens its search." },
+    { id: "searchGrow", value: 0.004, unit: "m/s", grade: U, set: true, says: "How fast a search widens after that." },
+    { id: "patchShare", value: 0.4, unit: "share", grade: U, set: true, says: "Share of seeds lying in richer patches rather than evenly." },
+    { id: "patchSize", value: 0.65, unit: "m", grade: U, set: true, says: "How wide a richer patch of seeds is, roughly." },
+    { id: "pickTime", value: 3, unit: "s", grade: U, set: true, says: "Time to grip a seed and turn for home." },
+    { id: "giveUp", value: 2400, unit: "s", grade: D, set: true, says: "A forager that finds nothing gives up after 40 minutes. Fitted so that about 1 trip in 100 comes home empty.", sources: ["beverly2009"] },
+    { id: "piAngleNoise", value: 0.0015, unit: "rad/√s", grade: U, set: true, says: "Homing. An ant here keeps a running sense of the way home that drifts as it walks. That is known for other ants; for this species it is a guess. On trunk trails, landmarks and smells both matter.", sources: ["wu1989"] },
+    { id: "piLengthNoise", value: 0.03, unit: "share", grade: U, set: true, says: "Homing: error in judging distance, per trip. A guess.", sources: ["wu1989"] },
+    { id: "nestCue", value: 0.6, unit: "m", grade: U, set: true, says: "Within this distance the mound itself guides an ant in." },
+    { id: "tunnelTime", value: 6, unit: "s", grade: U, set: true, says: "Time to walk the entrance tunnel, each way." },
+    { id: "unloadTime", value: 40, unit: "s", grade: D, set: true, says: "Time to put down a seed. Not measured alone: set so that the whole stay in the nest comes to the measured 1 to 2 minutes.", sources: ["gordon2025"] },
+    { id: "leaveDelay", value: [3, 8], unit: "s", grade: M, set: true, says: "A waiting forager leaves 3 to 8 seconds after its meetings with returning, seed-carrying foragers rise.", sources: ["pinter2013"] },
+    { id: "patience", value: [240, 300], unit: "s", grade: M, set: true, says: "If no forager returns for 4 to 5 minutes, the foragers waiting in the entrance chamber go down into the deeper nest.", sources: ["pinter2013"] },
+    { id: "meetChance", value: 0.5, unit: "chance", grade: U, set: true, says: "Chance that a waiting forager touches antennae with one ant coming in." },
+    { id: "exciteLife", value: 20, unit: "s", grade: U, set: true, says: "How long a meeting goes on counting." },
+    { id: "leaveAt", value: 4, unit: "meetings", grade: U, set: true, lab: { min: 1, max: 12, whole: true, name: "Meetings a forager needs before it leaves" },
+      says: "How many recent meetings send a waiting forager out. Nobody has measured a threshold; measured meeting rates run from about 0.7 to 2.7 a second.", sources: ["pinter2013"] },
+    { id: "riseDawn", value: 600, unit: "s", grade: U, set: true, says: "Average wait before a forager comes up to the entrance chamber in the morning." },
+    { id: "riseAgain", value: 1500, unit: "s", grade: U, set: true, says: "Average wait before a forager that went down comes up again. Set long because foraging recovers slowly after a stoppage of more than 10 minutes.", sources: ["pinter2013"] },
+    { id: "humidity", value: 1, unit: "times ordinary", grade: U, set: true, lab: { min: 0.4, max: 1.6, name: "Dampness of the air (1 = an ordinary day)" },
+      says: "On humid days each returning forager has a stronger effect, and colonies cut back on dry days. That is measured; how much is not, so the size of the effect here is a guess.", sources: ["gordon2013", "gordon2023"] },
+    { id: "sunrise", value: 6 * 3600, unit: "s after midnight", grade: U, set: true, says: "Sunrise, taken as 6 o'clock." },
+    { id: "hotLimit", value: 50, unit: "°C", grade: M, set: true, lab: { min: 35, max: 65, name: "Ground too hot to forage (°C)" },
+      says: "Foraging ends late in the morning, about 11 to noon on a clear summer day, when the ground passes about 50 °C and the air dries.", sources: ["nova2022", "gordon2023"] },
+    { id: "dusk", value: 19 * 3600, unit: "s after midnight", grade: U, set: true, says: "If the ground never gets too hot, the colony still comes in at dusk, taken as 7 in the evening." },
+    { id: "tempDawn", value: 22, unit: "°C", grade: U, set: true, says: "Ground temperature at sunrise. The curve through the day is a simple one, not measured." },
+    { id: "tempPeak", value: 62, unit: "°C", grade: U, set: true, lab: { min: 30, max: 70, name: "Hottest the ground gets (°C)" }, says: "Ground temperature at its hottest, at 2 in the afternoon. A simple curve, not measured." },
+    { id: "moundTrip", value: [60, 180], unit: "s", grade: M, set: true, says: "Nest mound patrollers stay within a few centimetres of the entrance for up to a few minutes.", sources: ["gordon2002"] },
+    { id: "circuitTrip", value: [300, 600], unit: "s", grade: M, set: true, says: "The first trail patrollers make zigzag trips of 5 to 10 minutes around the mound.", sources: ["gordon2002"] },
+    { id: "trailTrip", value: 1200, unit: "s", grade: M, set: true, says: "Later trail patrollers go out along the foraging directions on trips of about 20 minutes, and settle on a few directions for the day.", sources: ["gordon2002", "greene2007"] },
+    { id: "patrollerTellsForager", value: "trail patrollers only", unit: "", grade: U, set: true, says: "Here a forager answers only a returning trail patroller, not a mound patroller. Taking away either kind stops the day (measured), but how a forager tells them apart was not found.", sources: ["gordon2002", "greene2007"] },
+    { id: "afternoon", value: "none", unit: "", grade: U, set: true, says: "Here the colony stays in once the ground has been too hot, and does not come out again in the evening. The papers read describe only the morning." },
+    // colony time: the published rate rule
+    { id: "rateQ", value: 0.05, unit: "per forager leaving", grade: M, set: true, says: "The rate rule: each forager that leaves lowers the leaving rate by 0.05.", sources: ["prabhakar2012"] },
+    { id: "rateC", value: 0.15, unit: "per forager returning", grade: M, set: true, says: "The rate rule: each forager that returns with food raises the leaving rate. Fitted for each trial between 0.01 and 0.25.", sources: ["prabhakar2012"] },
+    { id: "rateFloor", value: 0.01, unit: "ants a second", grade: M, set: true, says: "The rate rule: the leaving rate never falls below 0.01 ants a second while the colony is active.", sources: ["prabhakar2012"] },
+    { id: "rateSlot", value: 1, unit: "s", grade: U, set: true, says: "The rate rule counts in time slots. The paper does not say how long a slot is; one second is assumed.", sources: ["prabhakar2012"] },
+    { id: "rateMax", value: 2, unit: "ants a second", grade: U, set: true, says: "A ceiling on the rate rule, so it cannot wind up without limit. Not in the paper; the highest rate of return it reports is 1.2 ants a second.", sources: ["prabhakar2012"] },
+    { id: "searchBase", value: 130, unit: "s", grade: D, set: true, says: "Colony time: the shortest a search takes, on average. Fitted to the walking ants of ant time, which are themselves fitted to the measured trips.", sources: ["beverly2009"] },
+    { id: "searchK", value: 1600, unit: "s × seeds per square metre", grade: D, set: true, says: "Colony time: a search takes the shortest time plus this divided by how thickly seeds lie, on average. Fitted to the walking ants of ant time; a test keeps the two in step.", sources: ["beverly2009"] },
+    // pile and trail: Ken's decision
+    { id: "pileTrail", value: true, unit: "", grade: U, set: true, says: "A scent trail forms only at a pile of seeds that you drop. That is a decision for this page, not a field result: in ordinary foraging these ants lay no trails to food." },
+    { id: "trailHalfLife", value: 600, unit: "s", grade: U, set: true, says: "How fast a pile's scent trail fades by half." },
+    // pantry, eggs and hunger, carried over from the first engine and stretched to days
+    { id: "eatPerAntPerDay", value: 8, unit: "seeds", grade: U, set: true, lab: { min: 0, max: 30, name: "Seeds eaten a day, for each ant shown" },
+      says: "How much the colony eats. Not found yet: set so that a good morning's foraging more than feeds the colony. It waits for the brood fact sheet." },
+    { id: "storeDays", value: 300, unit: "days", grade: D, set: true, says: "The pantry holds about ten months of food, because the seed store lasts at least 9 to 12 months.", sources: ["gordon2025"] },
+    { id: "pantryStart", value: 0.7, unit: "share", grade: U, set: true, says: "How full the pantry is at the start." },
+    { id: "layFrom", value: 0.35, unit: "share", grade: U, set: true, says: "The queen lays when the pantry is over about a third full. Carried over from the first engine; not checked for real ants." },
+    { id: "layPerDay", value: 3, unit: "ants a day", grade: U, set: true, says: "How fast new foragers arrive when the pantry is full. Brood timing is not checked yet." },
+    { id: "eggCost", value: 40, unit: "seeds", grade: U, set: true, says: "Food it takes to raise one more ant shown." },
+    { id: "maxAnts", value: 160, unit: "ants", grade: U, set: true, says: "The most ants shown at once." },
+    { id: "starveDays", value: 45, unit: "days", grade: U, set: true, says: "With an empty pantry ants starve, faster in a big colony. Carried over from the first engine and stretched to days." },
+  ];
+  const fact = id => FACTS.find(f => f.id === id);
+  const DEFAULTS = { arenaW: 12, arenaH: 12 };
+  for (const f of FACTS) if (f.set) DEFAULTS[f.id] = f.value;
+  // one line for a guide or a settings panel: what is known, how sure, and who says so
+  const cite = f => (f.sources || []).map(s => SOURCES[s].cite).join("; ");
+  const describe = f => `${f.says} [${f.grade}${f.sources ? ": " + cite(f) : ""}]`;
+
+  const S = { DEEP: 0, CHAMBER: 1, LEAVING: 2, OUT: 3, SEARCH: 4, PICK: 5, HOME: 6, ENTER: 7, UNLOAD: 8, HELD: 9, REST: 10, PATROL: 11, TRIP: 12 };
+  const OUTSIDE = new Set([S.OUT, S.SEARCH, S.PICK, S.HOME, S.PATROL, S.TRIP]);
+  const DAY = 86400, CELL = 0.25, SCENT = 0.1;
+
+  function makeRng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+  class World {
+    constructor(seed = 1, options = {}) {
+      const p = this.p = { ...DEFAULTS, ...options };
+      this.seed = seed; this.rand = makeRng(seed); this._spare = null;
+      this.time = 0; this.day = 0; this.clock = p.sunrise - 300;      // five minutes before sunrise
+      this.clockKind = "ant";
+      this.ants = []; this._id = 0;
+      this.seeds = []; this.bodies = []; this.spiders = []; this.events = []; this.trips = [];
+      this.depTimes = []; this.retTimes = []; this.held = [];
+      this.holdReturns = false; this._pileId = 0;
+      this.delivered = 0; this.tally = { born: 0, starved: 0, wished: 0, eaten: 0, promoted: 0, departures: 0, emptyTrips: 0 };
+      this.dead = false; this.appetite = 1;
+      this.alpha = 0; this._slotAcc = 0; this._lastD = 0;
+      this._setArena(p.arenaW, p.arenaH);
+      // the colony's habitual trail directions; each day the patrollers open a few of them
+      const turn = this.rand() * Math.PI * 2;
+      this.trails = Array.from({ length: 6 }, (_, i) => turn + i * Math.PI / 3 + (this.rand() - 0.5) * 0.5);
+      this._makePatches(); this._scatterSeeds(Math.round(p.seedDensity * this.area));
+      for (let i = 0; i < p.foragers; i++) this._newAnt("forager");
+      for (let i = 0; i < p.moundPatrollers; i++) this._newAnt("mound");
+      for (let i = 0; i < p.trailPatrollers; i++) this._newAnt("trail");
+      this.pantryMax = p.storeDays * p.eatPerAntPerDay * this.ants.length || 1;
+      this.pantry = this.pantryMax * p.pantryStart;
+      this.hatchAcc = 0; this.starveAcc = 0; this.starvingFor = 0; this.starved = 0; this.famineFrom = 0;
+      this.today = this._blankDay(); this._dawned = false;
+    }
+
+    // ---------- numbers ----------
+    gauss() {
+      if (this._spare !== null) { const s = this._spare; this._spare = null; return s; }
+      let u = 0; while (u === 0) u = this.rand();
+      const v = this.rand(), m = Math.sqrt(-2 * Math.log(u));
+      this._spare = m * Math.sin(2 * Math.PI * v);
+      return m * Math.cos(2 * Math.PI * v);
+    }
+    _range(r) { return r[0] + this.rand() * (r[1] - r[0]); }
+    _poisson(mean) {
+      if (mean <= 0) return 0;
+      const L = Math.exp(-mean); let k = 0, q = 1;
+      do { k++; q *= this.rand(); } while (q > L);
+      return k - 1;
+    }
+    _binomial(n, chance) { let k = 0; for (let i = 0; i < n; i++) if (this.rand() < chance) k++; return k; }
+
+    // ---------- ground, seeds, scent ----------
+    _setArena(w, h) {
+      this.w = w; this.h = h; this.area = w * h;
+      this.gw = Math.ceil(w / CELL); this.gh = Math.ceil(h / CELL);
+      this.cells = Array.from({ length: this.gw * this.gh }, () => []);
+      for (const s of this.seeds) {
+        if (Math.abs(s.x) > w / 2 - 0.1 || Math.abs(s.y) > h / 2 - 0.1) { const q = this._seedSpot(); s.x = q.x; s.y = q.y; }
+        this.cells[this._cell(s.x, s.y)].push(s);
+      }
+      this.sw = Math.ceil(w / SCENT); this.sh = Math.ceil(h / SCENT);
+      this.scent = new Float32Array(this.sw * this.sh); this.scentTotal = 0; this._evap = 0;
+      for (const a of this.ants) { a.x = Math.max(-w / 2 + 0.1, Math.min(w / 2 - 0.1, a.x)); a.y = Math.max(-h / 2 + 0.1, Math.min(h / 2 - 0.1, a.y)); }
+    }
+    setArena(w, h) { if (Math.abs(w - this.w) > 1e-6 || Math.abs(h - this.h) > 1e-6) { this._setArena(w, h); this._makePatches(); } }
+    _cell(x, y) {
+      const i = Math.max(0, Math.min(this.gw - 1, Math.floor((x + this.w / 2) / CELL))), j = Math.max(0, Math.min(this.gh - 1, Math.floor((y + this.h / 2) / CELL)));
+      return j * this.gw + i;
+    }
+    _makePatches() {
+      const R = makeRng(this.seed * 7919 + 17), n = Math.max(3, Math.round(this.area * 0.1));
+      this.patches = Array.from({ length: n }, () => ({ x: (R() - 0.5) * (this.w - 1), y: (R() - 0.5) * (this.h - 1), r: this.p.patchSize * (0.6 + R() * 0.8), weight: 0.3 + R() }));
+      this._patchWeight = this.patches.reduce((s, q) => s + q.weight, 0);
+    }
+    _seedSpot() {       // where the wind leaves a seed: partly in richer patches, never on the cleared mound
+      for (let tries = 0; tries < 200; tries++) {
+        let x, y;
+        if (this.rand() < this.p.patchShare) {
+          let r = this.rand() * this._patchWeight, q = this.patches[0];
+          for (const c of this.patches) { r -= c.weight; if (r <= 0) { q = c; break; } }
+          x = q.x + this.gauss() * q.r; y = q.y + this.gauss() * q.r;
+        } else { x = (this.rand() - 0.5) * this.w; y = (this.rand() - 0.5) * this.h; }
+        if (Math.abs(x) < this.w / 2 - 0.15 && Math.abs(y) < this.h / 2 - 0.15 && Math.hypot(x, y) > 0.5) return { x, y };
+      }
+      return { x: this.w / 4, y: this.h / 4 };
+    }
+    _addSeed(x, y, pile) {
+      const s = { x, y, pile, rot: this.rand() * 6.283, variant: (this.rand() * 4) | 0 };
+      this.seeds.push(s); this.cells[this._cell(x, y)].push(s);
+      return s;
+    }
+    _scatterSeeds(n) { for (let i = 0; i < n; i++) { const q = this._seedSpot(); this._addSeed(q.x, q.y, 0); } }
+    _takeSeed(s) {
+      const c = this.cells[this._cell(s.x, s.y)], i = c.indexOf(s); if (i >= 0) c.splice(i, 1);
+      const k = this.seeds.indexOf(s); if (k >= 0) { this.seeds[k] = this.seeds[this.seeds.length - 1]; this.seeds.pop(); }
+      if (!s.pile) { const q = this._seedSpot(); this._addSeed(q.x, q.y, 0); }      // the wind uncovers another, so the ground stays as rich
+    }
+    _seedNear(x, y, r) {
+      const i0 = Math.floor((x - r + this.w / 2) / CELL), i1 = Math.floor((x + r + this.w / 2) / CELL), j0 = Math.floor((y - r + this.h / 2) / CELL), j1 = Math.floor((y + r + this.h / 2) / CELL);
+      let best = null, bd = r * r;
+      for (let j = Math.max(0, j0); j <= Math.min(this.gh - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(this.gw - 1, i1); i++)
+        for (const s of this.cells[j * this.gw + i]) { const d = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y); if (d < bd) { bd = d; best = s; } }
+      return best;
+    }
+    looseSeeds() { let n = 0; for (const s of this.seeds) if (!s.pile) n++; return n; }
+    // change how thickly seeds lie, now
+    setSeedDensity(d) {
+      this.p.seedDensity = d;
+      const want = Math.round(d * this.area); let have = this.looseSeeds();
+      if (have < want) this._scatterSeeds(want - have);
+      for (let k = this.seeds.length - 1; k >= 0 && have > want; k--) {
+        const s = this.seeds[k]; if (s.pile) continue;
+        const c = this.cells[this._cell(s.x, s.y)]; c.splice(c.indexOf(s), 1);
+        this.seeds[k] = this.seeds[this.seeds.length - 1]; this.seeds.pop(); have--;
+      }
+    }
+    _scentIndex(x, y) {
+      const i = Math.floor((x + this.w / 2) / SCENT), j = Math.floor((y + this.h / 2) / SCENT);
+      return i < 0 || j < 0 || i >= this.sw || j >= this.sh ? -1 : j * this.sw + i;
+    }
+    scentAt(x, y) { const k = this._scentIndex(x, y); return k < 0 ? 0 : this.scent[k]; }
+    _dab(x, y, q) { const k = this._scentIndex(x, y); if (k >= 0) { const v = Math.min(4, this.scent[k] + q); this.scentTotal += v - this.scent[k]; this.scent[k] = v; } }
+    _fade(dt) {
+      if (this.scentTotal <= 0) return;
+      this._evap += dt; if (this._evap < 2) return;
+      const f = Math.pow(0.5, this._evap / this.p.trailHalfLife), s = this.scent; let t = 0;
+      for (let i = 0; i < s.length; i++) if (s[i] !== 0) { s[i] *= f; if (s[i] < 0.01) s[i] = 0; t += s[i]; }
+      this.scentTotal = t; this._evap = 0;
+    }
+
+    // ---------- ants ----------
+    _newAnt(role) {
+      const a = {
+        id: this._id++, role, state: role === "forager" ? S.DEEP : S.REST, x: 0, y: 0, h: this.rand() * 6.283, t: 0,
+        pace: 0.88 + this.rand() * 0.24, walked: this.rand(), carrying: false, flee: 0, fx: 0, fy: 0,
+        hx: 0, hy: 0, bias: 0, scale: 1, lost: false, lostT: 0,          // its own sense of the way home
+        mem: null, tx: 0, ty: 0, cx: 0, cy: 0, searchT0: 0, searched: 0, tripT0: 0, found: null, giveUp: 0, follow: false, lays: false,
+        e: 0, lastStim: 0, patience: 0, wentDown: false,                 // waiting in the entrance chamber
+        wakeAt: Infinity, seen: 0, need: 1, tripsToday: 0, plan: "", dir: -1, ring: 0,     // patrollers
+        tA: 0, tF: 0, tE: 0, willCarry: false, readyAt: 0, sx: 0, sy: 0,                    // colony time
+      };
+      this.ants.push(a);
+      return a;
+    }
+    count(role) { let n = 0; for (const a of this.ants) if (a.role === role) n++; return n; }
+    isOut(a) { return OUTSIDE.has(a.state); }
+    _blankDay() { return { seeds: 0, departures: 0, nmpOut: false, nmpReturns: 0, tpReturns: 0, opened: false, openDirs: [], over: false, firstForager: null, start: this.time }; }
+    _newDay() {
+      const p = this.p;
+      this.day++; this.today = this._blankDay(); this.alpha = 0; this._lastD = 0;
+      // patrollers lost yesterday are replaced from inside the nest (how ants change task comes with a later fact sheet)
+      for (const [role, want] of [["mound", p.moundPatrollers], ["trail", p.trailPatrollers]])
+        for (let n = this.count(role); n < want && this.count("forager") > 0; n++) { this._newAnt(role); this.tally.promoted++; }
+      for (const a of this.ants) {
+        if (this.isOut(a) || a.state === S.HELD) continue;            // a straggler finishes its trip
+        a.wentDown = false; a.tripsToday = 0; a.seen = 0; a.e = 0;
+        if (a.role === "forager") a.state = S.DEEP;
+        else { a.state = S.REST; a.need = 1 + ((this.rand() * 2) | 0); a.wakeAt = a.role === "mound" ? this.time + this.rand() * 480 : Infinity; }
+      }
+      this.note("The sun is up.");
+    }
+    groundTemp(clock = this.clock) {
+      const p = this.p, rise = p.sunrise, peak = 14 * 3600;
+      const c = ((clock % DAY) + DAY) % DAY;
+      const k = c >= rise && c <= peak ? (c - rise) / (peak - rise) : 1 - ((c - peak + DAY) % DAY) / (DAY - (peak - rise));
+      return p.tempDawn + (p.tempPeak - p.tempDawn) * (1 - Math.cos(Math.PI * k)) / 2;
+    }
+    note(text) { this.events.push({ t: this.time, text }); if (this.events.length > 40) this.events.shift(); }
+    get patrolling() { const d = this.today; return !d.over && d.departures < 15 && this.time - d.start < 2.5 * 3600; }
+
+    // the clock, the heat, the pantry: the same in both kinds of time
+    _tick(dt) {
+      const p = this.p;
+      this.time += dt; this.clock += dt;
+      if (this.clock >= DAY) { this.clock -= DAY; this._dawned = false; }
+      if (!this._dawned && this.clock >= p.sunrise) { this._dawned = true; this._newDay(); }
+      const d = this.today;
+      if (this.day > 0 && !d.over && (this.groundTemp() >= p.hotLimit || this.clock >= p.dusk)) {
+        d.over = true;
+        const why = this.clock >= p.dusk ? "The light went" : "The ground grew too hot";
+        this.note(d.departures ? why + ", and foraging stopped for the day." : why + ". No forager went out today.");
+      }
+      this._economy(dt);
+    }
+    _economy(dt) {
+      const p = this.p, days = dt / DAY, n = this.ants.length;
+      if (this.dead) return;
+      this.pantry = Math.max(0, this.pantry - n * p.eatPerAntPerDay * this.appetite * days);
+      const f = this.pantry / this.pantryMax;
+      // the queen: eggs cost food, so she lays only with food to spare, faster the fuller the pantry.
+      // A tiny colony's queen lays whenever she can, or it would never recover.
+      const perDay = n < 5 ? (this.pantry >= p.eggCost ? p.layPerDay : 0) : f > p.layFrom ? p.layPerDay * (f - p.layFrom) / (1 - p.layFrom) : 0;
+      if (perDay > 0 && n < p.maxAnts) {
+        this.hatchAcc += perDay * days;
+        while (this.hatchAcc >= 1 && this.ants.length < p.maxAnts && this.pantry >= p.eggCost) { this.hatchAcc -= 1; this.pantry -= p.eggCost; this.hatch(); }
+      } else this.hatchAcc = 0;
+      if (this.pantry <= 0 && n) {
+        if (this.starvingFor === 0) this.famineFrom = n;
+        this.starvingFor += days; this.starveAcc += days;
+        let guard = 0;
+        while (this.ants.length && this.starveAcc > Math.min(1.5, p.starveDays / this.ants.length) && guard++ < 1000) {
+          this.starveAcc -= Math.min(1.5, p.starveDays / this.ants.length);
+          let i = this.ants.findIndex(a => a.role === "forager" && !a.carrying); if (i < 0) i = 0;
+          this._dies(i, "starved"); this.starved++;
+          this.note(this.ants.length ? `One of my ants starved (${this.starved} so far).` : "My last ant starved.");
+        }
+      } else if (this.pantry > this.pantryMax * 0.05) { this.starveAcc = 0; this.starvingFor = 0; }
+      if (!this.ants.length && this.pantry < p.eggCost) { this.dead = true; this.note("The colony has died."); }
+    }
+    hatch() { const a = this._newAnt("forager"); a.born = this.time; this.tally.born++; return a; }
+    _dies(i, why) {
+      const a = this.ants[i]; this.ants.splice(i, 1);
+      if (this.isOut(a)) { this.bodies.push({ x: a.x, y: a.y, h: a.h, walked: a.walked, carrying: a.carrying, t: 0 }); if (a.carrying) this._addSeed(a.x, a.y, 0); }
+      this.tally[why]++;
+    }
+    wish() { if (this.ants.length) this._dies((this.rand() * this.ants.length) | 0, "wished"); }
+
+    // ---------- ant time: every ant walks ----------
+    step(dt) {
+      if (this.dead) { this.time += dt; this.clock = (this.clock + dt) % DAY; return; }
+      if (this.clockKind !== "ant") this._toAnt();
+      this._tick(dt);
+      this._fade(dt);
+      this._decay = Math.exp(-dt / this.p.exciteLife);
+      for (let i = 0; i < this.ants.length; i++) this._stepAnt(this.ants[i], dt);
+      for (const sp of this.spiders) this._stepSpider(sp, dt);
+      if (this.spiders.some(sp => sp.gone)) this.spiders = this.spiders.filter(sp => !sp.gone);
+      if (this.bodies.length) { for (const b of this.bodies) b.t += dt; this.bodies = this.bodies.filter(b => b.t < 600); }
+    }
+    run(seconds, dt = 0.5) { const n = Math.round(seconds / dt); for (let i = 0; i < n; i++) this.step(dt); }
+
+    _move(a, dt, turn, noise, speed) {
+      const p = this.p;
+      a.h += turn * dt + (noise ? noise * Math.sqrt(dt) * this.gauss() : 0);
+      const d = speed * dt;
+      let nx = a.x + Math.cos(a.h) * d, ny = a.y + Math.sin(a.h) * d;
+      const lx = this.w / 2 - 0.1, ly = this.h / 2 - 0.1;
+      if (nx > lx || nx < -lx || ny > ly || ny < -ly) {                 // the edge of the ground shown: turn back in
+        a.h = Math.atan2(-a.y, -a.x) + (this.rand() - 0.5);
+        nx = Math.max(-lx, Math.min(lx, nx)); ny = Math.max(-ly, Math.min(ly, ny));
+      }
+      const dx = nx - a.x, dy = ny - a.y;
+      a.x = nx; a.y = ny; a.walked += Math.hypot(dx, dy);
+      // its sense of the way home drifts slowly, so the error grows with the trip (a guess for this species)
+      if (!a.lost) a.bias += p.piAngleNoise * this.gauss() * Math.sqrt(dt);
+      const ca = Math.cos(a.bias), sa = Math.sin(a.bias);
+      a.hx -= (dx * ca - dy * sa) * a.scale; a.hy -= (dx * sa + dy * ca) * a.scale;
+    }
+    _emerge(a) {
+      a.x = Math.cos(a.h) * 0.04; a.y = Math.sin(a.h) * 0.04; a.hx = -a.x; a.hy = -a.y;
+      a.bias = 0; a.scale = 1 + this.p.piLengthNoise * this.gauss(); a.lost = false; a.lostT = 0; a.carrying = false; a.lays = false; a.flee = 0;
+      a.tripT0 = this.time; a.searched = 0; a.found = null;
+    }
+    // a place to look for seeds: out along one of the day's directions, about as far as real trips go
+    _newTarget(a) {
+      const p = this.p, dirs = this.today.openDirs.length ? this.today.openDirs : this.trails.map((_, i) => i);
+      const ang = this.trails[dirs[(this.rand() * dirs.length) | 0]] + this.gauss() * 0.35;
+      const reach = Math.min((this.w / 2 - 0.4) / Math.abs(Math.cos(ang) || 1e-9), (this.h / 2 - 0.4) / Math.abs(Math.sin(ang) || 1e-9));
+      let d = p.siteMin - (p.siteMean - p.siteMin) * Math.log(1 - this.rand());
+      if (d > reach) d = Math.max(Math.min(p.siteMin, reach), reach * (0.55 + 0.45 * this.rand()));
+      return { x: Math.cos(ang) * d, y: Math.sin(ang) * d };
+    }
+    _depart(a) {
+      const p = this.p, d = this.today;
+      a.follow = false;
+      if (a.recruited && this.scentTotal > 0) {            // sniff round the mound for a pile's trail
+        let best = 0, ang = 0;
+        for (let k = 0; k < 24; k++) { const t = k * Math.PI / 12, v = this.scentAt(Math.cos(t) * 0.3, Math.sin(t) * 0.3); if (v > best) { best = v; ang = t; } }
+        if (best > 0.05) { a.follow = true; a.h = ang; a.mem = null; }
+      }
+      a.recruited = false;
+      if (!a.follow) { const t = a.mem || this._newTarget(a); a.tx = t.x; a.ty = t.y; a.h = Math.atan2(t.y, t.x); }
+      this._emerge(a);
+      a.state = S.OUT; a.giveUp = p.giveUp * (0.8 + 0.4 * this.rand()); a.tripsToday++;
+      d.departures++; this.tally.departures++; this.depTimes.push(this.time);
+      if (d.firstForager === null) { d.firstForager = this.time; this.note("The first foragers have gone out."); }
+    }
+    // an ant comes in through the tunnel. Those waiting in the entrance chamber touch antennae with it.
+    _arrive(a) {
+      const p = this.p, d = this.today;
+      a.hx = a.hy = 0; a.x = a.y = 0; a.flee = 0;
+      if (a.role === "mound") {
+        d.nmpReturns++;
+        for (const b of this.ants) if (b.role === "trail" && b.state === S.REST) b.seen++;
+        a.state = S.REST; a.wakeAt = this.time + 30 + this.rand() * 60;
+        return;
+      }
+      if (a.role === "trail") {
+        d.tpReturns++;
+        if (!d.opened) { d.opened = true; this.note("Patrollers have come back safely."); }
+        if (a.plan === "trail" && a.dir >= 0 && !d.openDirs.includes(a.dir)) d.openDirs.push(a.dir);
+        this._meet(false);
+        a.state = S.REST; a.wakeAt = this.time + 60 + this.rand() * 60;
+        return;
+      }
+      this.trips.push({ id: a.id, t0: a.tripT0, t1: this.time, search: a.searched, seed: a.carrying, x: a.found ? a.found.x : 0, y: a.found ? a.found.y : 0 });
+      if (this.trips.length > 4000) this.trips.splice(0, 1000);
+      this.retTimes.push(this.time);
+      if (a.carrying) {
+        a.carrying = false; this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1);
+        this._meet(a.lays);
+        a.lays = false; a.state = S.UNLOAD; a.t = p.unloadTime * (0.7 + 0.6 * this.rand());
+      } else { this.tally.emptyTrips++; this._wait(a); }
+    }
+    _wait(a) { a.state = S.CHAMBER; a.e = 0; a.lastStim = this.time; a.patience = this._range(this.p.patience); }
+    // One ant shown stands for `standIn` real ones, so each arrival is that many chances to meet.
+    _meet(fromPile) {
+      const p = this.p, chance = Math.min(1, p.meetChance * p.humidity);
+      for (const b of this.ants) {
+        if (b.role !== "forager" || b.state !== S.CHAMBER) continue;
+        const n = this._binomial(p.standIn, chance);
+        b.lastStim = this.time;
+        if (n) { b.e += n; if (fromPile && this.rand() < 0.5) b.recruited = true; }
+      }
+    }
+    _stepAnt(a, dt) {
+      const p = this.p, d = this.today;
+      switch (a.state) {
+        case S.DEEP:
+          if (d.nmpOut && !d.over && this.rand() < dt / (a.wentDown ? p.riseAgain : p.riseDawn)) this._wait(a);
+          return;
+        case S.CHAMBER:
+          a.e *= this._decay;
+          if (d.over) a.state = S.DEEP;
+          else if (a.e >= p.leaveAt) { a.state = S.LEAVING; a.t = this._range(p.leaveDelay) + p.tunnelTime; }
+          else if (this.time - a.lastStim > a.patience) { a.state = S.DEEP; a.wentDown = true; }
+          return;
+        case S.LEAVING:
+          a.t -= dt;
+          if (a.t <= 0) { if (d.over) a.state = S.DEEP; else this._depart(a); }
+          return;
+        case S.UNLOAD: a.t -= dt; if (a.t <= 0) this._wait(a); return;
+        case S.ENTER: a.t -= dt; if (a.t <= 0) this._arrive(a); return;
+        case S.HELD: return;
+        case S.REST: this._restPatroller(a); return;
+      }
+      // ---- outside ----
+      const v = p.speed * a.pace;
+      if (a.flee > 0) {
+        a.flee -= dt;
+        const away = Math.atan2(a.y - a.fy, a.x - a.fx) + Math.sin(a.walked * 40) * 0.6;
+        this._move(a, dt, 6 * wrap(away - a.h), 0.3, v * 2.8);
+        return;
+      }
+      for (const sp of this.spiders) if (!sp.drop && sp.rest <= 0 && sp.mode !== "leave" && Math.hypot(sp.x - a.x, sp.y - a.y) < 0.35) { a.flee = Math.max(a.flee, 4); a.fx = sp.x; a.fy = sp.y; }
+      const bx = -a.hx, by = -a.hy;                       // where it believes it is
+      if (a.state === S.OUT) {
+        if (d.over) { a.state = S.HOME; return; }
+        if (a.follow) {                                    // a pile's trail: sniff ahead, left and right, and prefer the way out
+          let best = 0.04, turn = null;
+          for (const off of [-0.55, 0, 0.55]) {
+            const sx = a.x + Math.cos(a.h + off) * 0.25, sy = a.y + Math.sin(a.h + off) * 0.25;
+            let s = this.scentAt(sx, sy); if (Math.hypot(sx, sy) > Math.hypot(a.x, a.y)) s *= 1.5;
+            if (s > best) { best = s; turn = off; }
+          }
+          if (turn === null) { a.follow = false; this._search(a, bx, by); return; }
+          this._move(a, dt, 3 * turn, 0.15, v);
+          if (this._seedNear(a.x, a.y, p.seedSense * 2)) this._search(a, bx, by);
+          return;
+        }
+        const dx = a.tx - bx, dy = a.ty - by;
+        if (dx * dx + dy * dy < 0.02) { if (a.role === "forager") this._search(a, a.tx, a.ty); else { a.state = S.PATROL; a.cx = a.tx; a.cy = a.ty; } return; }
+        this._move(a, dt, 1.5 * wrap(Math.atan2(dy, dx) - a.h), 0.2, v);
+        return;
+      }
+      if (a.state === S.SEARCH) {
+        const el = this.time - a.searchT0, dx = a.cx - bx, dy = a.cy - by;
+        const far = dx * dx + dy * dy > Math.pow(p.searchRadius + p.searchGrow * Math.max(0, el - p.searchStay), 2);       // it searches close by first, then wider
+        this._move(a, dt, far ? 1.5 * wrap(Math.atan2(dy, dx) - a.h) : 0, p.searchTurn, v);
+        const s = this._seedNear(a.x + Math.cos(a.h) * 0.01, a.y + Math.sin(a.h) * 0.01, p.seedSense);
+        if (s) {
+          // a seed with several more beside it is a pile someone dropped: worth a scent trail on the way home
+          let near = 0; if (s.pile) for (const o of this.seeds) if (o.pile === s.pile && o !== s && Math.hypot(o.x - s.x, o.y - s.y) < 0.2) near++;
+          this._takeSeed(s);
+          a.lays = p.pileTrail && near >= 3; a.found = { x: a.x, y: a.y };
+          a.searched = el; a.state = S.PICK; a.t = p.pickTime;
+        } else if (el > a.giveUp || d.over) { a.searched = el; a.mem = d.over ? a.mem : null; a.state = S.HOME; }
+        return;
+      }
+      if (a.state === S.PICK) {
+        a.t -= dt;
+        if (a.t <= 0) { a.carrying = true; a.mem = { x: -a.hx, y: -a.hy }; a.state = S.HOME; }
+        return;
+      }
+      if (a.state === S.PATROL) { this._patrol(a, dt, v); return; }
+      if (a.state === S.HOME) {
+        const dn = Math.hypot(a.x, a.y), hd = Math.hypot(a.hx, a.hy);
+        let turn, noise = 0.2;
+        if (dn < p.nestCue) turn = 2.5 * wrap(Math.atan2(-a.y, -a.x) - a.h);
+        else if (!a.lost && hd > 0.1) turn = 1.5 * wrap(Math.atan2(a.hy, a.hx) - a.h);
+        else {      // "I should be home by now": search in widening loops round where home ought to be
+          a.lost = true; a.lostT += dt; noise = 0.9;
+          turn = hd > Math.min(2.5, 0.3 + 0.004 * a.lostT) ? 1.5 * wrap(Math.atan2(a.hy, a.hx) - a.h) : 0;
+        }
+        this._move(a, dt, turn, noise, v * (a.carrying ? 0.9 : 1));
+        if (a.lays) this._dab(a.x, a.y, 0.5 * v * dt / SCENT);
+        if (Math.hypot(a.x, a.y) < 0.05) {
+          // back at the nest it knows exactly where it is, and corrects the place it remembers by the error it built up
+          if (a.mem && a.carrying) { a.mem.x += a.hx + a.x; a.mem.y += a.hy + a.y; }
+          if (this.holdReturns && a.role === "forager") { a.state = S.HELD; this.held.push(a); return; }
+          a.state = S.ENTER; a.t = p.tunnelTime;
+        }
+      }
+    }
+    _search(a, cx, cy) { a.state = S.SEARCH; a.cx = cx; a.cy = cy; a.searchT0 = this.time; }
+
+    // ---------- patrollers ----------
+    _restPatroller(a) {
+      const p = this.p, d = this.today;
+      if (!this.patrolling || this.day === 0) return;
+      if (a.role === "mound") {
+        if (this.time < a.wakeAt) return;
+        if (!d.nmpOut) { d.nmpOut = true; this.note("Nest mound patrollers have come out."); }
+        this._emerge(a); a.state = S.PATROL; a.plan = "mound"; a.cx = a.cy = 0; a.ring = 0.07; a.t = this._range(p.moundTrip);
+        return;
+      }
+      if (a.tripsToday === 0 && a.wakeAt === Infinity) { if (a.seen >= a.need) a.wakeAt = this.time + this._range(p.leaveDelay); return; }
+      if (this.time < a.wakeAt) return;
+      this._emerge(a); a.tripsToday++;
+      if (a.tripsToday === 1) {            // first a zigzag round the mound
+        a.state = S.PATROL; a.plan = "circuit"; a.cx = a.cy = 0; a.ring = 0.5 + this.rand() * 0.9; a.t = this._range(p.circuitTrip);
+        if (!d.tpOut) { d.tpOut = true; this.note("Trail patrollers have gone out."); }
+      } else {                             // then out along one of the colony's directions, one not yet opened if there is one
+        const busy = new Set(this.ants.filter(b => b.role === "trail" && b !== a && this.isOut(b)).map(b => b.dir));
+        let free = this.trails.map((_, i) => i).filter(i => !d.openDirs.includes(i) && !busy.has(i));
+        if (!free.length || d.openDirs.length >= 4) free = d.openDirs.length ? d.openDirs : this.trails.map((_, i) => i);
+        a.dir = free[(this.rand() * free.length) | 0];
+        const ang = this.trails[a.dir], reach = Math.min((this.w / 2 - 0.5) / Math.abs(Math.cos(ang) || 1e-9), (this.h / 2 - 0.5) / Math.abs(Math.sin(ang) || 1e-9));
+        const dist = Math.min(reach, 3 + this.rand() * 2);
+        a.plan = "trail"; a.tx = Math.cos(ang) * dist; a.ty = Math.sin(ang) * dist; a.h = ang; a.state = S.OUT;
+        a.ring = 0.6; a.t = Math.max(120, p.trailTrip - 2.3 * dist / (p.speed * a.pace));      // time left to look about at the far end
+      }
+    }
+    _patrol(a, dt, v) {
+      const p = this.p, dx = a.cx - a.x, dy = a.cy - a.y, far = Math.hypot(dx, dy);
+      a.t -= dt;
+      if (a.t <= 0 || this.today.over) { a.state = S.HOME; return; }
+      const turn = far > a.ring ? 2.5 * wrap(Math.atan2(dy, dx) - a.h) : 0;
+      this._move(a, dt, turn, a.plan === "mound" ? 1.6 : 0.8, a.plan === "mound" ? v * 0.5 : v);
+    }
+
+    // ---------- colony time: a trip is a length of time, and the published rate rule sends foragers out ----------
+    searchMean() { return this.p.searchBase + this.p.searchK / Math.max(0.05, this.p.seedDensity); }
+    _searchTime() { return this.p.searchBase - (this.p.searchK / Math.max(0.05, this.p.seedDensity)) * Math.log(1 - this.rand()); }
+    stepColony(seconds) {
+      if (this.dead) { this.time += seconds; this.clock = (this.clock + seconds) % DAY; return; }
+      if (this.clockKind !== "colony") this._toColony();
+      const p = this.p, slot = p.rateSlot;
+      this._slotAcc += seconds;
+      while (this._slotAcc >= slot) {
+        // nothing can happen overnight: skip to sunrise in one stride
+        if (this.today.over && this._quiet && this._slotAcc > 60) {
+          const toSunrise = ((p.sunrise - this.clock + DAY) % DAY) || DAY;
+          const whole = Math.max(slot, Math.floor(Math.min(this._slotAcc, toSunrise) / slot) * slot);
+          this._slotAcc -= whole; this._tick(whole);
+          if (!this.today.over) this._quiet = false;
+          continue;
+        }
+        this._slotAcc -= slot; this._tick(slot);
+        this._slot(slot);
+      }
+      for (const a of this.ants) if (a.state === S.TRIP) this._place(a);
+    }
+    _slot(slot) {
+      const p = this.p, d = this.today, now = this.time;
+      let fed = 0, quiet = true, ready = null;
+      for (const a of this.ants) {
+        if (a.state === S.TRIP) {
+          quiet = false;
+          if (now >= a.tE) fed += this._back(a);
+        } else if (a.role !== "forager") { if (a.state === S.REST && this.patrolling && this.day > 0) { quiet = false; this._sendPatroller(a); } }
+        else if (a.state !== S.HELD && !d.over && a.readyAt <= now) (ready || (ready = [])).push(a);
+      }
+      this._quiet = quiet;
+      if (d.over) { this.alpha = 0; return; }
+      // Prabhakar, Dektar & Gordon 2012, in real ants: rate = max(rate - q * left + c * returned, floor); left ~ Poisson(rate)
+      const c = p.rateC * p.humidity;
+      this.alpha = Math.min(p.rateMax, Math.max(this.alpha - p.rateQ * this._lastD + c * fed * p.standIn, d.opened ? p.rateFloor : 0));
+      let go = ready ? Math.min(ready.length, this._poisson(this.alpha * slot / p.standIn)) : 0;
+      this._lastD = go * p.standIn;
+      while (go-- > 0) {
+        const k = (this.rand() * ready.length) | 0, a = ready[k]; ready[k] = ready[ready.length - 1]; ready.pop();
+        this._tripOut(a);
+      }
+    }
+    _tripOut(a) {
+      const p = this.p, d = this.today, now = this.time, v = p.speed * a.pace;
+      const t = a.mem || this._newTarget(a), dist = Math.hypot(t.x, t.y);
+      let search = this._searchTime();
+      const give = p.giveUp * (0.8 + 0.4 * this.rand());
+      a.willCarry = search <= give; if (!a.willCarry) search = give;
+      a.sx = t.x; a.sy = t.y; a.tripT0 = now; a.tA = now + 1.06 * dist / v; a.tF = a.tA + search; a.tE = a.tF + p.pickTime + 1.06 * dist / (v * 0.9) + p.tunnelTime;
+      a.searched = search; a.state = S.TRIP; a.plan = ""; a.tripsToday++;
+      d.departures++; this.tally.departures++; this.depTimes.push(now);
+      if (d.firstForager === null) { d.firstForager = now; this.note("The first foragers have gone out."); }
+    }
+    _back(a) {          // returns 1 if it came back with a seed
+      const p = this.p, d = this.today, now = this.time;
+      a.x = a.y = 0;
+      if (a.role === "mound") {
+        d.nmpReturns++; for (const b of this.ants) if (b.role === "trail" && b.state === S.REST) b.seen++;
+        a.state = S.REST; a.wakeAt = now + 30 + this.rand() * 60; return 0;
+      }
+      if (a.role === "trail") {
+        d.tpReturns++;
+        if (!d.opened) { d.opened = true; this.note("Patrollers have come back safely."); }
+        if (a.plan === "trail" && a.dir >= 0 && !d.openDirs.includes(a.dir)) d.openDirs.push(a.dir);
+        a.state = S.REST; a.wakeAt = now + 60 + this.rand() * 60;
+        return 1;                                         // a returning patroller counts as a return in the rule
+      }
+      if (this.holdReturns) { a.state = S.HELD; a.carrying = a.willCarry; this.held.push(a); return 0; }
+      this.trips.push({ id: a.id, t0: a.tripT0, t1: now, search: a.searched, seed: a.willCarry, x: a.sx, y: a.sy });
+      if (this.trips.length > 4000) this.trips.splice(0, 1000);
+      this.retTimes.push(now);
+      a.state = S.CHAMBER; a.carrying = false; a.readyAt = now + p.unloadTime + (p.leaveDelay[0] + p.leaveDelay[1]) / 2 + p.tunnelTime;
+      if (!a.willCarry) { this.tally.emptyTrips++; a.mem = null; return 0; }
+      a.mem = { x: a.sx + this.gauss() * 0.2, y: a.sy + this.gauss() * 0.2 };      // it will go back to about where it found the seed
+      this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1);
+      return 1;
+    }
+    _sendPatroller(a) {
+      const p = this.p, d = this.today, now = this.time;
+      if (a.role === "mound") {
+        if (now < a.wakeAt) return;
+        if (!d.nmpOut) { d.nmpOut = true; this.note("Nest mound patrollers have come out."); }
+        a.plan = "mound"; a.sx = a.sy = 0; a.tripT0 = a.tA = now; a.tF = a.tE = now + this._range(p.moundTrip);
+      } else {
+        if (a.tripsToday === 0 && a.wakeAt === Infinity) { if (a.seen >= a.need) a.wakeAt = now + this._range(p.leaveDelay); return; }
+        if (now < a.wakeAt) return;
+        a.tripsToday++;
+        if (a.tripsToday === 1) {
+          a.plan = "circuit"; a.ring = 0.5 + this.rand() * 0.9; const ang = this.rand() * 6.283;
+          a.sx = Math.cos(ang) * a.ring; a.sy = Math.sin(ang) * a.ring; a.tripT0 = a.tA = now; a.tF = a.tE = now + this._range(p.circuitTrip);
+          if (!d.tpOut) { d.tpOut = true; this.note("Trail patrollers have gone out."); }
+        } else {
+          let free = this.trails.map((_, i) => i).filter(i => !d.openDirs.includes(i));
+          if (!free.length || d.openDirs.length >= 4) free = d.openDirs.length ? d.openDirs : this.trails.map((_, i) => i);
+          a.dir = free[(this.rand() * free.length) | 0];
+          const ang = this.trails[a.dir], reach = Math.min((this.w / 2 - 0.5) / Math.abs(Math.cos(ang) || 1e-9), (this.h / 2 - 0.5) / Math.abs(Math.sin(ang) || 1e-9));
+          const dist = Math.min(reach, 3 + this.rand() * 2), leg = dist / (p.speed * a.pace);
+          a.plan = "trail"; a.sx = Math.cos(ang) * dist; a.sy = Math.sin(ang) * dist; a.tripT0 = now; a.tA = now + leg; a.tE = now + Math.max(p.trailTrip, 2 * leg + 120); a.tF = a.tE - leg;
+        }
+      }
+      a.willCarry = false; a.state = S.TRIP;
+    }
+    // where an ant on a trip is drawn: out along the line, about its place, and back
+    _place(a) {
+      const now = this.time, wob = Math.sin(a.id * 12.9898 + now * 0.05), wob2 = Math.cos(a.id * 78.233 + now * 0.043);
+      if (now < a.tA) { const k = (now - a.tripT0) / Math.max(1e-6, a.tA - a.tripT0); a.x = a.sx * k; a.y = a.sy * k; a.h = Math.atan2(a.sy, a.sx); a.carrying = false; }
+      else if (now < a.tF) {
+        const r = a.plan === "mound" ? 0.06 : 0.45;
+        a.x = a.sx + wob * r; a.y = a.sy + wob2 * r; a.h = (a.id + now * 0.1) % 6.283; a.carrying = false;
+      } else { const k = Math.max(0, (a.tE - now) / Math.max(1e-6, a.tE - a.tF)); a.x = a.sx * k; a.y = a.sy * k; a.h = Math.atan2(-a.sy, -a.sx); a.carrying = a.willCarry; }
+      a.walked = now * this.p.speed;
+    }
+    _toColony() {
+      const p = this.p, now = this.time;
+      for (const a of this.ants) {
+        const v = p.speed * a.pace, home = Math.hypot(a.x, a.y) / v + p.tunnelTime;
+        switch (a.state) {
+          case S.OUT: case S.SEARCH: case S.PICK: case S.HOME: case S.PATROL: {
+            const forager = a.role === "forager", stay = () => forager ? this._searchTime() : Math.max(0, a.t);
+            a.sx = a.x; a.sy = a.y;
+            if (a.state === S.HOME || a.state === S.PICK) { a.tA = a.tF = now; a.willCarry = a.carrying || a.state === S.PICK; a.tE = now + home + (a.state === S.PICK ? p.pickTime : 0); }
+            else {
+              if (a.state === S.OUT && !a.follow) { a.sx = a.tx; a.sy = a.ty; a.tA = now + Math.hypot(a.tx - a.x, a.ty - a.y) / v; } else a.tA = now;
+              a.tF = a.tA + stay(); a.willCarry = forager;
+              a.searched = a.tF - (a.state === S.SEARCH ? a.searchT0 : a.tA);
+              a.tE = a.tF + Math.hypot(a.sx, a.sy) / v + p.tunnelTime;
+            }
+            a.state = S.TRIP;
+            break;
+          }
+          case S.ENTER: a.tA = a.tF = now; a.tE = now + Math.max(0, a.t); a.sx = a.sy = 0; a.willCarry = a.carrying; a.state = S.TRIP; break;
+          case S.UNLOAD: a.state = S.CHAMBER; a.readyAt = now + Math.max(0, a.t); break;
+          case S.LEAVING: case S.CHAMBER: case S.DEEP: if (a.role === "forager") { a.state = S.CHAMBER; a.readyAt = now; } break;
+        }
+        a.flee = 0;
+      }
+      // the leaving rate picks up from what the ants were just doing
+      let recent = 0; for (let i = this.depTimes.length - 1; i >= 0 && this.depTimes[i] > now - 120; i--) recent++;
+      this.alpha = Math.max(this.today.opened && !this.today.over ? p.rateFloor : 0, p.standIn * recent / 120);
+      this._lastD = 0; this._slotAcc = 0; this.spiders = []; this.clockKind = "colony";
+    }
+    _toAnt() {
+      const p = this.p, now = this.time, d = this.today;
+      for (const a of this.ants) {
+        if (a.state === S.TRIP) {
+          this._place(a);
+          a.hx = -a.x; a.hy = -a.y; a.bias = 0; a.scale = 1; a.lost = false; a.lostT = 0; a.follow = false; a.lays = false; a.found = null;
+          if (a.role !== "forager") {
+            if (now >= a.tF) a.state = S.HOME;
+            else if (now < a.tA) { a.state = S.OUT; a.tx = a.sx; a.ty = a.sy; a.t = a.tF - a.tA; a.ring = 0.6; }
+            else { a.state = S.PATROL; a.cx = a.plan === "trail" ? a.sx : 0; a.cy = a.plan === "trail" ? a.sy : 0; a.ring = a.plan === "mound" ? 0.07 : a.plan === "trail" ? 0.6 : a.ring; a.t = a.tF - now; }
+          } else if (now < a.tA) { a.state = S.OUT; a.tx = a.sx; a.ty = a.sy; a.giveUp = p.giveUp; }
+          else if (now < a.tF) { this._search(a, a.sx, a.sy); a.searchT0 = a.tA; a.giveUp = p.giveUp; }
+          else { a.state = S.HOME; a.carrying = a.willCarry; if (a.carrying) a.mem = { x: a.sx, y: a.sy }; a.searched = a.tF - a.tA; }
+        } else if (a.role === "forager" && a.state === S.CHAMBER) {
+          if (a.readyAt > now) { a.state = S.UNLOAD; a.t = a.readyAt - now; }
+          else if (d.over || !d.nmpOut) a.state = S.DEEP;
+          else this._wait(a);
+        }
+      }
+      this.clockKind = "ant";
+    }
+    // either clock: `speed` is how many times faster than real time the page is running
+    advance(seconds, kind = "ant") {
+      if (kind === "colony") return this.stepColony(seconds);
+      let left = seconds;
+      while (left > 1e-9) { const dt = Math.min(0.5, left); this.step(dt); left -= dt; }
+    }
+    // everyone is in for the day: go straight to five minutes before the next sunrise
+    skipNight() {
+      if (!this.today.over || this.ants.some(a => this.isOut(a))) return false;
+      const gap = ((this.p.sunrise - 300 - this.clock + DAY) % DAY);
+      this._tick(gap);
+      return true;
+    }
+
+    // ---------- the page's tools ----------
+    addPile(x, y, n) {
+      const id = ++this._pileId, r = 0.05 * Math.sqrt(n);
+      for (let i = 0; i < n; i++) { const t = this.rand() * 6.283, d = r * Math.sqrt(this.rand()); this._addSeed(x + Math.cos(t) * d, y + Math.sin(t) * d, n >= 4 ? id : -1); }
+      return id;
+    }
+    piles() {
+      const by = new Map();
+      for (const s of this.seeds) if (s.pile > 0) { const q = by.get(s.pile) || { n: 0, x: 0, y: 0 }; q.n++; q.x += s.x; q.y += s.y; by.set(s.pile, q); }
+      return [...by.values()].map(q => ({ n: q.n, x: q.x / q.n, y: q.y / q.n }));
+    }
+    scatter(x, y, r = 1.2) {
+      for (let j = 0; j < this.sh; j++) for (let i = 0; i < this.sw; i++)
+        if (Math.hypot((i + 0.5) * SCENT - this.w / 2 - x, (j + 0.5) * SCENT - this.h / 2 - y) < r) { this.scentTotal -= this.scent[j * this.sw + i]; this.scent[j * this.sw + i] = 0; }
+      let n = 0, dropped = 0;
+      for (const a of this.ants) {
+        if (!this.isOut(a) || a.state === S.TRIP) continue;
+        const d = Math.hypot(a.x - x, a.y - y); if (d > r) continue;
+        n++; a.flee = 12 + this.rand() * 8 - 6 * d / r; a.fx = x; a.fy = y; a.h = Math.atan2(a.y - y, a.x - x) + (this.rand() - 0.5);
+        if (a.carrying && this.rand() < 0.7) { a.carrying = false; a.lays = false; this._addSeed(a.x, a.y, 0); dropped++; if (a.state === S.HOME) { this._search(a, -a.hx, -a.hy); a.giveUp = this.p.giveUp; } }
+      }
+      let spooked = false;
+      for (const sp of this.spiders) if (sp.mode !== "leave" && Math.hypot(sp.x - x, sp.y - y) < r * 0.7) { sp.mode = "leave"; sp.rest = 0; spooked = true; }
+      return { n, dropped, spooked };
+    }
+    // take every ant within r of (x, y) off the ground; returns how many, by role
+    lick(x, y, r) {
+      const got = { forager: 0, mound: 0, trail: 0, n: 0 };
+      for (let i = this.ants.length - 1; i >= 0; i--) {
+        const a = this.ants[i];
+        if (this.isOut(a) && Math.hypot(a.x - x, a.y - y) < r) { if (a.carrying) this._addSeed(a.x, a.y, 0); this.ants.splice(i, 1); got[a.role]++; got.n++; this.tally.eaten++; }
+      }
+      for (const a of this.ants) if (this.isOut(a) && a.state !== S.TRIP && Math.hypot(a.x - x, a.y - y) < r * 3.5) { a.flee = Math.max(a.flee, 5); a.fx = x; a.fy = y; }
+      return got;
+    }
+    // the experimenter's hand: take every ant of one role, wherever it is (Gordon 2002 removed patrollers this way)
+    remove(role) { const n = this.count(role); this.ants = this.ants.filter(a => a.role !== role); return n; }
+    releaseHeld() {     // put the collected foragers back on the mound, without their seeds
+      for (const a of this.held) if (this.ants.includes(a)) { a.carrying = false; a.x = 0.05; a.y = 0; a.hx = -0.05; a.hy = 0; a.state = this.clockKind === "ant" ? S.HOME : S.CHAMBER; a.readyAt = this.time; }
+      this.held = [];
+    }
+    dropSpider(x, y) {
+      if (this.spiders.length) return false;
+      this.spiders.push({ x, y, h: this.rand() * 6.283, walked: 0, mode: "hunt", rest: 2, meals: 0, pause: 0, burst: 8, drop: 1 });
+      return true;
+    }
+    _stepSpider(s, dt) {
+      const v = this.p.speed;
+      if (s.drop > 0) { s.drop = Math.max(0, s.drop - dt / 2); return; }
+      if (s.rest > 0) { s.rest -= dt; if (s.rest <= 0 && s.meals >= 3) { s.mode = "leave"; this.note("A spider has eaten its fill and is wandering off."); } return; }
+      let target, speed;
+      if (s.mode === "leave") {
+        target = Math.abs(s.x) / this.w > Math.abs(s.y) / this.h ? (s.x > 0 ? 0 : Math.PI) : (s.y > 0 ? Math.PI / 2 : -Math.PI / 2);
+        speed = v * 2.2;
+        if (Math.abs(s.x) > this.w / 2 + 0.6 || Math.abs(s.y) > this.h / 2 + 0.6) { s.gone = true; this.note("A spider has gone."); return; }
+      } else {
+        let prey = null, bd = Infinity;
+        for (const a of this.ants) if (this.isOut(a)) { const d = Math.hypot(a.x - s.x, a.y - s.y) * (a.carrying ? 0.8 : 1); if (d < bd) { bd = d; prey = a; } }
+        if (!prey) { s.wait = (s.wait || 0) + dt; if (s.wait > 120) s.mode = "leave"; return; }
+        const d = Math.hypot(prey.x - s.x, prey.y - s.y);
+        target = Math.atan2(prey.y - s.y, prey.x - s.x);
+        s.burst -= dt;                                   // spiders move in bursts: creep, freeze, then rush when close
+        if (s.burst <= 0) { s.pause = d > 0.9 ? 3 + this.rand() * 5 : 0; s.burst = 8 + this.rand() * 12; }
+        if (s.pause > 0) { s.pause -= dt; speed = 0; } else speed = v * (d < 0.8 ? 3.6 : 1.1);
+        if (d < 0.1) {
+          this.ants.splice(this.ants.indexOf(prey), 1); this.tally.eaten++; s.eaten = (s.eaten || 0) + 1;
+          if (prey.carrying) this._addSeed(prey.x, prey.y, 0);
+          s.rest = 20; s.meals++; this.note("A spider caught one of my ants.");
+          for (const a of this.ants) if (this.isOut(a) && Math.hypot(a.x - s.x, a.y - s.y) < 1) { a.flee = Math.max(a.flee, 8 + this.rand() * 6); a.fx = s.x; a.fy = s.y; }
+          return;
+        }
+      }
+      s.h += Math.max(-1.2 * dt, Math.min(1.2 * dt, wrap(target - s.h)));
+      s.x += Math.cos(s.h) * speed * dt; s.y += Math.sin(s.h) * speed * dt; s.walked += speed * dt;
+    }
+
+    // ---------- summaries ----------
+    counts() {
+      const c = { ants: this.ants.length, foragers: 0, patrollers: 0, deep: 0, waiting: 0, unloading: 0, out: 0, searching: 0, carrying: 0, walkingOut: 0, patrolOut: 0, moundOut: 0, trailOut: 0, held: this.held.length, fleeing: 0 };
+      const now = this.time;
+      for (const a of this.ants) {
+        const forager = a.role === "forager"; if (forager) c.foragers++; else c.patrollers++;
+        let st = a.state;
+        if (st === S.TRIP) st = !forager ? S.PATROL : now < a.tA ? S.OUT : now < a.tF ? S.SEARCH : S.HOME;
+        if (!forager) { if (this.isOut(a)) { c.patrolOut++; if (a.role === "mound") c.moundOut++; else c.trailOut++; } continue; }
+        if (a.flee > 0) c.fleeing++;
+        if (st === S.DEEP) c.deep++;
+        else if (st === S.CHAMBER) { if (this.clockKind === "colony" && a.readyAt > now) c.unloading++; else c.waiting++; }
+        else if (st === S.LEAVING) c.waiting++;
+        else if (st === S.UNLOAD || st === S.ENTER) c.unloading++;
+        else if (st === S.HELD) { /* in the experimenter's box */ }
+        else { c.out++; if (st === S.OUT) c.walkingOut++; else if (st === S.SEARCH || st === S.PICK) c.searching++; else if (a.carrying || (a.state === S.TRIP && a.willCarry)) c.carrying++; }
+      }
+      return c;
+    }
+    // events a minute over the last `window` seconds, in ants shown (times standIn for real ants)
+    perMinute(times, window = 300) { let n = 0; for (let i = times.length - 1; i >= 0 && times[i] > this.time - window; i--) n++; return n * 60 / window; }
+    between(times, t0, t1) { let n = 0; for (const t of times) if (t >= t0 && t < t1) n++; return n; }
+    phase() {
+      const d = this.today;
+      if (this.dead) return "dead";
+      if (this.day === 0) return "before sunrise";
+      if (d.over) return this.ants.some(a => this.isOut(a)) ? "coming in from the heat" : this.clock > 20 * 3600 || this.clock < this.p.sunrise ? "night" : "in for the day";
+      if (d.firstForager !== null) return "foraging";
+      if (d.tpOut) return "trail patrollers out";
+      if (d.nmpOut) return "mound patrollers out";
+      return "sunrise";
+    }
+    clockText() { const m = Math.floor(this.clock / 60); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+    fingerprint() {
+      let h = 2166136261 >>> 0;
+      const mix = v => { h ^= (Math.round(v * 1000) | 0); h = Math.imul(h, 16777619) >>> 0; };
+      for (const a of this.ants) { mix(a.x); mix(a.y); mix(a.h); mix(a.state); }
+      mix(this.delivered); mix(this.pantry); mix(this.seeds.length); mix(this.time); mix(this.scentTotal);
+      return ("0000000" + h.toString(16)).slice(-8);
+    }
+  }
+
+  return { World, S, FACTS, SOURCES, DEFAULTS, fact, cite, describe, DAY, SCENT };
+})();
