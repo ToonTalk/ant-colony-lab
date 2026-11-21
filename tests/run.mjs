@@ -9,7 +9,8 @@ async function test(name, fn) {
   catch (e) { results.push({ name, ok: false }); console.log(`FAIL  ${name}\n      ${String(e.message || e).split("\n")[0]}`); }
 }
 const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
-const run = code => page.evaluate(`(async () => { ${code} })()`);
+// the colony's own variables (ants, crumbs, pantry and so on) live in one object; `with` keeps them in reach by name
+const run = code => page.evaluate(`(async () => { with (colony) { ${code} } })()`);
 // step the colony `seconds` of its own time, in pieces so a hang would show
 const STEP = `const stepFor = s => { for (let i = 0; i < s * 60; i++) step(1 / 60); };`;
 

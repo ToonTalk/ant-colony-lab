@@ -781,82 +781,85 @@ const anteaterImg = new Image(); anteaterImg.src = ANTEATER_URI;
 // ---------- COLONY ----------
 const world = document.getElementById("world");
 const wctx = world.getContext("2d");
-let W = 0, H = 0, DPR = 1, ground = null, groundSeed = 7;
-let nest = { fx: 0.24, fy: 0.62 };
-let crumbs = [];
-let ants = [];
-let delivered = 0;
+// One colony: its ground, ants, food, scent, pantry and tallies. The Science lab runs many colonies by
+// swapping what this holds, and a different engine can stand in here as long as it fills the same fields.
+let colony = {};
+colony.W = 0; colony.H = 0; let DPR = 1, ground = null, groundSeed = 7;
+colony.nest = { fx: 0.24, fy: 0.62 };
+colony.crumbs = [];
+colony.ants = [];
+colony.delivered = 0;
 // population: the queen lays when there's food to spare; ants die of hunger, spiders and anteaters
 const MAX_ANTS = 160, LAY_FROM = 0.35;      // she lays freely once the pantry is over 35% full
-let hatchT = 0, wantBorn = 0, wantGone = 0, sliderT = 0;   // wantBorn/wantGone: what the Ants slider asked for
-let bodies = [];                            // dead ants, fading where they fell
-let famineFrom = 0;                         // how many ants there were when the pantry ran dry
-let lifeLog = [];                           // births and deaths over the last two minutes
-function logLife(kind) { lifeLog.push({ t: simTime, kind }); lifeLog = lifeLog.filter(e => simTime - e.t < 120); }
-const tally = { born: 0, starved: 0, wished: 0 };   // totals since this colony began (eaten: youEaten, spiderEaten)
-function hatch() { const a = makeAnt(); a.born = simTime; ants.push(a); logLife("born"); tally.born++; }
+colony.hatchT = 0; colony.wantBorn = 0; colony.wantGone = 0; colony.sliderT = 0;   // wantBorn/wantGone: what the Ants slider asked for
+colony.bodies = [];                            // dead ants, fading where they fell
+colony.famineFrom = 0;                         // how many ants there were when the pantry ran dry
+colony.lifeLog = [];                           // births and deaths over the last two minutes
+function logLife(kind) { colony.lifeLog.push({ t: colony.simTime, kind }); colony.lifeLog = colony.lifeLog.filter(e => colony.simTime - e.t < 120); }
+colony.tally = { born: 0, starved: 0, wished: 0 };   // totals since this colony began (eaten: youEaten, spiderEaten)
+function hatch() { const a = makeAnt(); a.born = colony.simTime; colony.ants.push(a); logLife("born"); colony.tally.born++; }
 function dies(i, why) {                          // an ant dies where it stands and its body slowly fades
-  const a = ants[i]; ants.splice(i, 1);
-  bodies.push({ x: a.x, y: a.y, dir: a.dir, frame: Math.floor(a.walked / (STRIDE * TILE * antScale())) % 8, carrying: a.carrying, t: 0 });
+  const a = colony.ants[i]; colony.ants.splice(i, 1);
+  colony.bodies.push({ x: a.x, y: a.y, dir: a.dir, frame: Math.floor(a.walked / (STRIDE * TILE * antScale())) % 8, carrying: a.carrying, t: 0 });
   if (a.carrying) addCrumb(a.x, a.y, 1, 0);
   logLife("died");
-  tally[why]++;
+  colony.tally[why]++;
 }
 // hunger: every crumb carried home goes in the pantry; every ant eats from it all the time
 const PANTRY_MAX = 100, EAT_PER_ANT = 0.022, EGG_COST = 2;
-let appetite = 1;      // how much each ant eats, times normal (the Science lab can change it)
-let pantry = 70, starveT = 0, starvingFor = 0, starved = 0, colonyDead = false;
+colony.appetite = 1;      // how much each ant eats, times normal (the Science lab can change it)
+colony.pantry = 70; colony.starveT = 0; colony.starvingFor = 0; colony.starved = 0; colony.colonyDead = false;
 function hunger() {
-  const f = pantry / PANTRY_MAX;
-  const word = pantry <= 0 ? "starving" : f < 0.15 ? "hungry" : f < 0.35 ? "peckish" : f < 0.7 ? "content" : "well fed";
+  const f = colony.pantry / PANTRY_MAX;
+  const word = colony.pantry <= 0 ? "starving" : f < 0.15 ? "hungry" : f < 0.35 ? "peckish" : f < 0.7 ? "content" : "well fed";
   return { f, word };
 }
-let spiders = [], spiderEaten = 0, youEaten = 0;
-let licks = [];                            // tongue flicks, for drawing
-let simTime = 0, events = [];              // what happened, for Aunt Hillary
+colony.spiders = []; colony.spiderEaten = 0; colony.youEaten = 0;
+colony.licks = [];                            // tongue flicks, for drawing
+colony.simTime = 0; colony.events = [];              // what happened, for Aunt Hillary
 function note(text) {
-  events.push({ t: simTime, text });
-  if (events.length > 30) events.shift();
+  colony.events.push({ t: colony.simTime, text });
+  if (colony.events.length > 30) colony.events.shift();
 }
 let paused = reduceMotion;
 let tool = "crumb";
 let pointer = { x: 0, y: 0, down: false };
 let showTrails = true, showDebug = false;
-let speedMul = 1, sizeMul = 1, timeMul = 1;
+colony.speedMul = 1; colony.sizeMul = 1; let timeMul = 1;
 const GRID = 6;
 // the ants' rules, which "The ants' rules" panel lets you change
 const RULE_DEFAULTS = { scent: true, halfLife: 11, smell: 2, spread: 0 };
-const rules = { ...RULE_DEFAULTS };
-let trail2 = new Float32Array(0), spreadT = 0;   // a second grid, for letting scent spread
-let gw = 0, gh = 0, trail = new Float32Array(0);
+colony.rules = { ...RULE_DEFAULTS };
+colony.trail2 = new Float32Array(0); colony.spreadT = 0;   // a second grid, for letting scent spread
+colony.gw = 0; colony.gh = 0; colony.trail = new Float32Array(0);
 const trailCanvas = document.createElement("canvas");
 const tctx = trailCanvas.getContext("2d");
 let trailImg = null;
-let R = rng(1234);     // the Science lab swaps in its own seeded numbers for each run
+colony.R = rng(1234);     // the Science lab swaps in its own seeded numbers for each run
 
-function nestXY() { return { x: nest.fx * W, y: nest.fy * H }; }
+function nestXY() { return { x: colony.nest.fx * colony.W, y: colony.nest.fy * colony.H }; }
 
 function resize() {
   if (labBusy) return;                     // the Science lab has borrowed the colony's variables
   const r = world.getBoundingClientRect();
   const nw = Math.round(r.width), nh = Math.round(r.height);
-  if (!nw || !nh || (nw === W && nh === H)) return;
-  const sx = W ? nw / W : 1, sy = H ? nh / H : 1;
-  for (const a of ants) { a.x *= sx; a.y *= sy; }
-  for (const list of [crumbs, spiders, bodies, ripples]) for (const c of list) { c.x *= sx; c.y *= sy; }
-  W = nw; H = nh; DPR = Math.min(2, window.devicePixelRatio || 1);
-  world.width = Math.round(W * DPR); world.height = Math.round(H * DPR);
-  ground = makeGround(W, H, groundSeed, false);
+  if (!nw || !nh || (nw === colony.W && nh === colony.H)) return;
+  const sx = colony.W ? nw / colony.W : 1, sy = colony.H ? nh / colony.H : 1;
+  for (const a of colony.ants) { a.x *= sx; a.y *= sy; }
+  for (const list of [colony.crumbs, colony.spiders, colony.bodies, colony.ripples]) for (const c of list) { c.x *= sx; c.y *= sy; }
+  colony.W = nw; colony.H = nh; DPR = Math.min(2, window.devicePixelRatio || 1);
+  world.width = Math.round(colony.W * DPR); world.height = Math.round(colony.H * DPR);
+  ground = makeGround(colony.W, colony.H, groundSeed, false);
   drawNestOnGround();
-  const old = trail, ogw = gw, ogh = gh;
-  gw = Math.ceil(W / GRID); gh = Math.ceil(H / GRID);
-  trail = new Float32Array(gw * gh); trail2 = new Float32Array(gw * gh);
+  const old = colony.trail, ogw = colony.gw, ogh = colony.gh;
+  colony.gw = Math.ceil(colony.W / GRID); colony.gh = Math.ceil(colony.H / GRID);
+  colony.trail = new Float32Array(colony.gw * colony.gh); colony.trail2 = new Float32Array(colony.gw * colony.gh);
   if (old.length) {                          // stretch the scent that was there onto the new ground
-    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++)
-      trail[j * gw + i] = old[Math.min(ogh - 1, (j * ogh / gh) | 0) * ogw + Math.min(ogw - 1, (i * ogw / gw) | 0)];
+    for (let j = 0; j < colony.gh; j++) for (let i = 0; i < colony.gw; i++)
+      colony.trail[j * colony.gw + i] = old[Math.min(ogh - 1, (j * ogh / colony.gh) | 0) * ogw + Math.min(ogw - 1, (i * ogw / colony.gw) | 0)];
   }
-  trailCanvas.width = gw; trailCanvas.height = gh;
-  trailImg = tctx.createImageData(gw, gh);
+  trailCanvas.width = colony.gw; trailCanvas.height = colony.gh;
+  trailImg = tctx.createImageData(colony.gw, colony.gh);
 }
 
 function drawNestOnGround(gr = ground) {
@@ -876,21 +879,21 @@ function drawNestOnGround(gr = ground) {
 }
 
 function makeAnt() {
-  const n = nestXY(), a = R() * 360;
+  const n = nestXY(), a = colony.R() * 360;
   return {
     x: n.x + Math.cos(a) * 4, y: n.y + Math.sin(a) * 3,
-    dir: a, turn: 0, walked: R() * 40, pace: 0.85 + R() * 0.3,
+    dir: a, turn: 0, walked: colony.R() * 40, pace: 0.85 + colony.R() * 0.3,
     carrying: false, flee: 0, fx: 0, fy: 0
   };
 }
 function setAntCount(n) {                  // instant: for a new colony, not for the slider
-  while (ants.length < n) ants.push(makeAnt());
-  ants.length = n;
-  wantBorn = wantGone = 0;
+  while (colony.ants.length < n) colony.ants.push(makeAnt());
+  colony.ants.length = n;
+  colony.wantBorn = colony.wantGone = 0;
 }
 function addCrumb(x, y, amount = 45, fall = 1) {
   const Rc = rng((x * 73856093) ^ (y * 19349663));
-  crumbs.push({ x, y, amount, max: amount, rot: (Rc() - 0.5) * 1.2, variant: (Rc() * 4) | 0, fall });   // fall: 1 = in the air, 0 = landed
+  colony.crumbs.push({ x, y, amount, max: amount, rot: (Rc() - 0.5) * 1.2, variant: (Rc() * 4) | 0, fall });   // fall: 1 = in the air, 0 = landed
 }
 // how big a crumb or pile looks right now, in screen px across
 function crumbSize(c) {
@@ -901,32 +904,32 @@ function pileStage(c) { const f = c.amount / c.max; return f > 0.62 ? 0 : f > 0.
 
 // where something is, in words, as seen from the nest (up the screen = north)
 function where(x, y) {
-  const n = nestXY(), dx = x - n.x, dy = n.y - y, d = Math.hypot(dx, dy) / (ANT_LEN * sizeMul);
+  const n = nestXY(), dx = x - n.x, dy = n.y - y, d = Math.hypot(dx, dy) / (ANT_LEN * colony.sizeMul);
   if (d < 1.5) return "right at the nest";
   const names = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"];
   const dir = names[Math.round(norm(Math.atan2(dy, dx) * 180 / Math.PI) / 45) % 8];
   return `${Math.round(d)} ant-lengths ${dir} of the nest`;
 }
-let ripples = [];
+colony.ripples = [];
 function scatter(x, y) {
   const R0 = 210;
-  ripples.push({ x, y, t: 0 });
+  colony.ripples.push({ x, y, t: 0 });
   // the disturbance wipes the scent, so they can't just follow it straight back
   const r = R0 / GRID, ci = x / GRID, cj = y / GRID;
-  for (let j = Math.max(0, (cj - r) | 0); j < Math.min(gh, cj + r + 1); j++)
-    for (let i = Math.max(0, (ci - r) | 0); i < Math.min(gw, ci + r + 1); i++)
-      if (Math.hypot(i - ci, j - cj) < r) trail[j * gw + i] = 0;
+  for (let j = Math.max(0, (cj - r) | 0); j < Math.min(colony.gh, cj + r + 1); j++)
+    for (let i = Math.max(0, (ci - r) | 0); i < Math.min(colony.gw, ci + r + 1); i++)
+      if (Math.hypot(i - ci, j - cj) < r) colony.trail[j * colony.gw + i] = 0;
   let n = 0, dropped = 0;
-  for (const a of ants) {
+  for (const a of colony.ants) {
     const d = Math.hypot(a.x - x, a.y - y);
     if (d > R0) continue;
     n++;
-    a.flee = 2.2 + R() * 1.4 - d / R0; a.fx = x; a.fy = y;
-    a.dir = angTo(x, y, a.x, a.y) + (R() - 0.5) * 50;            // bolt away at once
-    if (a.carrying && R() < 0.7) { a.carrying = false; addCrumb(a.x, a.y, 1, 0); dropped++; }   // drop it in a panic
+    a.flee = 2.2 + colony.R() * 1.4 - d / R0; a.fx = x; a.fy = y;
+    a.dir = angTo(x, y, a.x, a.y) + (colony.R() - 0.5) * 50;            // bolt away at once
+    if (a.carrying && colony.R() < 0.7) { a.carrying = false; addCrumb(a.x, a.y, 1, 0); dropped++; }   // drop it in a panic
   }
   let spooked = false;
-  for (const sp of spiders) if (sp.mode !== "leave" && Math.hypot(sp.x - x, sp.y - y) < R0 * 0.7) { sp.mode = "leave"; sp.rest = 0; spooked = true; }
+  for (const sp of colony.spiders) if (sp.mode !== "leave" && Math.hypot(sp.x - x, sp.y - y) < R0 * 0.7) { sp.mode = "leave"; sp.rest = 0; spooked = true; }
   note(`The Anteater stamped ${where(x, y)}. ${n} ants panicked${dropped ? `, ${dropped} dropped their crumbs` : ""}, and the scent there was wiped out.${spooked ? " A spider was frightened off." : ""}`);
 }
 
@@ -936,15 +939,15 @@ const MAX_SPIDERS = 1;
 // The Spider tool: a spider drops onto the ground where you tap, hunts, eats three ants and leaves.
 // One at a time: while it is out, the pointer is the ordinary arrow, to show there is none to drop.
 function dropSpider(x, y) {
-  if (spiders.length >= MAX_SPIDERS) { flashTip("One spider at a time. Wait for it to leave, or Scatter near it to frighten it off."); return; }
-  spiders.push({ x, y, dir: R() * 360, walked: 0, mode: "hunt", rest: 0.5, meals: 0, pause: 0, burst: 2, drop: 1 });
+  if (colony.spiders.length >= MAX_SPIDERS) { flashTip("One spider at a time. Wait for it to leave, or Scatter near it to frighten it off."); return; }
+  colony.spiders.push({ x, y, dir: colony.R() * 360, walked: 0, mode: "hunt", rest: 0.5, meals: 0, pause: 0, burst: 2, drop: 1 });
   note(`The Anteater dropped a spider ${where(x, y)}.`);
   setCursor();
 }
 function stepSpider(s, dt) {
   if (s.drop > 0) { s.drop = Math.max(0, s.drop - dt / 0.5); return; }   // still falling
   const sc = spiderScale(), mouth = EXTRAS.spider.body_px * sc * 0.5;
-  const pace = speedMul * (0.6 + sizeMul * 0.55);
+  const pace = colony.speedMul * (0.6 + colony.sizeMul * 0.55);
   if (s.rest > 0) {                       // eating: holds still
     s.rest -= dt;
     if (s.rest <= 0 && s.meals >= 3) { s.mode = "leave"; note("A spider has eaten its fill and is wandering off."); }
@@ -952,27 +955,27 @@ function stepSpider(s, dt) {
   }
   let target, speed;
   if (s.mode === "leave") {
-    const ex = s.x < W / 2 ? -200 : W + 200, ey = s.y < H / 2 ? -200 : H + 200;
-    target = Math.min(s.x, W - s.x) < Math.min(s.y, H - s.y) ? angTo(s.x, s.y, ex, s.y) : angTo(s.x, s.y, s.x, ey);
+    const ex = s.x < colony.W / 2 ? -200 : colony.W + 200, ey = s.y < colony.H / 2 ? -200 : colony.H + 200;
+    target = Math.min(s.x, colony.W - s.x) < Math.min(s.y, colony.H - s.y) ? angTo(s.x, s.y, ex, s.y) : angTo(s.x, s.y, s.x, ey);
     speed = 75 * pace;
-    if (s.x < -90 || s.y < -90 || s.x > W + 90 || s.y > H + 90) { s.gone = true; note("A spider has gone."); return; }
+    if (s.x < -90 || s.y < -90 || s.x > colony.W + 90 || s.y > colony.H + 90) { s.gone = true; note("A spider has gone."); return; }
   } else {
     let prey = null, bd = Infinity;
-    for (const a of ants) { const d = Math.hypot(a.x - s.x, a.y - s.y) * (a.carrying ? 0.8 : 1); if (d < bd) { bd = d; prey = a; } }
+    for (const a of colony.ants) { const d = Math.hypot(a.x - s.x, a.y - s.y) * (a.carrying ? 0.8 : 1); if (d < bd) { bd = d; prey = a; } }
     if (!prey) { s.mode = "leave"; return; }
     target = angTo(s.x, s.y, prey.x, prey.y);
     const d = Math.hypot(prey.x - s.x, prey.y - s.y);
     // spiders move in bursts: creep, freeze, then rush when close
     s.burst -= dt;
-    if (s.burst <= 0) { s.pause = d > 140 ? 0.4 + R() * 0.8 : 0; s.burst = 1.5 + R() * 2; }
+    if (s.burst <= 0) { s.pause = d > 140 ? 0.4 + colony.R() * 0.8 : 0; s.burst = 1.5 + colony.R() * 2; }
     if (s.pause > 0) { s.pause -= dt; speed = 0; }
     else speed = (d < 120 ? 125 : 38) * pace;
     if (d < mouth + 6) {
-      ants.splice(ants.indexOf(prey), 1); logLife("eaten");
+      colony.ants.splice(colony.ants.indexOf(prey), 1); logLife("eaten");
       if (prey.carrying) addCrumb(prey.x, prey.y, 1, 0);
-      s.rest = 2.4; s.meals++; spiderEaten++;
+      s.rest = 2.4; s.meals++; colony.spiderEaten++;
       note(`A spider caught one of my ants ${where(s.x, s.y)}.`);
-      for (const a of ants) if (Math.hypot(a.x - s.x, a.y - s.y) < 170) { a.flee = Math.max(a.flee, 1.4 + R()); a.fx = s.x; a.fy = s.y; }
+      for (const a of colony.ants) if (Math.hypot(a.x - s.x, a.y - s.y) < 170) { a.flee = Math.max(a.flee, 1.4 + colony.R()); a.fx = s.x; a.fy = s.y; }
       return;
     }
   }
@@ -988,7 +991,7 @@ function stepSpider(s, dt) {
 // (pointing toward the nest). The pointer marks where the tongue reaches when it flicks out.
 const AE = EXTRAS.anteater;
 const snout = { ang: 90, over: false, lickAt: -1e9, until: 0, last: 0 };
-const snoutScale = () => 0.8 * sizeMul;
+const snoutScale = () => 0.8 * colony.sizeMul;
 function drawSnout(g) {
   const now = performance.now();
   if (tool !== "eat" || !(snout.over || pointer.down || now < snout.until)) { snout.last = now; return; }
@@ -1003,7 +1006,7 @@ function drawSnout(g) {
   const s = snoutScale();
   if (frame === 0) {          // where the tongue will land
     g.strokeStyle = "rgba(255,236,210,0.7)"; g.lineWidth = 1.5; g.setLineDash([3, 4]);
-    g.beginPath(); g.arc(pointer.x, pointer.y, 20 * sizeMul + 6, 0, 7); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.arc(pointer.x, pointer.y, 20 * colony.sizeMul + 6, 0, 7); g.stroke(); g.setLineDash([]);
   }
   g.save();
   g.translate(pointer.x, pointer.y);
@@ -1016,16 +1019,16 @@ world.addEventListener("pointerenter", e => { snout.over = e.pointerType === "mo
 world.addEventListener("pointerleave", () => { snout.over = false; });
 let lickBatch = null;
 function lick(x, y) {
-  const reach = 20 * sizeMul + 6;
-  licks.push({ x, y, t: 0 });
+  const reach = 20 * colony.sizeMul + 6;
+  colony.licks.push({ x, y, t: 0 });
   snout.lickAt = performance.now(); snout.until = snout.lickAt + 900;
   let n = 0;
-  for (let i = ants.length - 1; i >= 0; i--) {
-    const a = ants[i];
-    if (Math.hypot(a.x - x, a.y - y) < reach) { if (a.carrying) addCrumb(a.x, a.y, 1, 0); ants.splice(i, 1); n++; logLife("eaten"); }
+  for (let i = colony.ants.length - 1; i >= 0; i--) {
+    const a = colony.ants[i];
+    if (Math.hypot(a.x - x, a.y - y) < reach) { if (a.carrying) addCrumb(a.x, a.y, 1, 0); colony.ants.splice(i, 1); n++; logLife("eaten"); }
   }
-  for (const a of ants) if (Math.hypot(a.x - x, a.y - y) < 90) { a.flee = Math.max(a.flee, 0.9); a.fx = x; a.fy = y; }
-  youEaten += n;
+  for (const a of colony.ants) if (Math.hypot(a.x - x, a.y - y) < 90) { a.flee = Math.max(a.flee, 0.9); a.fx = x; a.fy = y; }
+  colony.youEaten += n;
   if (lickBatch) { lickBatch.n += n; } else lickBatch = { n, x, y };
 }
 function endLick() {
@@ -1035,83 +1038,83 @@ function endLick() {
 }
 
 function spreadScent(D) {
-  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
-    const k = j * gw + i, v = trail[k];
-    const l = i > 0 ? trail[k - 1] : v, r = i < gw - 1 ? trail[k + 1] : v, u = j > 0 ? trail[k - gw] : v, d = j < gh - 1 ? trail[k + gw] : v;
-    trail2[k] = v + D * ((l + r + u + d) / 4 - v);
+  for (let j = 0; j < colony.gh; j++) for (let i = 0; i < colony.gw; i++) {
+    const k = j * colony.gw + i, v = colony.trail[k];
+    const l = i > 0 ? colony.trail[k - 1] : v, r = i < colony.gw - 1 ? colony.trail[k + 1] : v, u = j > 0 ? colony.trail[k - colony.gw] : v, d = j < colony.gh - 1 ? colony.trail[k + colony.gw] : v;
+    colony.trail2[k] = v + D * ((l + r + u + d) / 4 - v);
   }
-  const t = trail; trail = trail2; trail2 = t;
+  const t = colony.trail; colony.trail = colony.trail2; colony.trail2 = t;
 }
 function trailAt(x, y) {
   const i = (x / GRID) | 0, j = (y / GRID) | 0;
-  if (i < 0 || j < 0 || i >= gw || j >= gh) return 0;
-  return trail[j * gw + i];
+  if (i < 0 || j < 0 || i >= colony.gw || j >= colony.gh) return 0;
+  return colony.trail[j * colony.gw + i];
 }
 function turnToward(a, target, maxStep) {
   const d = diff(target, a.dir);
   a.dir = norm(a.dir + Math.max(-maxStep, Math.min(maxStep, d)));
 }
 const angTo = (ax, ay, bx, by) => norm(Math.atan2(-(by - ay), bx - ax) * 180 / Math.PI);
-const antScale = () => sizeMul * SPRITE_K;
+const antScale = () => colony.sizeMul * SPRITE_K;
 
 function step(dt) {
   const n = nestXY();
-  const decay = Math.pow(0.5, dt / rules.halfLife);
-  for (let i = 0; i < trail.length; i++) trail[i] *= decay;
-  if (rules.spread > 0) {                    // scent seeps into the squares next to it, ten times a second
-    spreadT += dt;
-    while (spreadT >= 0.1) { spreadT -= 0.1; spreadScent(rules.spread * 0.5); }
+  const decay = Math.pow(0.5, dt / colony.rules.halfLife);
+  for (let i = 0; i < colony.trail.length; i++) colony.trail[i] *= decay;
+  if (colony.rules.spread > 0) {                    // scent seeps into the squares next to it, ten times a second
+    colony.spreadT += dt;
+    while (colony.spreadT >= 0.1) { colony.spreadT -= 0.1; spreadScent(colony.rules.spread * 0.5); }
   }
-  const baseSpeed = 34 * speedMul * (0.6 + sizeMul * 0.55);
+  const baseSpeed = 34 * colony.speedMul * (0.6 + colony.sizeMul * 0.55);
   const maxTurn = 260 * dt;
   const reach = 4 + TILE * antScale() * 0.2;   // mouth to crumb center
-  simTime += dt;
-  pantry = Math.max(0, pantry - ants.length * EAT_PER_ANT * appetite * dt);
-  if (!colonyDead) {
+  colony.simTime += dt;
+  colony.pantry = Math.max(0, colony.pantry - colony.ants.length * EAT_PER_ANT * colony.appetite * dt);
+  if (!colony.colonyDead) {
     // the Ants slider: new ants pour out of the nest, or ants die where they are
-    if (wantBorn > 0 || wantGone > 0) {
-      sliderT += dt;
-      while (sliderT > 0.1) {
-        sliderT -= 0.1;
-        if (wantBorn > 0 && ants.length < MAX_ANTS) { hatch(); wantBorn--; }
-        else if (wantGone > 0 && ants.length) { dies((R() * ants.length) | 0, "wished"); wantGone--; }
-        else { wantBorn = wantGone = 0; break; }
+    if (colony.wantBorn > 0 || colony.wantGone > 0) {
+      colony.sliderT += dt;
+      while (colony.sliderT > 0.1) {
+        colony.sliderT -= 0.1;
+        if (colony.wantBorn > 0 && colony.ants.length < MAX_ANTS) { hatch(); colony.wantBorn--; }
+        else if (colony.wantGone > 0 && colony.ants.length) { dies((colony.R() * colony.ants.length) | 0, "wished"); colony.wantGone--; }
+        else { colony.wantBorn = colony.wantGone = 0; break; }
       }
     }
     // the queen: eggs cost food, so she lays only with food to spare, faster the fuller the pantry.
     // A tiny colony's queen lays whenever she can, slowly, or it would never recover.
-    const f = pantry / PANTRY_MAX;
-    const perSec = ants.length < 5 ? (pantry >= EGG_COST ? 1 / 3 : 0) : f > LAY_FROM ? (f - LAY_FROM) / (1 - LAY_FROM) / 1.2 : 0;
-    if (perSec > 0 && ants.length < MAX_ANTS) {
-      hatchT += dt * perSec;
-      if (hatchT >= 1) { hatchT = 0; hatch(); pantry -= EGG_COST; }
-    } else hatchT = 0;
+    const f = colony.pantry / PANTRY_MAX;
+    const perSec = colony.ants.length < 5 ? (colony.pantry >= EGG_COST ? 1 / 3 : 0) : f > LAY_FROM ? (f - LAY_FROM) / (1 - LAY_FROM) / 1.2 : 0;
+    if (perSec > 0 && colony.ants.length < MAX_ANTS) {
+      colony.hatchT += dt * perSec;
+      if (colony.hatchT >= 1) { colony.hatchT = 0; hatch(); colony.pantry -= EGG_COST; }
+    } else colony.hatchT = 0;
   }
-  for (const b of bodies) b.t += dt;
-  bodies = bodies.filter(b => b.t < 8);
+  for (const b of colony.bodies) b.t += dt;
+  colony.bodies = colony.bodies.filter(b => b.t < 8);
   // An empty pantry costs ants: one every few seconds while the colony is big, slowing to one every
   // eight seconds from 30 ants down, so there is time to watch Aunt Hillary fade. With no help it dies.
-  if (pantry <= 0 && ants.length && !colonyDead) {
-    if (starvingFor === 0) famineFrom = ants.length;
-    starvingFor += dt; starveT += dt;
-    if (starveT > Math.min(8, 240 / ants.length)) {
-      starveT = 0;
-      let i = ants.findIndex(a => !a.carrying); if (i < 0) i = 0;
-      dies(i, "starved"); starved++;
-      note(ants.length ? `One of my ants starved (${starved} so far).` : "My last ant starved.");
+  if (colony.pantry <= 0 && colony.ants.length && !colony.colonyDead) {
+    if (colony.starvingFor === 0) colony.famineFrom = colony.ants.length;
+    colony.starvingFor += dt; colony.starveT += dt;
+    if (colony.starveT > Math.min(8, 240 / colony.ants.length)) {
+      colony.starveT = 0;
+      let i = colony.ants.findIndex(a => !a.carrying); if (i < 0) i = 0;
+      dies(i, "starved"); colony.starved++;
+      note(colony.ants.length ? `One of my ants starved (${colony.starved} so far).` : "My last ant starved.");
     }
-  } else if (pantry > 5) { starveT = 0; starvingFor = 0; }
-  if (!colonyDead && !ants.length && pantry < EGG_COST) colonyDies();
-  const weak = pantry <= 0 ? 0.8 : 1;                      // starving ants are sluggish
-  for (const sp of spiders) stepSpider(sp, dt);
-  if (spiders.some(sp => sp.gone)) { spiders = spiders.filter(sp => !sp.gone); setCursor(); }
-  const sees = 2 * ANT_LEN * sizeMul;          // how close a spider must be before an ant notices
+  } else if (colony.pantry > 5) { colony.starveT = 0; colony.starvingFor = 0; }
+  if (!colony.colonyDead && !colony.ants.length && colony.pantry < EGG_COST) colonyDies();
+  const weak = colony.pantry <= 0 ? 0.8 : 1;                      // starving ants are sluggish
+  for (const sp of colony.spiders) stepSpider(sp, dt);
+  if (colony.spiders.some(sp => sp.gone)) { colony.spiders = colony.spiders.filter(sp => !sp.gone); setCursor(); }
+  const sees = 2 * ANT_LEN * colony.sizeMul;          // how close a spider must be before an ant notices
 
-  for (const a of ants) {
-    for (const sp of spiders) if (!sp.drop && sp.rest <= 0 && sp.mode !== "leave" && Math.hypot(sp.x - a.x, sp.y - a.y) < sees) {
+  for (const a of colony.ants) {
+    for (const sp of colony.spiders) if (!sp.drop && sp.rest <= 0 && sp.mode !== "leave" && Math.hypot(sp.x - a.x, sp.y - a.y) < sees) {
       a.flee = Math.max(a.flee, 0.5); a.fx = sp.x; a.fy = sp.y;
     }
-    a.turn += (R() - 0.5) * 900 * dt;
+    a.turn += (colony.R() - 0.5) * 900 * dt;
     a.turn *= Math.pow(0.04, dt);
     a.turn = Math.max(-120, Math.min(120, a.turn));
     let target = null, urgency = 1;
@@ -1125,13 +1128,13 @@ function step(dt) {
     } else if (a.carrying) {
       target = angTo(a.x, a.y, n.x, n.y);
       if (Math.hypot(n.x - a.x, n.y - a.y) < 14) {
-        a.carrying = false; delivered++; pantry = Math.min(PANTRY_MAX, pantry + 1); a.dir = norm(a.dir + 180 + (R() - 0.5) * 60);
-        document.getElementById("hud-home").textContent = delivered;
+        a.carrying = false; colony.delivered++; colony.pantry = Math.min(PANTRY_MAX, colony.pantry + 1); a.dir = norm(a.dir + 180 + (colony.R() - 0.5) * 60);
+        document.getElementById("hud-home").textContent = colony.delivered;
         target = null;
       }
     } else {
-      let best = null, bd = rules.smell * ANT_LEN;
-      for (const c of crumbs) { if (c.fall > 0) continue; const d = Math.hypot(c.x - a.x, c.y - a.y); if (d < bd) { bd = d; best = c; } }
+      let best = null, bd = colony.rules.smell * ANT_LEN;
+      for (const c of colony.crumbs) { if (c.fall > 0) continue; const d = Math.hypot(c.x - a.x, c.y - a.y); if (d < bd) { bd = d; best = c; } }
       if (best) {
         target = angTo(a.x, a.y, best.x, best.y);
         if (bd < reach + crumbSize(best) * 0.3 && best.amount > 0) {
@@ -1152,7 +1155,7 @@ function step(dt) {
     }
 
     const m = 24;
-    if (a.x < m || a.y < m || a.x > W - m || a.y > H - m) { target = angTo(a.x, a.y, W / 2, H / 2); urgency = 1.2; }
+    if (a.x < m || a.y < m || a.x > colony.W - m || a.y > colony.H - m) { target = angTo(a.x, a.y, colony.W / 2, colony.H / 2); urgency = 1.2; }
 
     if (target !== null) turnToward(a, norm(target + a.turn * 0.15), maxTurn * urgency);
     else a.dir = norm(a.dir + a.turn * dt);
@@ -1163,18 +1166,18 @@ function step(dt) {
     a.y -= Math.sin(rad) * sp * dt;
     a.walked += sp * dt;
 
-    if (a.carrying && rules.scent) {
+    if (a.carrying && colony.rules.scent) {
       const i = (a.x / GRID) | 0, j = (a.y / GRID) | 0;
-      if (i >= 0 && j >= 0 && i < gw && j < gh) trail[j * gw + i] = Math.min(4, trail[j * gw + i] + 3.2 * dt);
+      if (i >= 0 && j >= 0 && i < colony.gw && j < colony.gh) colony.trail[j * colony.gw + i] = Math.min(4, colony.trail[j * colony.gw + i] + 3.2 * dt);
     }
   }
-  for (const c of crumbs) if (c.amount <= 0 && c.max > 8) note(`The pile ${where(c.x, c.y)} has all been carried home.`);
-  crumbs = crumbs.filter(c => c.amount > 0);
-  for (const c of crumbs) if (c.fall > 0) c.fall = Math.max(0, c.fall - dt / 0.4);
-  for (const r of ripples) r.t += dt;
-  ripples = ripples.filter(r => r.t < 0.7);
-  for (const l of licks) l.t += dt;
-  licks = licks.filter(l => l.t < 0.3);
+  for (const c of colony.crumbs) if (c.amount <= 0 && c.max > 8) note(`The pile ${where(c.x, c.y)} has all been carried home.`);
+  colony.crumbs = colony.crumbs.filter(c => c.amount > 0);
+  for (const c of colony.crumbs) if (c.fall > 0) c.fall = Math.max(0, c.fall - dt / 0.4);
+  for (const r of colony.ripples) r.t += dt;
+  colony.ripples = colony.ripples.filter(r => r.t < 0.7);
+  for (const l of colony.licks) l.t += dt;
+  colony.licks = colony.licks.filter(l => l.t < 0.3);
 }
 
 function drawCrumb(g, c) {
@@ -1193,36 +1196,36 @@ function drawCrumb(g, c) {
 // The Science lab draws its replays with this too, on its own ground and scent picture.
 function drawColony(g, gr, tc, tx, ti, trails) {
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-  g.drawImage(gr, 0, 0, W, H);
+  g.drawImage(gr, 0, 0, colony.W, colony.H);
 
   if (trails) {
     const d = ti.data;
-    for (let i = 0; i < trail.length; i++) {
-      const v = Math.min(1, trail[i] / 1.6);
+    for (let i = 0; i < colony.trail.length; i++) {
+      const v = Math.min(1, colony.trail[i] / 1.6);
       d[i * 4] = 255; d[i * 4 + 1] = 196; d[i * 4 + 2] = 92; d[i * 4 + 3] = v * 120;
     }
     tx.putImageData(ti, 0, 0);
-    g.drawImage(tc, 0, 0, gw * GRID, gh * GRID);
+    g.drawImage(tc, 0, 0, colony.gw * GRID, colony.gh * GRID);
   }
-  for (const c of crumbs) drawCrumb(g, c);
+  for (const c of colony.crumbs) drawCrumb(g, c);
 
   const s = antScale();
   const stride = STRIDE * TILE * s;
   let carrying = 0;
   // the dead: darkened, still, fading away over eight seconds
-  if (bodies.length) {
+  if (colony.bodies.length) {
     g.save(); g.filter = "grayscale(0.85) brightness(0.5)";
-    for (const b of bodies) drawAnt(g, atlas, b.x, b.y, b.dir, b.frame, s * 0.95, b.carrying, 0.85 * Math.min(1, (8 - b.t) / 3));
+    for (const b of colony.bodies) drawAnt(g, atlas, b.x, b.y, b.dir, b.frame, s * 0.95, b.carrying, 0.85 * Math.min(1, (8 - b.t) / 3));
     g.restore();
   }
   // newborns grow to full size as they leave the nest
-  const grow = a => a.born === undefined ? 1 : Math.min(1, 0.35 + (simTime - a.born) / 0.9);
-  for (const a of ants) drawShadow(g, a.x, a.y, a.dir, s * grow(a));
-  for (const a of ants) {
+  const grow = a => a.born === undefined ? 1 : Math.min(1, 0.35 + (colony.simTime - a.born) / 0.9);
+  for (const a of colony.ants) drawShadow(g, a.x, a.y, a.dir, s * grow(a));
+  for (const a of colony.ants) {
     drawAnt(g, atlas, a.x, a.y, a.dir, Math.floor(a.walked / stride) % 8, s * grow(a), a.carrying);
     if (a.carrying) carrying++;
   }
-  for (const sp of spiders) {
+  for (const sp of colony.spiders) {
     // a dropped spider falls in from above: bigger, with its shadow off to the side, settling onto the ground
     const ss = spiderScale() * (1 + 0.6 * sp.drop * sp.drop), off = 30 * sp.drop;
     drawSpiderShadow(g, sp.x + off, sp.y + off, sp.dir, spiderScale());
@@ -1236,26 +1239,26 @@ function render() {
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   const carrying = drawColony(g, ground, trailCanvas, tctx, trailImg, showTrails);
   const s = antScale();
-  if (tool === "spider" && snout.over && !pointer.down && !spiders.length) {   // where the spider will land
+  if (tool === "spider" && snout.over && !pointer.down && !colony.spiders.length) {   // where the spider will land
     drawSpider(g, spiderImg, pointer.x, pointer.y, 90, 0, spiderScale(), 0.4);
   }
   drawSnout(g);
   document.getElementById("hud-carry").textContent = carrying;
-  document.getElementById("hud-ants").textContent = ants.length;
+  document.getElementById("hud-ants").textContent = colony.ants.length;
   showPopulation();
   const hu = hunger(), bar = document.getElementById("hud-pantry");
   bar.style.width = Math.round(hu.f * 100) + "%";
   bar.classList.toggle("low", hu.f < 0.15);
   document.getElementById("hud-hunger").textContent = hu.word;
-  $("hud-born").textContent = tally.born;
-  $("hud-starved").textContent = tally.starved;
-  $("hud-eat-you").textContent = youEaten;
-  $("hud-eat-spider").textContent = spiderEaten;
-  $("hud-wished").textContent = tally.wished;
-  $("pill-wished").style.display = tally.wished ? "" : "none";
+  $("hud-born").textContent = colony.tally.born;
+  $("hud-starved").textContent = colony.tally.starved;
+  $("hud-eat-you").textContent = colony.youEaten;
+  $("hud-eat-spider").textContent = colony.spiderEaten;
+  $("hud-wished").textContent = colony.tally.wished;
+  $("pill-wished").style.display = colony.tally.wished ? "" : "none";
   if (showDebug) {
     g.font = "10px JetBrains Mono, monospace"; g.lineWidth = 1.5;
-    for (const a of ants) {
+    for (const a of colony.ants) {
       const rad = a.dir * Math.PI / 180, L = TILE * s * 0.5;
       g.strokeStyle = "#7dff9a";
       g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.x + Math.cos(rad) * L, a.y - Math.sin(rad) * L); g.stroke();
@@ -1265,7 +1268,7 @@ function render() {
       g.fillStyle = "#f3e7d3"; g.fillText(label, a.x + 13, a.y + 18);
     }
   }
-  for (const r of ripples) {
+  for (const r of colony.ripples) {
     const k = r.t / 0.7;
     for (const lag of [0, 0.18]) {
       const kk = Math.max(0, k - lag); if (!kk) continue;
@@ -1453,7 +1456,7 @@ function crumbCursor() {
 }
 function setCursor() {
   world.style.cursor = tool === "lead" ? (pointer.down ? CURSORS.leadDown : CURSORS.lead)
-    : tool === "spider" ? (spiders.length ? "default" : "none")     // the faint spider drawn on the ground is the pointer
+    : tool === "spider" ? (colony.spiders.length ? "default" : "none")     // the faint spider drawn on the ground is the pointer
     : CURSORS[tool];
 }
 function setTool(t) {
@@ -1493,63 +1496,63 @@ $("tool-spider").onclick = () => setTool("spider");
 let sliderHeld = false, sliderUntil = 0;
 $("n-ants").oninput = e => {
   const want = +e.target.value;
-  wantBorn = Math.max(0, want - ants.length); wantGone = Math.max(0, ants.length - want);
+  colony.wantBorn = Math.max(0, want - colony.ants.length); colony.wantGone = Math.max(0, colony.ants.length - want);
   $("o-ants").textContent = want; sliderUntil = performance.now() + 1500;
 };
 $("n-ants").addEventListener("pointerdown", () => { sliderHeld = true; });
 addEventListener("pointerup", () => { if (sliderHeld) { sliderHeld = false; sliderUntil = performance.now() + 1500; } });
 $("n-ants").addEventListener("change", () => {
-  const n = +$("n-ants").value, d = n - ants.length;
+  const n = +$("n-ants").value, d = n - colony.ants.length;
   if (d) note(d > 0 ? `The Anteater called for ${d} more ants, and they're hatching from the nest.` : `The Anteater wished away ${-d} of my ants, and they died where they stood.`);
 });
 function showPopulation() {
-  if (sliderHeld || performance.now() < sliderUntil || wantBorn || wantGone) return;
-  $("n-ants").value = ants.length; $("o-ants").textContent = ants.length;
+  if (sliderHeld || performance.now() < sliderUntil || colony.wantBorn || colony.wantGone) return;
+  $("n-ants").value = colony.ants.length; $("o-ants").textContent = colony.ants.length;
 }
 $("n-time").oninput = e => { timeMul = +e.target.value; $("o-time").textContent = timeMul.toFixed(2).replace(/0$/, "") + "×"; };
-$("n-speed").oninput = e => { speedMul = +e.target.value; $("o-speed").textContent = speedMul.toFixed(2).replace(/0$/, "") + "×"; };
+$("n-speed").oninput = e => { colony.speedMul = +e.target.value; $("o-speed").textContent = colony.speedMul.toFixed(2).replace(/0$/, "") + "×"; };
 // The ants' rules
 function showRules() {
-  $("r-scent").checked = rules.scent; $("r-fade").value = rules.halfLife; $("r-spread").value = rules.spread; $("r-smell").value = rules.smell;
-  $("o-fade").textContent = rules.halfLife + " s";
-  $("o-spread").textContent = rules.spread === 0 ? "not at all" : rules.spread < 0.4 ? "a little" : rules.spread < 0.8 ? "quite a lot" : "a lot";
-  $("o-smell").textContent = rules.smell + (rules.smell === 1 ? " ant-length" : " ant-lengths");
-  $("r-fade").disabled = $("r-spread").disabled = !rules.scent;
+  $("r-scent").checked = colony.rules.scent; $("r-fade").value = colony.rules.halfLife; $("r-spread").value = colony.rules.spread; $("r-smell").value = colony.rules.smell;
+  $("o-fade").textContent = colony.rules.halfLife + " s";
+  $("o-spread").textContent = colony.rules.spread === 0 ? "not at all" : colony.rules.spread < 0.4 ? "a little" : colony.rules.spread < 0.8 ? "quite a lot" : "a lot";
+  $("o-smell").textContent = colony.rules.smell + (colony.rules.smell === 1 ? " ant-length" : " ant-lengths");
+  $("r-fade").disabled = $("r-spread").disabled = !colony.rules.scent;
 }
 function rulesChanged() {       // in words, for Aunt Hillary; "" when the rules are as they began
   const c = [];
-  if (!rules.scent) c.push("carrying ants leave no scent at all");
+  if (!colony.rules.scent) c.push("carrying ants leave no scent at all");
   else {
-    if (rules.halfLife !== RULE_DEFAULTS.halfLife) c.push(`scent fades by half in ${rules.halfLife} seconds (it was ${RULE_DEFAULTS.halfLife})`);
-    if (rules.spread > 0) c.push(`scent spreads sideways ${$("o-spread").textContent} as it fades (it didn't spread before)`);
+    if (colony.rules.halfLife !== RULE_DEFAULTS.halfLife) c.push(`scent fades by half in ${colony.rules.halfLife} seconds (it was ${RULE_DEFAULTS.halfLife})`);
+    if (colony.rules.spread > 0) c.push(`scent spreads sideways ${$("o-spread").textContent} as it fades (it didn't spread before)`);
   }
-  if (rules.smell !== RULE_DEFAULTS.smell) c.push(`an ant smells food from ${rules.smell} ant-lengths away (it was ${RULE_DEFAULTS.smell})`);
+  if (colony.rules.smell !== RULE_DEFAULTS.smell) c.push(`an ant smells food from ${colony.rules.smell} ant-lengths away (it was ${RULE_DEFAULTS.smell})`);
   return c.join("; ");
 }
 function noteRules() {
   const c = rulesChanged();
   note(c ? `The Anteater changed my ants' habits: ${c}.` : "The Anteater put my ants' habits back as they were.");
 }
-$("r-scent").onchange = e => { rules.scent = e.target.checked; showRules(); noteRules(); };
-$("r-fade").oninput = e => { rules.halfLife = +e.target.value; showRules(); };
-$("r-spread").oninput = e => { rules.spread = +e.target.value; showRules(); };
-$("r-smell").oninput = e => { rules.smell = +e.target.value; showRules(); };
+$("r-scent").onchange = e => { colony.rules.scent = e.target.checked; showRules(); noteRules(); };
+$("r-fade").oninput = e => { colony.rules.halfLife = +e.target.value; showRules(); };
+$("r-spread").oninput = e => { colony.rules.spread = +e.target.value; showRules(); };
+$("r-smell").oninput = e => { colony.rules.smell = +e.target.value; showRules(); };
 for (const id of ["r-fade", "r-spread", "r-smell"]) $(id).onchange = noteRules;
-$("r-reset").onclick = () => { Object.assign(rules, RULE_DEFAULTS); showRules(); noteRules(); };
-$("n-size").oninput = e => { sizeMul = +e.target.value; $("o-size").textContent = sizeMul.toFixed(2).replace(/0$/, "") + "×"; };
+$("r-reset").onclick = () => { Object.assign(colony.rules, RULE_DEFAULTS); showRules(); noteRules(); };
+$("n-size").oninput = e => { colony.sizeMul = +e.target.value; $("o-size").textContent = colony.sizeMul.toFixed(2).replace(/0$/, "") + "×"; };
 $("c-trails").onchange = e => { showTrails = e.target.checked; };
 $("c-debug").onchange = e => { showDebug = e.target.checked; };
 $("b-pause").textContent = paused ? "Play" : "Pause";
 $("b-pause").onclick = () => { paused = !paused; $("b-pause").textContent = paused ? "Play" : "Pause"; };
 $("b-clear").onclick = () => {
   groundSeed = (groundSeed * 48271) % 2147483647;
-  nest = { fx: 0.15 + R() * 0.7, fy: 0.2 + R() * 0.6 };
-  W = 0; resize(); trail.fill(0); crumbs = []; delivered = 0; $("hud-home").textContent = "0";
-  spiders = []; spiderEaten = youEaten = 0; setCursor();
-  tally.born = tally.starved = tally.wished = 0; bodies = [];
-  refound(); pantry = 70;
+  colony.nest = { fx: 0.15 + colony.R() * 0.7, fy: 0.2 + colony.R() * 0.6 };
+  colony.W = 0; resize(); colony.trail.fill(0); colony.crumbs = []; colony.delivered = 0; $("hud-home").textContent = "0";
+  colony.spiders = []; colony.spiderEaten = colony.youEaten = 0; setCursor();
+  colony.tally.born = colony.tally.starved = colony.tally.wished = 0; colony.bodies = [];
+  refound(); colony.pantry = 70;
   note("The ground was swept clean and a new nest dug.");
-  const n = ants.length; ants = []; setAntCount(n);
+  const n = colony.ants.length; colony.ants = []; setAntCount(n);
   seedCrumbs();
 };
 $("n-fps").oninput = e => { labFps = +e.target.value; $("o-fps").textContent = labFps + " fps"; };
@@ -1622,36 +1625,36 @@ world.addEventListener("pointercancel", () => { pending = null; up(); });   // t
 function sense() {
   const n = nestXY();
   let carriers = 0, followers = 0, scouts = 0, panicking = 0;
-  for (const a of ants) {
+  for (const a of colony.ants) {
     if (a.flee > 0) panicking++;
     else if (a.carrying) carriers++;
     else if (trailAt(a.x, a.y) > 0.3) followers++;
     else scouts++;
   }
   const L = [];
-  const last = k => lifeLog.filter(e => e.kind === k && simTime - e.t < 60).length;
+  const last = k => colony.lifeLog.filter(e => e.kind === k && colony.simTime - e.t < 60).length;
   const born = last("born"), died = last("died"), eaten = last("eaten"), net = born - died - eaten;
-  L.push(`Ants: ${ants.length}. In the last minute ${born} hatched, ${died} died and ${eaten} were eaten, so the colony is ${net > 1 ? "growing" : net < -1 ? "shrinking" : "holding steady"}.` +
-    (pantry / PANTRY_MAX > LAY_FROM ? " There's food to spare, so the queen is laying." : " Food is short, so the queen has nearly stopped laying."));
+  L.push(`Ants: ${colony.ants.length}. In the last minute ${born} hatched, ${died} died and ${eaten} were eaten, so the colony is ${net > 1 ? "growing" : net < -1 ? "shrinking" : "holding steady"}.` +
+    (colony.pantry / PANTRY_MAX > LAY_FROM ? " There's food to spare, so the queen is laying." : " Food is short, so the queen has nearly stopped laying."));
   L.push(`Teams right now: ${carriers} carrying food home, ${followers} following a scent trail, ${scouts} scouting at random, ${panicking} running in alarm.`);
-  L.push(`Crumbs brought home so far: ${delivered}.`);
+  L.push(`Crumbs brought home so far: ${colony.delivered}.`);
   const hu = hunger();
-  L.push(`Hunger: ${hu.word}. The pantry is ${Math.round(hu.f * 100)}% full and my ants eat about ${(ants.length * EAT_PER_ANT * 60).toFixed(0)} crumbs' worth a minute.` +
-    (pantry < EGG_COST ? " The queen can't lay: eggs need food." : "") +
-    (pantry <= 0 ? ` My ants are sluggish with hunger and starving to death: ${starved} starved so far.` : "") +
-    (pantry <= 0 && ants.length <= 8 ? " So few ants are left that I can barely hold a thought together." : ""));
-  const piles = crumbs.filter(c => c.max > 8), loose = crumbs.filter(c => c.max <= 8);
+  L.push(`Hunger: ${hu.word}. The pantry is ${Math.round(hu.f * 100)}% full and my ants eat about ${(colony.ants.length * EAT_PER_ANT * 60).toFixed(0)} crumbs' worth a minute.` +
+    (colony.pantry < EGG_COST ? " The queen can't lay: eggs need food." : "") +
+    (colony.pantry <= 0 ? ` My ants are sluggish with hunger and starving to death: ${colony.starved} starved so far.` : "") +
+    (colony.pantry <= 0 && colony.ants.length <= 8 ? " So few ants are left that I can barely hold a thought together." : ""));
+  const piles = colony.crumbs.filter(c => c.max > 8), loose = colony.crumbs.filter(c => c.max <= 8);
   for (const c of piles) {
     const size = c.max >= 100 ? "big" : c.max >= 30 ? "middling" : "small";
     L.push(`Food: a ${size} pile of crumbs ${where(c.x, c.y)}, ${Math.round(100 * c.amount / c.max)}% left.`);
   }
   if (loose.length) L.push(`Food: ${loose.length} loose crumb${loose.length > 1 ? "s" : ""} scattered about.`);
-  if (!crumbs.length) L.push("Food: none on the ground.");
+  if (!colony.crumbs.length) L.push("Food: none on the ground.");
   // scent, gathered by compass direction from the nest
   const names = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"];
   const by = new Array(8).fill(0); let strong = 0;
-  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
-    const v = trail[j * gw + i]; if (v < 0.4) continue;
+  for (let j = 0; j < colony.gh; j++) for (let i = 0; i < colony.gw; i++) {
+    const v = colony.trail[j * colony.gw + i]; if (v < 0.4) continue;
     strong++;
     const dx = (i + 0.5) * GRID - n.x, dy = n.y - (j + 0.5) * GRID;
     by[Math.round(norm(Math.atan2(dy, dx) * 180 / Math.PI) / 45) % 8] += v;
@@ -1659,17 +1662,17 @@ function sense() {
   const total = by.reduce((a, b) => a + b, 0);
   const dirs = by.map((v, i) => [v, names[i]]).filter(([v]) => v > total * 0.2).sort((a, b) => b[0] - a[0]).map(d => d[1]);
   L.push(strong < 15 ? "Scent: hardly any on the ground." : `Scent: ${strong < 120 ? "faint" : strong < 400 ? "clear" : "strong"} trails, mostly ${dirs.join(" and ")} of the nest.`);
-  for (const sp of spiders) L.push(`Danger: a spider is ${sp.drop ? "dropping onto the ground" : sp.rest > 0 && sp.meals ? "eating one of my ants" : sp.mode === "leave" ? "leaving" : "hunting"} ${where(Math.max(0, Math.min(W, sp.x)), Math.max(0, Math.min(H, sp.y)))}.`);
-  if (!spiders.length) L.push("Danger: no spiders about.");
-  L.push(`Eaten so far: ${youEaten} by the Anteater, ${spiderEaten} by spiders.`);
+  for (const sp of colony.spiders) L.push(`Danger: a spider is ${sp.drop ? "dropping onto the ground" : sp.rest > 0 && sp.meals ? "eating one of my ants" : sp.mode === "leave" ? "leaving" : "hunting"} ${where(Math.max(0, Math.min(colony.W, sp.x)), Math.max(0, Math.min(colony.H, sp.y)))}.`);
+  if (!colony.spiders.length) L.push("Danger: no spiders about.");
+  L.push(`Eaten so far: ${colony.youEaten} by the Anteater, ${colony.spiderEaten} by spiders.`);
   const rc = rulesChanged();
   if (rc) L.push(`Changed habits: the Anteater has changed my ants' rules, so now ${rc}.`);
   L.push(`My mind: ${mind()}.`);
   if (paused) L.push("Time: standing still (the Anteater pressed Pause).");
-  const recent = events.filter(e => simTime - e.t < 180).slice(-10);
+  const recent = colony.events.filter(e => colony.simTime - e.t < 180).slice(-10);
   if (recent.length) {
     L.push("Recent happenings:");
-    for (const e of recent) L.push(`- ${Math.max(1, Math.round(simTime - e.t))} s ago: ${e.text}`);
+    for (const e of recent) L.push(`- ${Math.max(1, Math.round(colony.simTime - e.t))} s ago: ${e.text}`);
   }
   return L.join("\n");
 }
@@ -1685,8 +1688,8 @@ Who you are:
 - Don't present this page's simplified rules as facts about real ants.
 
 How your ants really work on this page. These are the true rules; when asked, describe them as your ants' simple habits:
-- A scouting ant wanders at random. If it comes within about ${rules.smell} ant-length${rules.smell === 1 ? "" : "s"} of food, it walks over and picks up a crumb.
-- An ant carrying a crumb walks straight home to the nest${rules.scent ? ` and leaves scent behind it. Scent fades to half in about ${rules.halfLife} seconds${rules.spread > 0 ? " and spreads sideways as it fades" : ""}.` : ". It would usually leave scent behind it, but the Anteater has switched scent off, so no trails can form."}
+- A scouting ant wanders at random. If it comes within about ${colony.rules.smell} ant-length${colony.rules.smell === 1 ? "" : "s"} of food, it walks over and picks up a crumb.
+- An ant carrying a crumb walks straight home to the nest${colony.rules.scent ? ` and leaves scent behind it. Scent fades to half in about ${colony.rules.halfLife} seconds${colony.rules.spread > 0 ? " and spreads sideways as it fades" : ""}.` : ". It would usually leave scent behind it, but the Anteater has switched scent off, so no trails can form."}
 - An ant without food sniffs ahead, ahead-left and ahead-right, and turns toward the strongest scent, preferring the way that leads away from the nest. That is how a trail forms; nobody plans it.
 - The Anteater can change these habits in "The ants' rules" under the colony: whether ants leave scent, how fast it fades, whether it spreads, and how far an ant can smell food. Any change is listed under WHAT YOU FEEL as "Changed habits"; say how the change feels to you if it comes up.
 - The queen lays new ants at the nest when the pantry has food to spare (over about a third full), faster the fuller it is, and each egg costs food. So the colony grows when food is plentiful and shrinks when ants starve or are eaten. The Ants slider lets the Anteater call for more ants (they hatch from the nest) or wish some away (they die where they stand).
@@ -1960,7 +1963,7 @@ let asking = false, aiWorked = false;   // aiWorked: an answer has come back, so
 // q: what the Anteater said, or null when she speaks up on her own (then `cue` says why)
 async function speak(q, cue, onDone) {
   if (asking) return null;
-  if (colonyDead) {
+  if (colony.colonyDead) {
     addNote("Aunt Hillary is gone: there are no ants left to hold her thoughts. Found a new colony to talk with her again.");
     onDone?.(null, false);
     return null;
@@ -2178,22 +2181,22 @@ let pleaded = false, lastPlea = -1e9, lastLevel = 0;
 // how desperate she is: 0 fine, 1 hungry, 2 starving, 3 ants dying, 4 nearly gone
 function desperation() {
   const h = hunger();
-  if (h.word === "starving") return ants.length <= 8 ? 4 : starved >= Math.max(4, famineFrom * 0.25) ? 3 : 2;
+  if (h.word === "starving") return colony.ants.length <= 8 ? 4 : colony.starved >= Math.max(4, colony.famineFrom * 0.25) ? 3 : 2;
   return h.word === "hungry" ? 1 : 0;
 }
 const WAIT = [Infinity, 90, 60, 45, 30];   // seconds between pleas at each level
 const PLEAS = [,
   `You are getting hungry and want to ask your friend the Anteater for help. In 1 to 3 short sentences, say how your hunger feels and ask for food. Don't say where to put it.`,
   `You are starving: the pantry is empty and the queen can't lay. Ask the Anteater for food again, urgently now, in 1 to 3 short sentences. Don't say where to put it.`,
-  () => `Your ants are starving to death: ${starved} so far, and more every few seconds. You are desperate and your composure is slipping. Beg the Anteater for food in 1 to 3 short, urgent sentences. Don't say where to put it.`,
-  () => `Only ${ants.length} ant${ants.length === 1 ? "" : "s"} left, and they are dying. There are too few ants left to hold your thoughts together, so they come out broken and faint. Make a last plea to the Anteater in 1 or 2 short, faltering sentences.`,
+  () => `Your ants are starving to death: ${colony.starved} so far, and more every few seconds. You are desperate and your composure is slipping. Beg the Anteater for food in 1 to 3 short, urgent sentences. Don't say where to put it.`,
+  () => `Only ${colony.ants.length} ant${colony.ants.length === 1 ? "" : "s"} left, and they are dying. There are too few ants left to hold your thoughts together, so they come out broken and faint. Make a last plea to the Anteater in 1 or 2 short, faltering sentences.`,
 ];
 // A colony thinks with its ants: below 30 of them Aunt Hillary's mind begins to fade.
 function mind() {
-  const n = ants.length;
+  const n = colony.ants.length;
   return n >= 30 ? "clear" : n >= 18 ? "a little foggy" : n >= 8 ? "failing" : "almost gone";
 }
-const clarity = () => Math.max(0, Math.min(1, (ants.length - 3) / 27));   // 1 = clear (30 ants or more) ... 0 = gone
+const clarity = () => Math.max(0, Math.min(1, (colony.ants.length - 3) / 27));   // 1 = clear (30 ants or more) ... 0 = gone
 // With few ants she senses less, so what she is told arrives with gaps: whole lines missing, words lost
 // (shown as …) and numbers she can't make out (shown as ?). `k` is her clarity.
 function garble(text, k, seed) {
@@ -2207,7 +2210,7 @@ function garble(text, k, seed) {
   }).filter(l => l !== null).join("\n");
 }
 // what she is actually told: the same gaps for four seconds at a time, so it can be read
-const felt = () => garble(sense(), clarity(), 1 + Math.floor(simTime / 4));
+const felt = () => garble(sense(), clarity(), 1 + Math.floor(colony.simTime / 4));
 const plea = lvl => typeof PLEAS[lvl] === "function" ? PLEAS[lvl]() : PLEAS[lvl];
 const THANKS = "Your pantry has filled up again since you asked the Anteater for help. Thank them in one or two short sentences.";
 function addNote(text) {     // the page speaking, not Aunt Hillary
@@ -2216,20 +2219,20 @@ function addNote(text) {     // the page speaking, not Aunt Hillary
   gLog.appendChild(el); toBottom();
 }
 function colonyDies() {
-  if (labBusy) { colonyDead = true; return; }      // a Science lab colony dies quietly
-  colonyDead = true; pleaded = false; hidePlea(); hush();
+  if (labBusy) { colony.colonyDead = true; return; }      // a Science lab colony dies quietly
+  colony.colonyDead = true; pleaded = false; hidePlea(); hush();
   note("The colony has died.");
   addNote("Aunt Hillary has fallen silent. Her last ant starved, and with it went the pattern that was her.");
   $("dead").style.display = "";
 }
 function refound() {
-  colonyDead = false; pantry = 50; starved = 0; starvingFor = 0; starveT = 0;
+  colony.colonyDead = false; colony.pantry = 50; colony.starved = 0; colony.starvingFor = 0; colony.starveT = 0;
   pleaded = false; lastLevel = 0; lastPlea = -1e9; hidePlea();
   $("dead").style.display = "none";
 }
 $("b-refound").onclick = () => {
   refound(); setAntCount(40); chat.length = 0;
-  tally.born = tally.starved = tally.wished = 0; spiderEaten = youEaten = 0; delivered = 0; $("hud-home").textContent = "0";
+  colony.tally.born = colony.tally.starved = colony.tally.wished = 0; colony.spiderEaten = colony.youEaten = 0; colony.delivered = 0; $("hud-home").textContent = "0";
   note("A new colony was founded at the nest.");
   addNote("A new colony has started at the nest. This Aunt Hillary is a new pattern, so she remembers nothing of the last one.");
 };
@@ -2261,28 +2264,28 @@ function pleaFromAI(cue) {
   });
 }
 function checkHunger() {
-  if (colonyDead || labBusy) return;
+  if (colony.colonyDead || labBusy) return;
   if (voice.on && talking) return;   // let her finish one plea before the next
   const h = hunger();
   if (pleaded && h.f > 0.6) {          // she's been fed
-    pleaded = false; lastLevel = 0; starved = 0;
+    pleaded = false; lastLevel = 0; colony.starved = 0;
     note("The pantry filled up again.");
     if (aiWorked && !asking) { pleaFromAI(THANKS); setTimeout(() => { if (!pleaded) hidePlea(); }, 20000); }
     else hidePlea();
     return;
   }
   const lvl = desperation();
-  const piles = crumbs.filter(c => c.max > 8 && c.amount > 10).length;
+  const piles = colony.crumbs.filter(c => c.max > 8 && c.amount > 10).length;
   if (lvl === 0 || (lvl === 1 && piles) || asking) return;
   // she asks again sooner the worse it gets, and at once when things take a turn for the worse
-  if (lvl <= lastLevel && simTime - lastPlea < WAIT[lvl]) return;
-  lastPlea = simTime; lastLevel = Math.max(lastLevel, lvl); pleaded = true;
+  if (lvl <= lastLevel && colony.simTime - lastPlea < WAIT[lvl]) return;
+  lastPlea = colony.simTime; lastLevel = Math.max(lastLevel, lvl); pleaded = true;
   note(["", "I am hungry.", "I am starving.", "My ants are starving to death.", "I am nearly gone."][lvl]);
   // she speaks up by herself only once an AI has answered; before that, a tap asks her (and grants consent where needed)
   if (aiWorked) pleaFromAI(plea(lvl));
   else showPlea(`<p>${["", "Aunt Hillary is hungry and wants a word with you.", "Aunt Hillary is starving and needs to speak to you.",
-    `Aunt Hillary's ants are starving to death (${starved} so far). She is begging to speak to you.`,
-    `Only ${ants.length} of Aunt Hillary's ants are left. She is trying to reach you.`][lvl]}</p>`, { button: true });
+    `Aunt Hillary's ants are starving to death (${colony.starved} so far). She is begging to speak to you.`,
+    `Only ${colony.ants.length} of Aunt Hillary's ants are left. She is trying to reach you.`][lvl]}</p>`, { button: true });
 }
 $("plea-hear").onclick = () => pleaFromAI(plea(Math.max(1, desperation())));
 $("plea-x").onclick = hidePlea;
@@ -2452,31 +2455,28 @@ const labParam = id => LAB_PARAMS.find(p => p.id === id);
 let labBusy = false, labStop = false, lab = null;   // lab: the last experiment { a, b, rows, guess, seconds, reps, fixed }
 
 function labSnapshot() {
-  return { W, H, gw, gh, trail, trail2, nest, ants, crumbs, bodies, spiders, ripples, licks, pantry, starveT, starvingFor, starved, colonyDead,
-    hatchT, wantBorn, wantGone, sliderT, spreadT, famineFrom, lifeLog, delivered, spiderEaten, youEaten, simTime, events, speedMul, sizeMul, appetite, R,
-    tally: { ...tally }, rules: { ...rules } };
+  return { ...colony, tally: { ...colony.tally }, rules: { ...colony.rules } };
 }
 function labRestore(s) {
-  ({ W, H, gw, gh, trail, trail2, nest, ants, crumbs, bodies, spiders, ripples, licks, pantry, starveT, starvingFor, starved, colonyDead,
-    hatchT, wantBorn, wantGone, sliderT, spreadT, famineFrom, lifeLog, delivered, spiderEaten, youEaten, simTime, events, speedMul, sizeMul, appetite, R } = s);
-  Object.assign(tally, s.tally); Object.assign(rules, s.rules);
-  $("hud-home").textContent = delivered;
+  const { tally, rules, ...rest } = s;
+  Object.assign(colony, rest); Object.assign(colony.tally, tally); Object.assign(colony.rules, rules);
+  $("hud-home").textContent = colony.delivered;
 }
 // a fresh colony for one run: nest in the middle, pantry 70% full, the food in a ring around the nest
 function labSetup(c, seed) {
-  W = LAB_W; H = LAB_H; gw = Math.ceil(W / GRID); gh = Math.ceil(H / GRID);
-  trail = new Float32Array(gw * gh); trail2 = new Float32Array(gw * gh);
-  nest = { fx: 0.5, fy: 0.5 }; R = rng(seed);
-  ants = []; crumbs = []; bodies = []; spiders = []; ripples = []; licks = []; lifeLog = []; events = [];
-  pantry = 70; starveT = starvingFor = starved = hatchT = wantBorn = wantGone = sliderT = spreadT = famineFrom = 0; colonyDead = false;
-  tally.born = tally.starved = tally.wished = 0; delivered = spiderEaten = youEaten = 0; simTime = 0;
-  Object.assign(rules, { scent: c.scent === "on", halfLife: c.halfLife, smell: c.smell, spread: c.spread });
-  speedMul = c.walk; sizeMul = 1; appetite = c.appetite;
-  for (let i = 0; i < c.ants; i++) ants.push(makeAnt());
-  const turn = R() * 360;
+  colony.W = LAB_W; colony.H = LAB_H; colony.gw = Math.ceil(colony.W / GRID); colony.gh = Math.ceil(colony.H / GRID);
+  colony.trail = new Float32Array(colony.gw * colony.gh); colony.trail2 = new Float32Array(colony.gw * colony.gh);
+  colony.nest = { fx: 0.5, fy: 0.5 }; colony.R = rng(seed);
+  colony.ants = []; colony.crumbs = []; colony.bodies = []; colony.spiders = []; colony.ripples = []; colony.licks = []; colony.lifeLog = []; colony.events = [];
+  colony.pantry = 70; colony.starveT = colony.starvingFor = colony.starved = colony.hatchT = colony.wantBorn = colony.wantGone = colony.sliderT = colony.spreadT = colony.famineFrom = 0; colony.colonyDead = false;
+  colony.tally.born = colony.tally.starved = colony.tally.wished = 0; colony.delivered = colony.spiderEaten = colony.youEaten = 0; colony.simTime = 0;
+  Object.assign(colony.rules, { scent: c.scent === "on", halfLife: c.halfLife, smell: c.smell, spread: c.spread });
+  colony.speedMul = c.walk; colony.sizeMul = 1; colony.appetite = c.appetite;
+  for (let i = 0; i < c.ants; i++) colony.ants.push(makeAnt());
+  const turn = colony.R() * 360;
   for (let i = 0; i < c.piles; i++) {
     const a = (turn + i * 360 / c.piles) * Math.PI / 180;
-    addCrumb(W / 2 + Math.cos(a) * c.distance * ANT_LEN, H / 2 - Math.sin(a) * c.distance * ANT_LEN, c.pile, 0);
+    addCrumb(colony.W / 2 + Math.cos(a) * c.distance * ANT_LEN, colony.H / 2 - Math.sin(a) * c.distance * ANT_LEN, c.pile, 0);
   }
 }
 // A pause that lets the page redraw and respond. Timers are slowed to one a second in a hidden tab,
@@ -2486,18 +2486,18 @@ const labBreath = () => new Promise(r => { const c = new MessageChannel(); c.por
 async function labRunOne(c, seed, seconds) {
   labSetup(c, seed);
   const total = c.piles * c.pile;
-  const m = { home: 0, first: "", cleared: "", antsEnd: 0, antsMax: ants.length, starved: 0, pantryEnd: 0, lasted: seconds, survived: "yes" };
+  const m = { home: 0, first: "", cleared: "", antsEnd: 0, antsMax: colony.ants.length, starved: 0, pantryEnd: 0, lasted: seconds, survived: "yes" };
   let t = 0, last = performance.now();
-  while (t < seconds && !colonyDead && !labStop) {
+  while (t < seconds && !colony.colonyDead && !labStop) {
     for (let i = 0; i < 30; i++) step(LAB_DT);
     t++;
-    if (m.first === "" && delivered > 0) m.first = t;
-    if (m.cleared === "" && delivered >= total) m.cleared = t;
-    if (ants.length > m.antsMax) m.antsMax = ants.length;
+    if (m.first === "" && colony.delivered > 0) m.first = t;
+    if (m.cleared === "" && colony.delivered >= total) m.cleared = t;
+    if (colony.ants.length > m.antsMax) m.antsMax = colony.ants.length;
     if (performance.now() - last > 40) { await labBreath(); last = performance.now(); }   // let the page breathe
   }
-  if (colonyDead) { m.survived = "no"; m.lasted = t; }
-  m.home = delivered; m.antsEnd = ants.length; m.starved = tally.starved; m.pantryEnd = Math.round(pantry);
+  if (colony.colonyDead) { m.survived = "no"; m.lasted = t; }
+  m.home = colony.delivered; m.antsEnd = colony.ants.length; m.starved = colony.tally.starved; m.pantryEnd = Math.round(colony.pantry);
   return m;
 }
 // read "2, 5, 11" (or "off, on") into values this parameter can take; throws a sentence saying what's wrong
@@ -2736,8 +2736,8 @@ function watchOpen(row) {
   labSetup(c, watch.seed);
   if (!watchGround) {                      // the standard patch of ground, made once
     watchGround = makeGround(LAB_W, LAB_H, 7, false); drawNestOnGround(watchGround);
-    const tc = document.createElement("canvas"); tc.width = gw; tc.height = gh;
-    const tx = tc.getContext("2d"); watchScent = { tc, tx, ti: tx.createImageData(gw, gh) };
+    const tc = document.createElement("canvas"); tc.width = colony.gw; tc.height = colony.gh;
+    const tx = tc.getContext("2d"); watchScent = { tc, tx, ti: tx.createImageData(colony.gw, colony.gh) };
   }
   const { a, b } = lab;
   $("w-title").textContent = "Run " + row.run;
@@ -2757,7 +2757,7 @@ function watchClose() {
   for (const tr of $("s-table").tBodies[0]?.rows || []) tr.classList.remove("watching");
 }
 // the run stopped where the experiment's did: at its last second, or at the end of the second the colony died in
-const watchOver = w => w.done >= w.total || (colonyDead && w.done % 30 === 0);
+const watchOver = w => w.done >= w.total || (colony.colonyDead && w.done % 30 === 0);
 function watchFrame(dt) {
   const w = watch;
   if (w.playing && !w.seeking && !w.ended) w.want = Math.min(w.total, w.want + dt * 30 * w.speed);
@@ -2780,13 +2780,13 @@ function watchDraw() {
     wg.setTransform(px / LAB_W, 0, 0, px / LAB_H, 0, 0);
     $("w-carry").textContent = drawColony(wg, watchGround, watchScent.tc, watchScent.tx, watchScent.ti, true);
   }
-  $("w-ants").textContent = ants.length; $("w-home").textContent = delivered;
-  $("w-pantry").textContent = Math.round(pantry); $("w-starved").textContent = tally.starved;
+  $("w-ants").textContent = colony.ants.length; $("w-home").textContent = colony.delivered;
+  $("w-pantry").textContent = Math.round(colony.pantry); $("w-starved").textContent = colony.tally.starved;
   const secs = w.done / 30;
   if (!w.seeking) $("w-time").value = Math.floor(secs);
   $("w-clock").textContent = w.seeking ? "Jumping to " + clock(w.want / 30) + "…" : `${clock(secs)} of ${clock(w.total / 30)}`;
   $("w-play").textContent = w.ended ? "Again" : w.playing ? "Pause" : "Play";
-  $("w-end").textContent = !w.ended ? "" : colonyDead ? `The colony died ${clock(secs)} into the run. These are the numbers in row ${w.row.run} of the table.`
+  $("w-end").textContent = !w.ended ? "" : colony.colonyDead ? `The colony died ${clock(secs)} into the run. These are the numbers in row ${w.row.run} of the table.`
     : `That is the end of the run. These are the numbers in row ${w.row.run} of the table.`;
 }
 $("w-play").onclick = () => {
@@ -2903,8 +2903,8 @@ addEventListener("resize", () => { resize(); sizeSpecimen(); if (lab && !$("view
 
 // ---------- start ----------
 function seedCrumbs() {
-  addCrumb(W * 0.72, H * 0.3, 140);
-  addCrumb(W * 0.8, H * 0.74, 110);
+  addCrumb(colony.W * 0.72, colony.H * 0.3, 140);
+  addCrumb(colony.W * 0.8, colony.H * 0.74, 110);
 }
 let seeded = false;
 function seedWorld() {
@@ -2916,8 +2916,8 @@ function seedWorld() {
 let last = performance.now(), fpsAcc = 0, fpsN = 0;
 function frame(now) {
   const real = (now - last) / 1000, dt = Math.min(0.05, real); last = now;
-  if (!$("view-colony").hidden && !W) resize();
-  if (!$("view-colony").hidden && W && !labBusy) {
+  if (!$("view-colony").hidden && !colony.W) resize();
+  if (!$("view-colony").hidden && colony.W && !labBusy) {
     if (!seeded) seedWorld();
     if (!paused) {   // small steps (at most 1/180 s) keep the ants steady however fast time runs
       const t = dt * timeMul, sub = Math.max(1, Math.ceil(t * 180));
@@ -2935,7 +2935,7 @@ function start() {
   buildDial(); buildStrips();
   route();
   resize(); sizeSpecimen();
-  if (W) seedWorld();
+  if (colony.W) seedWorld();
   updateLabText();
   crumbCursor(); setTool("crumb"); showRules();
   requestAnimationFrame(t => { last = t; frame(t); });
