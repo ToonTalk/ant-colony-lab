@@ -5,7 +5,7 @@
     index.html           the GitHub Pages site (full document; Aunt Hillary speaks via Gemini Nano or the visitor's own key)
     build/preview.html   a copy of the site page for the local test server
 Run tools/extract_topdown.py and tools/extract_extras.py first if the source sheets change.
-The page is src/index.src.html, with src/harvester.js and src/harvester-page.js put into its script.
+The page is src/index.src.html, with src/harvester.js, src/harvester-page.js and src/harvester-3d.js put into its script.
 """
 import base64, pathlib
 
@@ -21,6 +21,7 @@ for key, val in {
     "%%EXTRAS%%": (b / "extras.json").read_text(encoding="utf-8").replace("\n", ""),
     "/*%%HARVESTER%%*/": (root / "src" / "harvester.js").read_text(encoding="utf-8"),            # the harvester ant engine
     "/*%%HARVESTER_PAGE%%*/": (root / "src" / "harvester-page.js").read_text(encoding="utf-8"),  # and how the page uses it
+    "/*%%HARVESTER_3D%%*/": (root / "src" / "harvester-3d.js").read_text(encoding="utf-8"),      # the view from the ground, in 3D
 }.items():
     assert src.count(key) == 1, key
     src = src.replace(key, val)

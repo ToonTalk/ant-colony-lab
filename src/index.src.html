@@ -113,6 +113,28 @@ h1 em { font-style: normal; color: var(--ant); }
 .cutaway-box { position: absolute; left: 12px; bottom: 106px; width: 236px; background: rgba(58, 42, 26, .93); border: 1px solid rgba(214, 184, 128, .35); border-radius: 12px; padding: 6px 8px 4px; pointer-events: none; display: grid; gap: 2px; }
 .cutaway-box .cap { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #d9c9b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #cutaway { width: 100%; height: 124px; display: block; }
+.scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+.be-btn { all: unset; cursor: pointer; position: absolute; right: 12px; bottom: 56px; background: #f0b85a; color: #1a1511; font-family: var(--display); font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 10px; box-shadow: 0 2px 8px rgba(20, 12, 4, .35); }
+.be-btn:focus-visible { outline: 2px solid #f3e7d3; outline-offset: 2px; }
+.ant-view .toolbar, .ant-view .tip, .ant-view .be-btn, .ant-view .plea, .ant-choosing .toolbar, .ant-choosing .tip { display: none !important; }
+.ant-view .cutaway-box { bottom: 212px; }
+.antbar, .a-choose { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(600px, calc(100% - 24px)); background: rgba(26, 21, 17, .86); color: #f3e7d3; border-radius: 14px; padding: 10px 12px 10px 14px; backdrop-filter: blur(6px); display: grid; gap: 8px; }
+.antbar p, .a-choose p { margin: 0; font-size: 15px; }
+.antbar .a-hint { font-size: 12.5px; color: #d9c9b0; }
+.a-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.a-acts button { all: unset; cursor: pointer; font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(243, 231, 211, .35); color: #f3e7d3; white-space: nowrap; }
+.a-acts button[aria-pressed="true"] { background: #f0b85a; border-color: #f0b85a; color: #1a1511; font-weight: 700; }
+.a-acts button:focus-visible, .a-pad button:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
+.a-home { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #d9c9b0; }
+.a-home .needle { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(243, 231, 211, .4); color: #f0b85a; }
+.a-home svg { width: 20px; height: 20px; }
+.a-home b { color: #f3e7d3; font-weight: 600; }
+.a-pad { position: absolute; right: 0; bottom: calc(100% + 8px); display: flex; gap: 8px; }     /* sits just above the bar, however tall the bar is */
+.a-pad button { all: unset; cursor: pointer; width: 54px; height: 54px; display: grid; place-items: center; font-size: 22px; border-radius: 50%; background: rgba(26, 21, 17, .8); color: #f3e7d3; touch-action: none; user-select: none; -webkit-user-select: none; }
+.a-toast { position: absolute; left: 50%; top: 116px; transform: translateX(-50%); background: #f3e7d3; color: #1a1511; border-radius: 999px; padding: 7px 16px; font-weight: 700; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: calc(100% - 24px); text-align: center; }
+.a-toast.show { opacity: 1; }
+@media (max-width: 640px) { .be-btn { bottom: auto; top: 56px; } .ant-view .cutaway-box { bottom: auto; top: 104px; } .ant-view.ant-out .cutaway-box { display: none !important; } .antbar .a-hint, .a-home .a-guess { display: none; } .antbar p { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .a-toast { transition: none; } }
 .night-btn { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 12px; background: #f3e7d3; color: #1a1511; padding: 5px 10px; border-radius: 999px; }
 .night-btn:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
 .fact .source, .facts-all li, .sci-setup .source { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
@@ -330,6 +352,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
     <div class="colony-row">
     <div class="stage">
       <canvas id="world" class="draw" aria-label="Ant colony. Tap to drop crumbs; ants carry them to the nest."></canvas>
+      <canvas id="scene3d" class="scene3d" style="display:none" tabindex="0" aria-label="The colony seen from the ground, in 3D, beside the ant you are following"></canvas>
       <div class="hud" id="hud">
         <div class="hud-row">
           <span class="pill">ants <b id="hud-ants">40</b></span>
@@ -368,6 +391,30 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
       <div class="cutaway-box harvester-only">
         <span class="cap">Inside the entrance</span>
         <canvas id="cutaway" role="img" aria-label="Inside the entrance chamber"></canvas>
+      </div>
+      <div class="a-toast" id="a-toast" role="status"></div>
+      <button class="be-btn harvester-only" id="b-be" type="button" title="Choose an ant and see the world from the ground beside it">Be an ant</button>
+      <div class="a-choose harvester-only" id="a-choose" style="display:none">
+        <p>Tap a ringed ant on the map to go down beside it.</p>
+        <div class="a-acts"><button id="a-new" type="button">Start in the nest as a forager</button><button id="a-cancel" type="button">Cancel</button></div>
+      </div>
+      <div class="antbar" id="antbar" style="display:none">
+        <div class="a-pad" id="a-pad" style="display:none">
+          <button id="a-left" type="button" aria-label="Turn left">&#9664;</button>
+          <button id="a-fwd" type="button" aria-label="Walk forward">&#9650;</button>
+          <button id="a-right" type="button" aria-label="Turn right">&#9654;</button>
+        </div>
+        <p id="a-story" role="status"></p>
+        <div class="a-home" id="a-home" style="display:none" title="An ant here keeps a running sense of the way home that drifts as it walks. That is known for other ants; for these it is a guess.">
+          Your sense of the way home <span class="needle"><svg id="a-needle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 10h-4.3v10h-3.4V12H6z" fill="currentColor"/></svg></span> <b id="a-far"></b> <span class="a-guess">(a guess for these ants)</span>
+        </div>
+        <div class="a-acts">
+          <button id="a-steer" type="button" aria-pressed="false">Steer it yourself</button>
+          <button id="a-eyes" type="button" aria-pressed="false">Ant's eyes</button>
+          <button id="a-other" type="button">Choose another</button>
+          <button id="a-map" type="button">Back to the map</button>
+        </div>
+        <p class="a-hint" id="a-hint"></p>
       </div>
       <button class="fs-btn" id="b-full" type="button" aria-pressed="false" title="Full screen (F)">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g class="grow"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="shrink"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg>
@@ -515,7 +562,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
           <li>With the scent off, how close to the nest must a pile be for the colony to live on it?</li>
         </ul>
       </details>
-      <p class="hint harvester-only" style="grid-column: 1 / -1">These are red harvester ants, <i>Pogonomyrmex barbatus</i>, which live on seeds in the deserts of the American Southwest. The page follows what Deborah Gordon and her colleagues found by watching the same colonies for forty years. Soon after sunrise a few patrollers come out. Foragers go out only when patrollers come back safely. Each forager walks out, searches until it finds one seed, and carries it home, then goes back to about the same place. There are no scent trails: a forager waiting in the entrance chamber goes out when enough others come back with seeds, so the colony sends out more ants when there is more food, with no ant in charge. When the ground gets too hot, late in the morning, they stay in. Each ant here stands for five real ones. The ants are drawn about twenty times life size, on ground about twelve metres across; a real trip takes 13 minutes, so the clock starts at ten times real time. A real colony's seed store lasts most of a year, so to see hunger or growth, run the clock at a day each second. Try licking up the patrollers early in the morning, or dropping a pile of seeds. <a href="https://toontalk.github.io/ant-playground/making-of.html" target="_blank" rel="noopener">How Ant Playground was made</a>.</p>
+      <p class="hint harvester-only" style="grid-column: 1 / -1">These are red harvester ants, <i>Pogonomyrmex barbatus</i>, which live on seeds in the deserts of the American Southwest. The page follows what Deborah Gordon and her colleagues found by watching the same colonies for forty years. Soon after sunrise a few patrollers come out. Foragers go out only when patrollers come back safely. Each forager walks out, searches until it finds one seed, and carries it home, then goes back to about the same place. There are no scent trails: a forager waiting in the entrance chamber goes out when enough others come back with seeds, so the colony sends out more ants when there is more food, with no ant in charge. When the ground gets too hot, late in the morning, they stay in. Each ant here stands for five real ones. The ants are drawn about twenty times life size, on ground about twelve metres across; a real trip takes 13 minutes, so the clock starts at ten times real time. A real colony's seed store lasts most of a year, so to see hunger or growth, run the clock at a day each second. Try licking up the patrollers early in the morning, or dropping a pile of seeds. Press <b>Be an ant</b> to go down to the ground beside one ant, at its true size: follow it, look through its eyes, or steer it yourself and bring a seed home. <a href="https://toontalk.github.io/ant-playground/making-of.html" target="_blank" rel="noopener">How Ant Playground was made</a>.</p>
       <p class="hint classic-only" style="grid-column: 1 / -1">Every ant is the same top-down drawing, turned to face where it walks. It steps through the walking frames as it moves and switches to the carrying frames when it picks up a crumb. Laden ants leave the golden scent trail that the others follow back to the food. Every crumb carried home goes in the pantry, and every ant eats from it. When there's food to spare the queen lays new ants, which crawl out of the nest, and each egg costs food, so the colony grows with plenty and shrinks when ants starve or are eaten. Move the Ants slider to call for more ants or wish some away. Open "The ants' rules" to change how the ants behave. Time speeds everything up or slows it down together; Walking speed changes only how fast the creatures walk, so faster walkers bring home more food than the colony eats. When the pantry runs dry the ants slow down, the queen stops laying, ants begin to starve, and Aunt Hillary asks you for help. <a href="https://toontalk.github.io/ant-playground/making-of.html" target="_blank" rel="noopener">How Ant Playground was made</a> · <a href="https://docs.google.com/document/d/1-DafFi7iC7ZQpgSSo-HtedDYJJZP8gCNbEev-PLMDt4/edit?usp=sharing" target="_blank" rel="noopener">Ken Kahn's post about it</a>.</p>
     </div>
   </section>
@@ -1322,6 +1369,7 @@ function render() {
   const hv = colony.kind === "harvester";
   const carrying = hv ? drawColony(g, ground, colony.tc, colony.tx, colony.ti, showTrails) : drawColony(g, ground, trailCanvas, tctx, trailImg, showTrails);
   if (hv) renderHarvester(g);
+  if (hv && ant3d.choosing) a3Rings(g);
   const s = antScale();
   if (tool === "spider" && snout.over && !pointer.down && !colony.spiders.length) {   // where the spider will land
     drawSpider(g, spiderImg, pointer.x, pointer.y, 90, 0, spiderScale(), 0.4);
@@ -1668,6 +1716,7 @@ world.addEventListener("pointerdown", e => {
   press(p, e);
 });
 function press(p, e) {
+  if (ant3d.choosing) { a3Pick(p); return; }       // choosing an ant to be: the tap picks one, and no tool acts
   pointer = { ...p, down: true };
   if (tool === "crumb") {
     capture(e);
@@ -2055,7 +2104,7 @@ document.addEventListener("pointerdown", e => { if (!e.target.closest(".ideas"))
 let asking = false, aiWorked = false;   // aiWorked: an answer has come back, so she may speak up unasked
 // q: what the Anteater said, or null when she speaks up on her own (then `cue` says why)
 async function speak(q, cue, onDone) {
-  if (asking) return null;
+  if (asking || ant3d.on) return null;         // down among the ants, she can't be spoken to (see hillaryLock)
   if (colony.dead) {
     addNote("Aunt Hillary is gone: there are no ants left to hold her thoughts. Found a new colony to talk with her again.");
     onDone?.(null, false);
@@ -2094,7 +2143,7 @@ async function speak(q, cue, onDone) {
     text = null;
   }
   toBottom();
-  asking = false; gSend.disabled = false;
+  asking = false; gSend.disabled = ant3d.on;
   onDone?.(text, false);
   return text;
 }
@@ -2362,7 +2411,7 @@ function pleaFromAI(cue) {
   });
 }
 function checkHunger() {
-  if (colony.dead || labBusy) return;
+  if (colony.dead || labBusy || ant3d.on) return;
   if (voice.on && talking) return;   // let her finish one plea before the next
   const h = hunger();
   if (pleaded && h.f > 0.6) {          // she's been fed
@@ -3041,6 +3090,8 @@ labFill();
 
 /*%%HARVESTER_PAGE%%*/
 
+/*%%HARVESTER_3D%%*/
+
 // ---------- routing ----------
 const subFor = v => v === "lab"
     ? "Eight walking frames and eight carrying frames, drawn from above and turned to face any direction."
@@ -3085,6 +3136,7 @@ function frame(now) {
       for (let i = 0; i < sub; i++) step(t / sub);
     }
     render();
+    if (ant3d.on) a3Frame(dt);           // the view from the ground, over the map
     fpsAcc += dt; fpsN++;
     if (fpsAcc > 0.5) { $("hud-fps").textContent = Math.round(fpsN / fpsAcc) + " fps"; fpsAcc = 0; fpsN = 0; }
   }

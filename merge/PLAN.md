@@ -1,7 +1,7 @@
 # Merge plan: a harvester ant engine and a 3D "be an ant" view for the playground
 
 Kept up to date as the work goes. Written so that a session starting cold can pick it up.
-Last change: 21 November 2026, after step two.
+Last change: 21 November 2026, after step three.
 
 ## Aim
 
@@ -15,7 +15,8 @@ Users may be anywhere in the world and any age in the range.
 - **Step one, done.** The colony's 36 state variables live in one object, `colony`. No change in behaviour. See `STEP1.md`.
 - **Fact sheet for foraging and patrolling, done.** See `FACTS-foraging.md`. It ends with ten things that must hold in the engine.
 - **Step two, done.** The harvester engine is behind `colony`, switchable with the old one, with its ten tests, the table of facts, the two clocks, the entrance chamber picture, and the Science lab running either kind of ants. See `STEP2.md`.
-- **Step three, not started.** The 3D view.
+- **Step three, done.** "Be an ant": the harvester colony seen from the ground in 3D, at true size. Choose an ant on the map, follow it, look through its eyes, or steer it yourself. See `STEP3.md`.
+- **Asked a real AI.** Aunt Hillary named a source for every fact, called guesses guesses, and invented none. See `tests/hillary-harvester-transcript.md`.
 
 ## Decisions made (by Ken unless marked)
 
@@ -60,11 +61,13 @@ What was built (all six are done; `STEP2.md` has the results):
 
 What is left of step two:
 
-- Ask a real AI: do Aunt Hillary and the lab guide name their sources when given them?
+- Open the 3D view on a real phone.
 - Open the artifact edition on claude.ai once. The page is now about 1 MB.
 - Mention the harvester ants in the README and the making-of page.
 
 ## Step three: the 3D view
+
+Done: `src/harvester-3d.js`, on the harvester engine, with one ant steered by hand through `take` and `release` in the engine. What it does and what it leaves out are in `STEP3.md`.
 
 `prototype/` holds the 3D prototype this grew from: a model with no dependence on the page (`model.js`, 31 checks in `test.js`) and a three.js view (`view.js`: choose an ant, steer it, see through its eyes, smell goggles). It models a different species (*Messor barbarus*) and is here as a source of working parts, not as the engine.
 
@@ -86,8 +89,9 @@ Brood and queen care, cleaning and the midden, guard duty, and how ants switch t
 ## Working notes
 
 - Build: `python3 tools/build.py` (`python` on Ken's Windows machine). It puts `src/harvester.js` and `src/harvester-page.js` into the page.
-- Engine tests: `node tests/harvester.mjs`. No page, about a minute. 17 checks pass.
-- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it). 28 checks pass on this branch.
+- Engine tests: `node tests/harvester.mjs`. No page, about a minute. 18 checks pass.
+- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the two "be an ant" checks need to be online, for three.js). 30 checks pass on this branch.
+- A real AI: `node tests/hillary-harvester.mjs` (needs the key in `ANT-PLAYGROUND-ANTHROPIC-KEY`; 14 requests).
 - Is the playground engine still the same? Save an earlier build as `baseline.html` beside `index.html` and run `node merge/compare.mjs`.
 - Prototype tests: `node merge/prototype/test.js`.
 - Committed files use LF line endings.

@@ -224,6 +224,37 @@ test("licking up the patrollers early stops the day, as taking them away does", 
   assert(eaten >= 2 && w.today.departures === 0, `${eaten} patrollers eaten, ${w.today.departures} foragers left`);
 });
 
+test("an ant taken in hand is steered to a seed and home, and still waits its turn in the nest", () => {
+  const w = new World(12); until(w, 7.5);
+  const a = w.ants.find(a => a.role === "forager" && a.state === S.SEARCH), t0 = w.time;
+  w.take(a);
+  const x0 = a.x, y0 = a.y; w.run(10);
+  assert(a.manual && a.x === x0 && a.y === y0, "with nothing pressed it should stand still");
+  // steer as a child would: turn toward the goal, and walk when facing it
+  const steer = (goal, done) => { let n = 0; while (!done() && n++ < 60000) { const g = goal(), d = Math.atan2(Math.sin(Math.atan2(g.y - a.y, g.x - a.x) - a.h), Math.cos(Math.atan2(g.y - a.y, g.x - a.x) - a.h)); a.inTurn = Math.max(-2, Math.min(2, d * 4)); a.inFwd = Math.abs(d) < 0.5 ? 1 : 0; w.step(0.1); } a.inFwd = a.inTurn = 0; return n; };
+  const nearestSeed = () => w.seeds.reduce((b, s) => Math.hypot(s.x - a.x, s.y - a.y) < Math.hypot(b.x - a.x, b.y - a.y) ? s : b);
+  steer(nearestSeed, () => a.state === S.PICK);
+  assert(a.state === S.PICK, "it should grip the seed it was steered to");
+  w.run(5); const px = a.x, py = a.y; w.run(5);
+  assert(a.carrying && a.state === S.HOME && a.x === px && a.y === py, "with a seed it should still wait to be steered home");
+  const walk = steer(() => ({ x: 0, y: 0 }), () => !w.isOut(a));
+  assert(!w.isOut(a), "at the entrance it should go down");
+  w.run(10);
+  const trip = w.trips.find(t => t.id === a.id && t.t0 >= t0 - 3600 && t.t1 > t0);
+  assert(trip && trip.seed, "its seed should be counted like any other: " + JSON.stringify(trip));
+  // in the nest it is like any other forager: it puts the seed down, waits for meetings, and comes out still in hand
+  let waited = 0; while (!w.isOut(a) && waited < 1800) { w.step(0.5); waited += 0.5; }
+  assert(w.isOut(a) && a.manual && Math.hypot(a.x, a.y) < 0.06, `after ${waited} s in the nest it should be at the entrance, in hand`);
+  w.run(60); assert(w.isOut(a) && Math.hypot(a.x, a.y) < 0.06, "and stay there until steered");
+  const n = w.trips.filter(t => t.id === a.id).length;
+  w.release(a); w.run(1800);
+  assert(!a.manual && w.trips.filter(t => t.id === a.id).length > n, "let go, it should carry on by itself");
+  // a forager deep in the nest can be brought up to wait
+  const deep = new World(12); deep.run(600); const d = deep.ants.find(a => a.role === "forager" && a.state === S.DEEP);
+  assert(deep.comeUp(d) && d.state === S.CHAMBER, "comeUp should bring a forager to the entrance chamber");
+  return `walked home in ${Math.round(walk / 10)} s, then ${Math.round(waited)} s in the nest`;
+});
+
 test("the lab's experiment: patrollers taken away every morning, in both kinds of time", () => {
   for (const kind of ["ant", "colony"]) for (const which of ["mound", "trail", "both"]) {
     const w = new World(9, { takeAway: which }); w.advance(kind === "ant" ? 8 * HOUR : 3 * H.DAY, kind);

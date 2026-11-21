@@ -533,6 +533,90 @@ await test("Science lab, harvester ants: days by the rate rule, with chart, tabl
   return `30 days: pantry ${poor.pantryEnd}% with few seeds, ${rich.pantryEnd}% with many; both replays end on their rows`;
 });
 
+// ---------- be an ant: the view from the ground, in 3D (needs to be online, for three.js, and WebGL) ----------
+await test("be an ant: choose one on the map, go down beside it in 3D, and Aunt Hillary can't be spoken to meanwhile", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400);
+    const sl = $("n-htime"); sl.value = sl.max; sl.dispatchEvent(new Event("input"));      // a day each second: too fast to be an ant
+    $("b-be").click(); render();
+    const shown = id => getComputedStyle($(id)).display !== "none";
+    const choosing = { on: ant3d.choosing, bar: shown("a-choose"), toolbar: getComputedStyle(document.querySelector(".toolbar")).display, scene: shown("scene3d") };
+    // tap an ant on the map
+    const pickMe = colony.world.ants.find(a => a.state === Harvester.S.SEARCH), map = $("world"), r = map.getBoundingClientRect(), crumbs0 = colony.world.seeds.length;
+    for (const t of ["pointerdown", "pointerup"]) map.dispatchEvent(new PointerEvent(t, { clientX: r.left + hX(pickMe.x), clientY: r.top + hY(pickMe.y), pointerType: "mouse", pointerId: 1, bubbles: true }));
+    const picked = { on: ant3d.on, id: ant3d.id === pickMe.id, noDrop: colony.world.seeds.length === crumbs0, speed: hSpeed, clock: hClockSpeed() };
+    await ant3d.loading;
+    for (let i = 0; i < 20; i++) { hFrame(1 / 30); a3Frame(1 / 30); }
+    const view = { ready: ant3d.ready, look: ant3d.look(), scene: shown("scene3d"), bar: shown("antbar"), toolbar: getComputedStyle(document.querySelector(".toolbar")).display, story: $("a-story").textContent, hint: $("a-hint").textContent, kind: colony.world.clockKind };
+    const locked = { box: gQ.disabled, send: gSend.disabled, words: gQ.placeholder, note: [...document.querySelectorAll("#g-log .note")].at(-1).textContent, said: await speak("Hello?") };
+    $("a-eyes").click(); for (let i = 0; i < 5; i++) a3Frame(1 / 30);
+    const eyes = { pressed: $("a-eyes").getAttribute("aria-pressed"), look: ant3d.look() };
+    // if the ant is eaten, you are sent back to choose another
+    colony.world.lick(pickMe.x, pickMe.y, 0.05); a3Frame(1 / 30);
+    const eaten = { choosing: ant3d.choosing, on: ant3d.on, toast: $("a-toast").textContent };
+    $("a-cancel").click();
+    const back = { on: ant3d.on, choosing: ant3d.choosing, scene: shown("scene3d"), toolbar: getComputedStyle(document.querySelector(".toolbar")).display, box: gQ.disabled, send: gSend.disabled };
+    setEngine("classic");
+    return { choosing, picked, view, locked, eyes, eaten, back };`);
+  assert(s.choosing.on && s.choosing.bar && s.choosing.toolbar === "none" && !s.choosing.scene, JSON.stringify(s.choosing));
+  assert(s.picked.on && s.picked.id && s.picked.noDrop && s.picked.speed === 10 && s.picked.clock === 10, "tapping an ant should open the view beside it, in ant time: " + JSON.stringify(s.picked));
+  assert(s.view.ready && s.view.scene && s.view.bar && s.view.toolbar === "none" && s.view.kind === "ant", JSON.stringify(s.view));
+  assert(s.view.look.colours > 25 && s.view.look.drawn > 50, "the 3D picture should show ground, sky and ants: " + JSON.stringify(s.view.look));
+  assert(/Searching for a seed|Gripping a seed|Carrying its one seed/.test(s.view.story) && /Drag to look around/.test(s.view.hint), s.view.story + " / " + s.view.hint);
+  assert(s.locked.box && s.locked.send && /Go back to the map/.test(s.locked.words) && /One ant cannot talk with the whole colony/.test(s.locked.note) && s.locked.said === null, JSON.stringify(s.locked));
+  assert(s.eyes.pressed === "true" && s.eyes.look.colours > 15, JSON.stringify(s.eyes));
+  assert(s.eaten.choosing && !s.eaten.on && /That ant is gone/.test(s.eaten.toast), JSON.stringify(s.eaten));
+  assert(!s.back.on && !s.back.choosing && !s.back.scene && s.back.toolbar !== "none" && !s.back.box && !s.back.send, JSON.stringify(s.back));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `${s.view.look.drawn} ants drawn, ${s.view.look.colours} shades in the picture`;
+});
+
+await test("be an ant: steer a forager to a seed and home, then wait in the entrance chamber like any other", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400); hSpeed = 10; hShowSpeed();
+    const w = colony.world, S = Harvester.S, me = w.ants.find(a => a.state === S.SEARCH && Math.hypot(a.x, a.y) < 3);
+    await a3Open(me.id);
+    $("a-steer").click();
+    const taken = { manual: me.manual, steer: ant3d.steer, clock: hClockSpeed(), pressed: $("a-steer").getAttribute("aria-pressed"), pad: getComputedStyle($("a-pad")).display, story: $("a-story").textContent || (a3Frame(0), $("a-story").textContent) };
+    const key = (type, code) => $("scene3d").dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+    // nothing pressed: it stands still. W walks at the ant's own speed; A turns left.
+    const at = () => ({ x: me.x, y: me.y, h: me.h });
+    let p0 = at(); for (let i = 0; i < 30; i++) hFrame(1 / 30); const still = Math.hypot(me.x - p0.x, me.y - p0.y);
+    key("keydown", "KeyW"); p0 = at(); for (let i = 0; i < 60; i++) hFrame(1 / 30); key("keyup", "KeyW");
+    const walked = { far: Math.hypot(me.x - p0.x, me.y - p0.y), along: (me.x - p0.x) * Math.cos(p0.h) + (me.y - p0.y) * Math.sin(p0.h), want: 2 * hClockSpeed() * w.p.speed * me.pace, grabbed: me.state === S.PICK || me.carrying };
+    key("keydown", "ArrowLeft"); p0 = at(); for (let i = 0; i < 15; i++) hFrame(1 / 30); key("keyup", "ArrowLeft");
+    const turned = Math.atan2(Math.sin(me.h - p0.h), Math.cos(me.h - p0.h));
+    // steer as a child would: turn toward the goal, walk when facing it
+    const drive = (goal, done, most) => { let n = 0;
+      while (!done() && n++ < most) { const g = goal(), d = Math.atan2(Math.sin(Math.atan2(g.y - me.y, g.x - me.x) - me.h), Math.cos(Math.atan2(g.y - me.y, g.x - me.x) - me.h));
+        ant3d.keys = { a: d > 0.08, d: d < -0.08, w: Math.abs(d) < 0.6 }; hFrame(1 / 30); if (n % 15 === 0) a3Frame(0.5); }
+      ant3d.keys = {}; a3Frame(0); return n; };
+    const nearest = () => w.seeds.reduce((b, q) => Math.hypot(q.x - me.x, q.y - me.y) < Math.hypot(b.x - me.x, b.y - me.y) ? q : b);
+    const home0 = w.delivered, trips0 = w.trips.filter(t => t.id === me.id).length;
+    drive(nearest, () => me.carrying, 6000);
+    const seed = { carrying: me.carrying, story: $("a-story").textContent, needle: getComputedStyle($("a-home")).display, far: $("a-far").textContent, shown: colony.ants.filter(v => !v.hidden && v.carrying).length };
+    const frames = drive(() => ({ x: 0, y: 0 }), () => !w.isOut(me), 20000);
+    const inNest = { out: w.isOut(me), story: $("a-story").textContent, needle: getComputedStyle($("a-home")).display, clock: hClockSpeed() };
+    for (let i = 0; i < 400 && me.state !== S.UNLOAD && me.state !== S.CHAMBER; i++) hFrame(1 / 30);
+    a3Frame(0); const unloading = $("a-story").textContent, mine = w.trips.filter(t => t.id === me.id).length - trips0;
+    hSpeed = 60; for (let i = 0; i < 3000 && !w.isOut(me); i++) hFrame(1 / 30);       // waiting for meetings, with the clock run up
+    a3Frame(0);
+    const again = { out: w.isOut(me), manual: me.manual, near: Math.hypot(me.x, me.y), clock: hClockSpeed() };
+    $("a-map").click();
+    const done = { manual: me.manual, on: ant3d.on, box: gQ.disabled };
+    setEngine("classic");
+    return { taken, still, walked, turned, seed, frames, inNest, unloading, mine, again, done };`);
+  assert(s.taken.manual && s.taken.steer && s.taken.clock === 4 && s.taken.pressed === "true" && s.taken.pad !== "none", JSON.stringify(s.taken));
+  assert(s.still === 0, "with nothing pressed the ant should stand still, but it moved " + s.still);
+  assert(s.walked.grabbed || (Math.abs(s.walked.far - s.walked.want) < s.walked.want * 0.12 && s.walked.along > s.walked.far * 0.98), "W should walk straight ahead at the ant's own speed: " + JSON.stringify(s.walked));
+  assert(s.turned > 0.25 && s.turned < 1.5, "the left arrow should turn it left, about 1.2 radians in half a second: " + s.turned);
+  assert(s.seed.carrying && /You have a seed, and one is all you can carry/.test(s.seed.story) && s.seed.needle !== "none" && /about \d|right here/.test(s.seed.far), JSON.stringify(s.seed));
+  assert(!s.inNest.out && /tunnel|putting your seed down|waiting in the entrance chamber/.test(s.inNest.story) && s.inNest.needle === "none", JSON.stringify(s.inNest));
+  assert(/putting your seed down|waiting in the entrance chamber/.test(s.unloading) && s.mine === 1, `in the nest: "${s.unloading}", trips counted ${s.mine}`);
+  assert(s.again.out && s.again.manual && s.again.near < 0.06 && s.again.clock === 4, "after its meetings it should come out, still in hand: " + JSON.stringify(s.again));
+  assert(!s.done.manual && !s.done.on && !s.done.box, JSON.stringify(s.done));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `walked ${Math.round(s.walked.far * 100)} cm in two seconds at four times real time; home in ${Math.round(s.frames / 30)} s`;
+});
+
 await page.close();
 if (page.errors.length) console.log("\npage errors:\n  " + [...new Set(page.errors)].join("\n  "));
 const failed = results.filter(r => !r.ok).length;

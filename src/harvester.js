@@ -282,6 +282,7 @@ const Harvester = (() => {
         e: 0, lastStim: 0, patience: 0, wentDown: false,                 // waiting in the entrance chamber
         wakeAt: Infinity, seen: 0, need: 1, tripsToday: 0, plan: "", dir: -1, ring: 0,     // patrollers
         tA: 0, tF: 0, tE: 0, willCarry: false, readyAt: 0, sx: 0, sy: 0,                    // colony time
+        manual: false, inFwd: 0, inTurn: 0, atEdge: false,                                   // steered by hand (see take)
       };
       this.ants.push(a);
       return a;
@@ -383,7 +384,7 @@ const Harvester = (() => {
       let nx = a.x + Math.cos(a.h) * d, ny = a.y + Math.sin(a.h) * d;
       const lx = this.w / 2 - 0.1, ly = this.h / 2 - 0.1;
       if (nx > lx || nx < -lx || ny > ly || ny < -ly) {                 // the edge of the ground shown: turn back in
-        a.h = Math.atan2(-a.y, -a.x) + (this.rand() - 0.5);
+        if (a.manual) a.atEdge = true; else a.h = Math.atan2(-a.y, -a.x) + (this.rand() - 0.5);     // a steered ant is just held there
         nx = Math.max(-lx, Math.min(lx, nx)); ny = Math.max(-ly, Math.min(ly, ny));
       }
       const dx = nx - a.x, dy = ny - a.y;
@@ -396,7 +397,7 @@ const Harvester = (() => {
     _emerge(a) {
       a.x = Math.cos(a.h) * 0.04; a.y = Math.sin(a.h) * 0.04; a.hx = -a.x; a.hy = -a.y;
       a.bias = 0; a.scale = 1 + this.p.piLengthNoise * this.gauss(); a.lost = false; a.lostT = 0; a.carrying = false; a.lays = false; a.flee = 0;
-      a.tripT0 = this.time; a.searched = 0; a.found = null;
+      a.tripT0 = a.searchT0 = this.time; a.searched = 0; a.found = null;
     }
     // a place to look for seeds: out along one of the day's directions, about as far as real trips go
     _newTarget(a) {
@@ -483,6 +484,10 @@ const Harvester = (() => {
       }
       // ---- outside ----
       const v = p.speed * a.pace;
+      if (a.manual) {                                      // steered by hand: it does not run from anything, and walks where it is told
+        a.flee = 0;
+        if (a.state !== S.PICK) { this._manual(a, dt, v); return; }
+      }
       if (a.flee > 0) {
         a.flee -= dt;
         const away = Math.atan2(a.y - a.fy, a.x - a.fx) + Math.sin(a.walked * 40) * 0.6;
@@ -515,13 +520,8 @@ const Harvester = (() => {
         const far = dx * dx + dy * dy > Math.pow(p.searchRadius + p.searchGrow * Math.max(0, el - p.searchStay), 2);       // it searches close by first, then wider
         this._move(a, dt, far ? 1.5 * wrap(Math.atan2(dy, dx) - a.h) : 0, p.searchTurn, v);
         const s = this._seedNear(a.x + Math.cos(a.h) * 0.01, a.y + Math.sin(a.h) * 0.01, p.seedSense);
-        if (s) {
-          // a seed with several more beside it is a pile someone dropped: worth a scent trail on the way home
-          let near = 0; if (s.pile) for (const o of this.seeds) if (o.pile === s.pile && o !== s && Math.hypot(o.x - s.x, o.y - s.y) < 0.2) near++;
-          this._takeSeed(s);
-          a.lays = p.pileTrail && near >= 3; a.found = { x: a.x, y: a.y };
-          a.searched = el; a.state = S.PICK; a.t = p.pickTime;
-        } else if (el > a.giveUp || d.over) { a.searched = el; a.mem = d.over ? a.mem : null; a.state = S.HOME; }
+        if (s) this._grab(a, s, el);
+        else if (el > a.giveUp || d.over) { a.searched = el; a.mem = d.over ? a.mem : null; a.state = S.HOME; }
         return;
       }
       if (a.state === S.PICK) {
@@ -550,6 +550,46 @@ const Harvester = (() => {
       }
     }
     _search(a, cx, cy) { a.state = S.SEARCH; a.cx = cx; a.cy = cy; a.searchT0 = this.time; }
+    _grab(a, s, searched) {
+      // a seed with several more beside it is a pile someone dropped: worth a scent trail on the way home
+      let near = 0; if (s.pile) for (const o of this.seeds) if (o.pile === s.pile && o !== s && Math.hypot(o.x - s.x, o.y - s.y) < 0.2) near++;
+      this._takeSeed(s);
+      a.lays = this.p.pileTrail && near >= 3; a.found = { x: a.x, y: a.y };
+      a.searched = searched; a.state = S.PICK; a.t = this.p.pickTime;
+    }
+
+    // ---------- one ant steered by hand ----------
+    // The page sets inFwd (0 to 1) and inTurn (radians a second). Everything else is the ant's own: it picks up a seed
+    // it comes upon, goes down the entrance when it reaches it, and waits its turn in the chamber like any other.
+    take(a) {
+      a.manual = true; a.inFwd = 0; a.inTurn = 0; a.flee = 0; a.follow = false;
+      if (this.isOut(a) && a.state !== S.PICK) { a.state = a.carrying ? S.HOME : a.role === "forager" ? S.SEARCH : S.PATROL; a.searchT0 = this.time; }
+    }
+    release(a) {
+      if (!a.manual) return;
+      a.manual = false; a.inFwd = 0; a.inTurn = 0; a.atEdge = false;
+      if (this.isOut(a) && a.state !== S.PICK) {
+        if (a.carrying || a.role !== "forager" || this.today.over) a.state = S.HOME;
+        else { this._search(a, -a.hx, -a.hy); a.giveUp = this.p.giveUp; }
+      }
+    }
+    // bring a forager up from the deeper nest to wait in the entrance chamber
+    comeUp(a) { if (a.role === "forager" && a.state === S.DEEP) this._wait(a); return a.state === S.CHAMBER; }
+    _manual(a, dt, v) {
+      a.atEdge = false;
+      this._move(a, dt, a.inTurn, 0, v * a.inFwd * (a.carrying ? 0.9 : 1));
+      if (a.carrying && a.lays && a.inFwd) this._dab(a.x, a.y, 0.5 * v * dt / SCENT);
+      if (a.role === "forager" && !a.carrying) {
+        a.state = S.SEARCH;
+        const s = this._seedNear(a.x + Math.cos(a.h) * 0.01, a.y + Math.sin(a.h) * 0.01, this.p.seedSense);
+        if (s) { this._grab(a, s, this.time - a.searchT0); return; }
+      }
+      // at the entrance it goes down, if it has a seed, or the day is over, or it has been out a while
+      if (Math.hypot(a.x, a.y) < 0.05 && (a.carrying || this.today.over || this.time - a.tripT0 > 30)) {
+        if (a.mem && a.carrying) { a.mem.x += a.hx + a.x; a.mem.y += a.hy + a.y; }
+        a.state = S.ENTER; a.t = this.p.tunnelTime;
+      }
+    }
 
     // ---------- patrollers ----------
     _restPatroller(a) {

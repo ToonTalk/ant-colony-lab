@@ -65,7 +65,7 @@ function stepHarvester(dt) {
   if (c.wantBorn > 0 && w.ants.length < w.p.maxAnts) { w.hatch(); c.wantBorn--; }
   else if (c.wantGone > 0 && w.ants.length) { w.wish(); c.wantGone--; }
   else c.wantBorn = c.wantGone = 0;
-  w.advance(dt, hSpeed > H_ANT_TIME ? "colony" : "ant");
+  w.advance(dt, hClockSpeed() > H_ANT_TIME ? "colony" : "ant");
   hSync();
 }
 // one frame on the Colony page: `dt` is real seconds
@@ -76,11 +76,17 @@ function hFrame(dt) {
   for (const l of c.licks) l.t += dt;
   c.licks = c.licks.filter(l => l.t < 0.3);
   // in ant time nothing happens outside from the heat of the day until the next sunrise, so the night is skipped
-  if (hSpeed <= H_ANT_TIME && w.today.over && !w.dead && !w.ants.some(a => w.isOut(a))) {
+  const speed = hClockSpeed();            // the Clock slider, held down to ant time while the view from the ground is open
+  if (speed <= H_ANT_TIME && w.today.over && !w.dead && !w.ants.some(a => w.isOut(a))) {
     c.nightT += dt;
-    if (c.nightT > 5) { c.nightT = 0; w.skipNight(); flashTip("The colony stayed in until the next sunrise. The night was skipped."); }
+    if (c.nightT > 5) {
+      c.nightT = 0; w.skipNight();
+      const words = "The colony stayed in until the next sunrise. The night was skipped.";
+      if (ant3d.on) a3Toast(words); else flashTip(words);
+    }
   } else c.nightT = 0;
-  stepHarvester(dt * hSpeed);
+  if (ant3d.on) a3Input();
+  stepHarvester(dt * speed);
 }
 const hSpeedWords = s => s === 1 ? "real time" : s <= 30 ? s + " times real time" : s === 60 ? "a minute each second" : s < 3600 ? (s / 60) + " minutes each second" : s === 3600 ? "an hour each second" : s < 86400 ? (s / 3600) + " hours each second" : "a day each second";
 
@@ -116,6 +122,7 @@ function hLick(x, y) {
   hSync();
 }
 function hRestart(words) {      // a new colony on new ground
+  if (ant3d.on || ant3d.choosing) a3Close();
   const size = colony.sizeMul, W = colony.W, H = colony.H;
   colony = colonies.harvester = makeHarvester((Math.random() * 1e9) | 1);
   colony.sizeMul = size; colony.W = W; colony.H = H;
@@ -128,6 +135,7 @@ function hRestart(words) {      // a new colony on new ground
 function reground() { ground = makeGround(colony.W, colony.H, groundSeed, false); drawNestOnGround(); }
 function setEngine(kind) {
   if (labBusy || kind === engine || (kind !== "classic" && kind !== "harvester")) return;
+  if (ant3d.on || ant3d.choosing) a3Close();
   colonies[engine] = colony;
   if (!colonies[kind]) colonies[kind] = makeColony(kind, (Math.random() * 1e9) | 1);
   engine = kind; colony = colonies[kind];
@@ -217,12 +225,14 @@ function drawCutaway() {
     else { glow = colonyTime ? 0 : Math.min(1, a.e / p.leaveAt); waiting++; }
     if (shown++ > 40) continue;
     if (glow > 0.05) { g.fillStyle = `rgba(255, 196, 92, ${0.55 * glow})`; g.beginPath(); g.arc(x, y, 3 + 7 * glow, 0, 7); g.fill(); }
+    if (a.id === ant3d.id) { g.strokeStyle = "#fff4d6"; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 11, 0, 7); g.stroke(); }     // the ant you are following
     drawAnt(g, atlas, x, y, dir, Math.floor(now * 2 + a.id) % 8, sc, seed);
   }
   g.font = "10.5px JetBrains Mono, monospace"; g.fillStyle = "#e9dcc4"; g.textBaseline = "top";
-  g.textAlign = "left"; g.fillText("up to the mound", mid + 15, 3);
+  const narrow = cw < 200;
+  g.textAlign = "left"; g.fillText(narrow ? "way out" : "up to the mound", mid + 15, 3);
   g.fillText(`waiting ${waiting}`, 4, ch - 13);
-  g.textAlign = "right"; g.fillText(`with seeds ${busy}`, mid - 15, 3);
+  g.textAlign = "right"; g.fillText(`${narrow ? "seeds" : "with seeds"} ${busy}`, mid - 15, 3);
   g.fillText(`deeper ${deep}`, cw - 4, ch - 13);
   cut.setAttribute("aria-label", `Inside the entrance chamber: ${waiting} foragers waiting, ${busy} putting down seeds, ${deep} deeper in the nest.`);
 }
@@ -399,4 +409,13 @@ const H_LAB_RULES = `How the simulated ants work. These are red harvester ants, 
 - Every seed carried home goes into the pantry, which holds about ten months of food. Each ant eats from it every day. With food to spare new ants are raised; with an empty pantry ants starve.
 - Each run is a fresh colony on ground 12 metres square with the nest in the middle. A run is either one morning, from just before sunrise to two in the afternoon, with every ant walking, or a number of days in which trips are not walked out but timed, and foragers leave by a rule fitted to real colonies. Repeat number 1 always starts from the same random numbers, repeat 2 from another set, and so on.
 
-What was measured in each run: seeds brought home; foraging trips begun; the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.`;
+What was measured in each run: seeds brought home; foraging trips begun; the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.
+
+What field studies have measured in real red harvester ants. Each line ends with who found it:
+${Harvester.FACTS.filter(f => f.grade === "measured").map(f => `- ${f.says} (${Harvester.cite(f)})`).join("\n")}
+
+Saying where facts come from:
+- Your job is still to help the student think, so don't recite these. But if the student asks whether real ants do something, or how anybody knows, you may give the one line above that bears on it, and then ask how their own results compare with it.
+- Whenever you state a fact about real ants, name who found it, in brackets, exactly as written above, like this: (Beverly et al. 2009). The page turns the name into a link to the paper.
+- Use only the facts and names above. Never invent a source, a number or a finding. If it is not listed, say that you don't know and that it would be a good thing to look up.
+- A setting marked "derived" or "unchecked" in the student's experiment is not a measurement of real ants. Say so if it matters.`;
