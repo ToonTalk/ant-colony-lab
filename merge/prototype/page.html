@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harvester Ant Trail</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Layout: the 3D garden fills the page; controls float over it in the corners. One visual world, so one theme. */
+    --soil: #241c16;
+    --panel: rgba(30, 23, 18, 0.84);
+    --ink: #f5eee2;
+    --muted: #cdbea8;
+    --line: rgba(245, 238, 226, 0.2);
+    --scent: #c48cff;
+    --sugar: #ffe2a3;
+    --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    --font-display: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--soil); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  #panel { -webkit-user-select: text; user-select: text; }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; }
+  button:hover { border-color: var(--ink); }
+  button:focus-visible { outline: 2px solid var(--sugar); outline-offset: 2px; }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--soil); border-color: var(--ink); font-weight: 700; }
+  #goggles[aria-pressed="true"] { background: var(--scent); border-color: var(--scent); color: #1c1024; }
+  #drop[aria-pressed="true"], #eyes[aria-pressed="true"], #steer[aria-pressed="true"] { background: var(--sugar); border-color: var(--sugar); color: #2a1e08; }
+  .bar { position: absolute; left: 16px; right: 16px; top: 14px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; pointer-events: none; }
+  .bar > * { pointer-events: auto; }
+  .group { display: flex; gap: 6px; align-items: center; background: var(--panel); border-radius: 999px; padding: 5px; backdrop-filter: blur(6px); }
+  .group .label { color: var(--muted); padding: 0 6px 0 10px; font-size: 13px; }
+  .group button { border-color: transparent; }
+  .group button:hover { border-color: var(--line); }
+  h1 { font-family: var(--font-display); font-size: 17px; font-weight: 700; margin: 0; padding: 8px 14px; background: var(--panel); border-radius: 999px; }
+  h1 span { color: var(--muted); font-weight: 400; font-style: italic; }
+  .spacer { flex: 1 1 0; }
+  #bottom { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; flex-wrap: wrap-reverse; gap: 10px 16px; align-items: flex-end; justify-content: space-between; pointer-events: none; }
+  #bottom > * { pointer-events: auto; }
+  #stats { display: grid; grid-template-columns: repeat(4, auto); gap: 4px 18px; margin: 0; background: var(--panel); border-radius: 14px; padding: 10px 16px; backdrop-filter: blur(6px); font-variant-numeric: tabular-nums; }
+  #stats dt { color: var(--muted); font-size: 12px; grid-row: 1; }
+  #stats dd { margin: 0; font-size: 20px; font-weight: 700; grid-row: 2; }
+  #lower { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: 1 1 320px; max-width: 640px; margin-left: auto; }
+  #antBar { display: none; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--panel); border-radius: 16px; padding: 10px 12px 10px 16px; backdrop-filter: blur(6px); width: 100%; }
+  #story { flex: 1 1 100%; font-size: 16px; }
+  #chooseBar { display: none; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--panel); border-radius: 16px; padding: 10px 12px 10px 16px; backdrop-filter: blur(6px); width: 100%; font-size: 16px; }
+  #chooseBar span { flex: 1 1 200px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+  #smell { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+  #smell b { display: block; width: 64px; height: 10px; border-radius: 999px; background: rgba(245, 238, 226, 0.14); overflow: hidden; }
+  #smell b:first-of-type { transform: scaleX(-1); }
+  #smell i { display: block; height: 100%; width: 0; background: var(--scent); border-radius: 999px; transition: width 0.1s; }
+  #hint { color: var(--ink); background: rgba(30, 23, 18, 0.55); border-radius: 999px; padding: 4px 12px; font-size: 13px; text-align: center; }
+  #pad { display: none; gap: 10px; }
+  #pad button { width: 58px; height: 58px; padding: 0; font-size: 22px; background: var(--panel); touch-action: none; user-select: none; }
+  #toast { position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%); background: var(--ink); color: var(--soil); border-radius: 999px; padding: 8px 16px; font-weight: 700; opacity: 0; transition: opacity 0.25s; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+  #toast.show { opacity: 1; }
+  #panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(400px, 100%); background: rgba(24, 18, 14, 0.95); border-left: 1px solid var(--line); padding: 20px 22px 28px; overflow-y: auto; transform: translateX(100%); transition: transform 0.25s; }
+  #panel.open { transform: none; }
+  #panel h2 { font-family: var(--font-display); font-size: 19px; margin: 0 0 8px; text-wrap: balance; }
+  #panel h3 { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 22px 0 6px; }
+  #panel ol, #panel ul { margin: 0; padding-left: 20px; }
+  #panel li { margin: 6px 0; }
+  #panel p { margin: 8px 0; }
+  #panel .small { color: var(--muted); font-size: 13.5px; }
+  #panel .head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--scent); vertical-align: -1px; margin-right: 4px; }
+  #nogl { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; padding: 24px; text-align: center; background: var(--soil); }
+  @media (max-width: 640px) {
+    #stats { gap: 2px 12px; padding: 8px 12px; }
+    #stats dd { font-size: 16px; }
+    h1 span { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { #toast, #panel { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="A patch of dry ground with a harvester ant nest and fallen seeds, seen in 3D"></canvas>
+
+<div class="bar">
+  <h1>Harvester Ant Trail <span>Messor barbarus</span></h1>
+  <div class="group" role="group" aria-label="View">
+    <button id="vColony" type="button" aria-pressed="true">Whole colony</button>
+    <button id="vAnt" type="button" aria-pressed="false">One ant</button>
+  </div>
+  <div class="group">
+    <button id="goggles" type="button" aria-pressed="false">Smell goggles</button>
+    <button id="drop" type="button" aria-pressed="false">Scatter seeds</button>
+  </div>
+  <div class="group" role="group" aria-label="Speed">
+    <span class="label">Speed</span>
+    <button id="sp1" type="button" aria-pressed="false">1×</button>
+    <button id="sp4" type="button" aria-pressed="true">4×</button>
+    <button id="sp16" type="button" aria-pressed="false">16×</button>
+    <button id="sp60" type="button" aria-pressed="false">60×</button>
+    <button id="pause" type="button">Pause</button>
+  </div>
+  <span class="spacer"></span>
+  <div class="group">
+    <button id="again" type="button">Start again</button>
+    <button id="about" type="button">What am I seeing?</button>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<div id="bottom">
+  <dl id="stats">
+    <dt>Time</dt><dd id="sTime">0:00</dd>
+    <dt>Ants outside</dt><dd id="sOut">0</dd>
+    <dt>Seeds in the nest</dt><dd id="sHome">0</dd>
+    <dt>Seeds on the ground</dt><dd id="sLeft">0</dd>
+  </dl>
+  <div id="lower">
+    <div id="pad">
+      <button id="padL" type="button" aria-label="Turn left">&#9664;</button>
+      <button id="padF" type="button" aria-label="Walk forward">&#9650;</button>
+      <button id="padR" type="button" aria-label="Turn right">&#9654;</button>
+    </div>
+    <div id="chooseBar">
+      <span>Tap the ant you want to follow.</span>
+      <button id="newScout" type="button">Start as a new scout</button>
+      <button id="cancelChoose" type="button">Cancel</button>
+    </div>
+    <div id="antBar">
+      <span id="story"></span>
+      <div id="smell" aria-label="How much scent each antenna smells">
+        <span>Left antenna</span><b><i id="smL"></i></b><b><i id="smR"></i></b><span>Right antenna</span>
+      </div>
+      <div class="acts">
+        <button id="steer" type="button" aria-pressed="false">Steer it yourself</button>
+        <button id="eyes" type="button" aria-pressed="false">Ant's eyes</button>
+        <button id="another" type="button">Choose another</button>
+      </div>
+    </div>
+    <div id="hint"></div>
+  </div>
+</div>
+
+<aside id="panel" aria-label="What am I seeing?">
+  <div class="head"><h2>What the ants are doing</h2><button id="closePanel" type="button">Close</button></div>
+  <p>These are harvester ants. They live around the Mediterranean and collect seeds.</p>
+  <ol>
+    <li>Scouts wander about looking for seeds. Nobody tells them where the seeds are.</li>
+    <li>An ant that finds one seed on its own just carries it home.</li>
+    <li>An ant that finds a patch of seeds carries one home and dabs scent on the ground as it goes.</li>
+    <li>More ants set out from the nest. They follow the scent with their antennae, and each one that comes back with a seed adds more scent.</li>
+    <li>Scent fades. When the seeds are gone nobody tops the trail up, and it slowly disappears.</li>
+    <li>No ant is in charge. The trail comes from many ants each following these simple rules.</li>
+  </ol>
+  <h3>Things to try</h3>
+  <ul>
+    <li>Watch the ants make a line. Then turn on <b>Smell goggles</b> to see why.</li>
+    <li>Choose <b>One ant</b> and tap <b>Start as a new scout</b>. Then <b>Steer it yourself</b>: find the seeds, carry one home, and watch others follow your trail.</li>
+    <li>While you steer, watch the two antenna bars. Can you stay on a trail by turning toward the stronger side?</li>
+    <li>Seeds lie in small clumps all over the patch. When one clump is gone, the colony has to find the next. How many can you find as a scout?</li>
+    <li>Use <b>Scatter seeds</b> near the nest and far away. Which clump is cleared first?</li>
+    <li>Find a seed lying on its own. Does the ant that takes it leave a trail?</li>
+  </ul>
+  <h3>Smell goggles</h3>
+  <p><span class="swatch"></span>The glow is a picture of a smell. Ants cannot see it. They smell it with their antennae, a little on the left and a little on the right, and turn toward the stronger side. A faint glow is one ant's trail. A bright one has been walked by many.</p>
+  <h3>For grown-ups: what is known and what is guessed</h3>
+  <ul class="small">
+    <li><b>From the research literature:</b> a harvester ant carries a lone seed home, but lays an odour trail from the tip of its abdomen when it finds a patch; nestmates follow the trail out and add to it on the way back. Workers come in several sizes.</li>
+    <li><b>Guessed, not yet checked:</b> walking speed, how long the scent lasts (set to 10 minutes), how many seeds make a patch, and how the nest decides how many ants to send out.</li>
+    <li>Real harvester ants also wear permanent paths that last for years. This model has only the short-lived scent trail.</li>
+    <li>The nest entrance is drawn bigger than life, the antennae sense a little wider than real ones, and ants walk through each other.</li>
+    <li>Ants find their way home by keeping track of their own steps and turns, with small errors.</li>
+  </ul>
+</aside>
+
+<div id="nogl"><p>The 3D view could not start. Check that you are online and that 3D graphics (WebGL) are switched on in this browser, then reload.</p></div>
+
+<!--THREE-->
+<script>
+/*MODEL*/
+</script>
+<script>
+/*VIEW*/
+</script>
+</body>
+</html>
