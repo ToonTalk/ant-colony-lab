@@ -14,7 +14,7 @@ Users may be anywhere in the world and any age in the range.
 - Branch `harvester-engine`, in the clone at `C:\Users\toont\ant-playground-merge`. `main` and `C:\Users\toont\ant-sprite` are untouched and stay so.
 - **Step one, done.** The colony's 36 state variables live in one object, `colony`. No change in behaviour. See `STEP1.md`.
 - **Fact sheet for foraging and patrolling, done.** See `FACTS-foraging.md`. It ends with ten things that must hold in the engine.
-- **Step two, done except for the Science lab.** The harvester engine is behind `colony`, switchable with the old one, with its ten tests, the table of facts, the two clocks and the entrance chamber picture. See `STEP2.md`. Still to do: let the Science lab run harvester colonies.
+- **Step two, done.** The harvester engine is behind `colony`, switchable with the old one, with its ten tests, the table of facts, the two clocks, the entrance chamber picture, and the Science lab running either kind of ants. See `STEP2.md`.
 - **Step three, not started.** The 3D view.
 
 ## Decisions made (by Ken unless marked)
@@ -26,6 +26,8 @@ Users may be anywhere in the world and any age in the range.
 - While you are an ant you cannot talk to Aunt Hillary.
 - The time scale is adjustable, from real time to about a day per second, so hunger and growth still happen.
 - The 2D view stays for now. It will probably go later.
+- The page opens on the playground ants, at least until step three (21 November).
+- The rate rule's time slot is taken as one second (21 November).
 - Claude commits, on this branch. Ken pushes.
 - Check the literature before building each behaviour: mechanisms first, numbers after, one sourced fact sheet per behaviour.
 
@@ -58,7 +60,7 @@ What was built (all six are done; `STEP2.md` has the results):
 
 What is left of step two:
 
-- The Science lab runs only the playground ants. Give it harvester colonies, with measures of their own (trips, trip length, seeds home, foragers out) and the settings marked `lab` in `FACTS`.
+- Ask a real AI: do Aunt Hillary and the lab guide name their sources when given them?
 - Open the artifact edition on claude.ai once. The page is now about 1 MB.
 - Mention the harvester ants in the README and the making-of page.
 
@@ -74,7 +76,7 @@ Brood and queen care, cleaning and the midden, guard duty, and how ants switch t
 
 - Walking speed, measured directly. The 3 cm/s in the fact sheet is arithmetic.
 - How this species finds its way home.
-- The time slot in the published rate rule. The paper was read again on 21 November and does not say; one second is assumed.
+- The time slot in the published rate rule. The paper does not say; Ken agreed to one second.
 - Departures "25 to 30 a second" (Gordon 2025) against 30 a minute (Schafer et al. 2006). Read the passage in full.
 - How the 50 patrollers divide between the mound and the trails, and how a forager tells the two kinds apart.
 - Whether the colony forages again in the evening. The engine says no.
@@ -84,8 +86,8 @@ Brood and queen care, cleaning and the midden, guard duty, and how ants switch t
 ## Working notes
 
 - Build: `python3 tools/build.py` (`python` on Ken's Windows machine). It puts `src/harvester.js` and `src/harvester-page.js` into the page.
-- Engine tests: `node tests/harvester.mjs`. No page, about a minute. 16 checks pass.
-- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it). 26 checks pass on this branch.
+- Engine tests: `node tests/harvester.mjs`. No page, about a minute. 17 checks pass.
+- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it). 28 checks pass on this branch.
 - Is the playground engine still the same? Save an earlier build as `baseline.html` beside `index.html` and run `node merge/compare.mjs`.
 - Prototype tests: `node merge/prototype/test.js`.
 - Committed files use LF line endings.

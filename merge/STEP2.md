@@ -25,8 +25,8 @@ The small picture on the ground, "Inside the entrance", shows the chamber: who i
 | `src/harvester-page.js` | How the page uses it: `makeHarvester`, the tools, the clock, the chamber picture, what Aunt Hillary is told. |
 | `src/index.src.html` | `makeColony(kind, seed)`, the two buttons, and one-line branches where the two kinds differ. |
 | `tools/build.py` | Puts the two `.js` files into the page's script. |
-| `tests/harvester.mjs` | 16 checks on the engine, in Node. The first ten are the fact sheet's ten lines. |
-| `tests/run.mjs` | The page's 21 checks, plus 5 for the harvester ants. |
+| `tests/harvester.mjs` | 17 checks on the engine, in Node. The first ten are the fact sheet's ten lines. |
+| `tests/run.mjs` | The page's 21 checks, plus 7 for the harvester ants. |
 
 ## The six things the plan asked for
 
@@ -52,7 +52,7 @@ The small picture on the ground, "Inside the entrance", shows the chamber: who i
 
 ## Standing requirements
 
-- **One table feeds both.** `Harvester.FACTS` has 74 entries: 28 measured, 11 derived, 35 unchecked. The engine takes every default from it. A check fails if a measured or derived entry names no source, or if a source is never used.
+- **One table feeds both.** `Harvester.FACTS` has 75 entries: 29 measured, 11 derived, 35 unchecked. The engine takes every default from it. A check fails if a measured or derived entry names no source, or if a source is never used.
 - **Citations on the settings.** Under the colony, "Where the numbers come from" shows seven settings you can change, each with its grade, a sentence and links to the papers, and below them the whole table. The Science lab's ten settings belong to the playground ants and are now marked unchecked, and the lab says so.
 - **Citations in the guide.** Aunt Hillary is given the table, each line with its grade and source, and is told to name the source when she states a fact about real ants. The page turns a name such as "Gordon 2002" in her answer into a link to the paper.
 - **The classic engine is unchanged.** `merge/compare.mjs` against the build before this step: 18 seeded lab runs identical, and the same six fingerprints as in step 1 (`2e7e7f6a 397af529 2ef7b48b 6aeec96b d25ede93 c2b9299c`).
@@ -69,14 +69,41 @@ The small picture on the ground, "Inside the entrance", shows the chamber: who i
 - **Lead is hidden** for harvester ants. Walking speed, the Time slider and the rules panel belong to the playground ants only.
 - **Patrollers eaten or removed are replaced at the next sunrise** from inside the nest. How ants change task belongs to a later fact sheet.
 
+## The Science lab (added later the same day)
+
+The lab's form now starts with the same two buttons. With **Harvester ants** chosen:
+
+- **Nine settings**, taken from the entries of `FACTS` marked `lab`: foragers, walking speed, seeds on the ground, meetings needed, dampness, the too-hot limit, the hottest the ground gets, seeds eaten a day, and **patrollers taken away each morning** (none, mound, trail, both). That last one is Gordon's 2002 field experiment. Each setting shows its grade, a sentence and links to the papers, both in the list of things kept the same and under the one being changed.
+- **A run is one morning or a number of days.** A morning is ant time, from five minutes before sunrise to two in the afternoon, and takes about 2 seconds a colony. 3, 10, 30 or 100 days are colony time.
+- **Eight measures**: seeds brought home, foraging trips, average trip in minutes, minutes after sunrise until the first forager left, most foragers out at once, ants at the end, ants that starved, pantry at the end.
+- **Five starter experiments**, a chart, the table, the spreadsheet and the lab guide, which is given the harvester ants' rules and, for the settings that were changed, how sure we are of them.
+- **Watch** replays a harvester run step for step and ends on the row's numbers. At 1× a minute goes by each second (a morning) or an hour each second (days).
+
+Choosing the other kind of ants clears the results on show. `tests/run.mjs` has two more checks for this, 28 in all, and `tests/harvester.mjs` one more, 17 in all.
+
+A first experiment, 12 colonies, one morning each:
+
+| Seeds per square metre | Average trip (min) | Seeds home |
+|---|---|---|
+| 1.25 | 24 | 940 |
+| 2.5 | 17 | 1,630 |
+| 5 | 13 | 2,300 |
+| 10 | 9 | 3,180 |
+
+Things to know about the lab:
+
+- **Ants at the end says little.** Every colony starts with the pantry 70% full, so the queen lays in all of them and they reach 160 ants within a month whatever the seeds. Pantry at the end is the measure that separates them.
+- **Dampness has little effect in colony time** unless it is very low, because the rule's gain stays above 1.
+- **In a replay of days, ants are drawn about where they would be.** Trips are timed there, not walked.
+
 ## Not done in this step
 
-- **The Science lab does not run harvester colonies yet.** The engine is ready for it (seeded, a square 12 m ground by default, the lab ranges are in `FACTS`). It needs its own measures: trips, trip length, seeds home, foragers out.
-- **The artifact edition was built but not opened** on claude.ai. The page grew from 913 KB to 1,012 KB.
+- **The artifact edition was built but not opened** on claude.ai. The page grew from 913 KB to 1,026 KB.
 - **README and the making-of page** do not mention the harvester ants.
+- **No real AI was asked.** What Aunt Hillary and the lab guide are sent is checked; whether they then name their sources is not.
 
-## Questions for Ken
+## Questions, and Ken's answers (21 November)
 
-1. The fact sheet says departures can peak at 25 to 30 **a second** (Gordon 2025), but 30 **a minute** elsewhere (Schafer et al. 2006). A check of the paper found the words "about 25–30 ants per second, at which foragers leave the nest on the trail". The engine uses neither number. Worth reading that passage in full.
-2. The Prabhakar paper does not give the length of a time slot. One second is assumed, which makes the units of the rule agree. It also does not say what became of the foragers that were removed.
-3. Should the page open on the harvester ants, or stay on the playground ants until step 3?
+1. The fact sheet says departures can peak at 25 to 30 **a second** (Gordon 2025), but 30 **a minute** elsewhere (Schafer et al. 2006). A check of the paper found the words "about 25–30 ants per second, at which foragers leave the nest on the trail". The engine uses neither number. Worth reading that passage in full. *Ken: ok.*
+2. The Prabhakar paper does not give the length of a time slot. One second is assumed, which makes the units of the rule agree. It also does not say what became of the foragers that were removed. *Ken: ok.*
+3. Should the page open on the harvester ants, or stay on the playground ants until step 3? *Ken: stay on the playground ants.*

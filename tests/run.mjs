@@ -448,6 +448,91 @@ await test("every setting shows where its number comes from, or says it is unche
   return `${s.rows.length} harvester settings and ${s.lab.length} Science lab settings`;
 });
 
+await test("Science lab, harvester ants: the form shows each setting's source; a morning repeats exactly; taking patrollers away stops it", async () => {
+  const s = await run(`location.hash = "#science"; await new Promise(r => setTimeout(r, 100));
+    const live = () => JSON.stringify({ kind, ants: ants.length, pantry, W, H, simTime, crumbs: crumbs.length, delivered, born: tally.born });
+    const before = live();
+    $("sk-harvester").click();
+    const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); $(id).dispatchEvent(new Event("change", { bubbles: true })); };
+    const form = { kind: labKind, params: [...$("s-a").options].map(o => o.value), measures: [...$("s-measure").options].map(o => o.textContent), ideas: $("s-ideas").children.length,
+      mins: $("s-mins-box").style.display, len: $("s-hlen-box").style.display, grade: $("s-grade").textContent,
+      fixed: [...$("s-fixed").children].map(el => ({ id: el.dataset.p, grade: el.querySelector(".grade")?.textContent || "", link: el.querySelector("a.cite")?.href || "" })) };
+    $("s-ideas").children[1].click();          // "What happens if the patrollers are taken away?"
+    const idea = { a: $("s-a").value, av: $("s-a-values").value, len: $("s-hlen").value, hint: $("s-a-hint").textContent, link: $("s-a-hint").querySelector("a.cite")?.href, count: $("s-count").textContent };
+    set("s-a-values", "none, trail"); set("s-reps", 1);
+    const plan = labPlan();
+    const t0 = performance.now(), rows = await labRun(plan), ms = performance.now() - t0, again = await labRun(plan);
+    $("sk-classic").click();
+    const back = { kind: labKind, params: $("s-a").options.length, mins: $("s-mins-box").style.display, empty: $("s-empty").style.display };
+    location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
+    return { form, idea, plan: { kind: plan.kind, clock: plan.clock, seconds: plan.seconds, fixed: plan.fixed }, rows, same: JSON.stringify(rows) === JSON.stringify(again), restored: before === live(), busy: labBusy, back, secs: Math.round(ms / 100) / 10 };`);
+  assert(s.form.kind === "harvester" && s.form.params.includes("seedDensity") && s.form.params.includes("takeAway") && s.form.params.length === 9 && s.form.ideas === 5, JSON.stringify(s.form.params));
+  assert(s.form.measures.includes("Foraging trips") && s.form.measures.includes("Average trip (minutes)") && s.form.mins === "none" && s.form.len === "" && /how sure we are/.test(s.form.grade), JSON.stringify(s.form.measures));
+  assert(s.form.fixed.length === 9 && s.form.fixed.every(f => /^https?:/.test(f.link) || /unchecked/.test(f.grade)), "each setting should show a source or say unchecked: " + JSON.stringify(s.form.fixed));
+  assert(s.idea.a === "takeAway" && s.idea.av === "none, mound, trail, both" && s.idea.len === "morning" && /Choose from: none, mound, trail, both/.test(s.idea.hint) && /stanford/.test(s.idea.link) && /12 colonies/.test(s.idea.count), JSON.stringify(s.idea));
+  assert(s.plan.kind === "harvester" && s.plan.clock === "ant" && s.plan.seconds === 29100 && s.plan.fixed.foragers === 120 && s.plan.fixed.seedDensity === 5, JSON.stringify(s.plan));
+  assert(s.rows.length === 2 && s.same, "the same plan should give the same rows");
+  const [none, trail] = s.rows;
+  assert(none.takeAway === "none" && none.trips > 800 && none.home > 700 && none.tripMin > 7 && none.tripMin < 27 && none.first > 3 && none.first < 40 && none.outMax > 80 && none.survived === "yes", JSON.stringify(none));
+  assert(trail.takeAway === "trail" && trail.trips === 0 && trail.home === 0 && trail.tripMin === "" && trail.first === "" && trail.outMax === 0, JSON.stringify(trail));
+  assert(s.restored && !s.busy, "the live colony should be exactly as it was");
+  assert(s.back.kind === "classic" && s.back.params === 10 && s.back.mins === "" && s.back.empty === "", JSON.stringify(s.back));
+  return `left alone ${none.trips} trips and ${none.home} seeds in a morning, none with the trail patrollers taken away; ${s.secs} s for two colonies`;
+});
+
+await test("Science lab, harvester ants: days by the rate rule, with chart, table, spreadsheet and guide; a replay ends on the row's numbers", async () => {
+  const s = await run(`location.hash = "#science"; await new Promise(r => setTimeout(r, 100));
+    const live = () => JSON.stringify({ kind, ants: ants.length, pantry, W, H, simTime, crumbs: crumbs.length, delivered, born: tally.born });
+    const before = live();
+    $("sk-harvester").click();
+    const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); $(id).dispatchEvent(new Event("change", { bubbles: true })); };
+    set("s-a", "seedDensity"); set("s-a-values", "0.5, 5"); set("s-hlen", "30"); set("s-reps", 1); $("s-guess").value = "More seeds, more ants";
+    await labGo();
+    const rows = lab.rows, head = [...$("s-table").tHead.rows[0].cells].map(c => c.textContent), summary = $("s-summary").textContent;
+    set("s-measure", "pantryEnd"); const title = document.querySelector("#s-chart .title").textContent, dots = document.querySelectorAll("#s-chart .dot").length;
+    const csv = labTable(",").trim().split("\\r\\n"), brief = labBrief();
+    let got = null; ai.provider = "claude"; sampleFn = async msgs => { got = msgs[0].content; return { text: "What do you notice?" }; };
+    await labAsk("Why did the pantry go down?");
+    // watch the days run, then a morning with every ant walking
+    const end = () => ({ home: colony.world.delivered, trips: colony.world.tally.departures, antsEnd: colony.world.ants.length, starved: colony.world.tally.starved, pantryEnd: Math.round(1000 * colony.world.pantry / colony.world.pantryMax) / 10 });
+    const pick = r => ({ home: r.home, trips: r.trips, antsEnd: r.antsEnd, starved: r.starved, pantryEnd: r.pantryEnd });
+    const replay = async row => {
+      $("s-table").tBodies[0].rows[row.run - 1].cells[0].querySelector("button").click();
+      const o = { shown: $("s-watch").style.display !== "none" && labBusy && watch.kind === "harvester", what: $("w-what").textContent, label: $("w-home-label").textContent };
+      watch.playing = true; watch.speed = 64; for (let i = 0; i < 40; i++) watchFrame(0.05);
+      o.mid = watch.done; o.midClock = $("w-clock").textContent;
+      $("w-time").value = $("w-time").max; $("w-time").dispatchEvent(new Event("input", { bubbles: true }));
+      for (let i = 0; i < 20000 && !watch.ended; i++) { watchFrame(0.016); if (i % 50 === 0) await labBreath(); }
+      o.ended = watch.ended; o.got = end(); o.want = pick(row); o.words = $("w-end").textContent; o.clock = $("w-clock").textContent; o.drawn = $("w-canvas").width > 0 && $("w-home").textContent === String(colony.world.delivered);
+      $("w-time").value = 2; $("w-time").dispatchEvent(new Event("input", { bubbles: true }));
+      for (let i = 0; i < 400 && watch.seeking; i++) watchFrame(0);
+      o.back = watch.done; o.rate = watch.rate;
+      $("w-close").click();
+      return o;
+    };
+    const days = await replay(rows[1]);
+    set("s-a", "leaveAt"); set("s-a-values", "4"); set("s-hlen", "morning"); await labGo();
+    const morning = await replay(lab.rows[0]), morningRow = lab.rows[0];
+    $("sk-classic").click(); location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
+    return { rows, head, summary, title, dots, csvHead: csv[0], csvFirst: csv[1], brief: brief.slice(0, 1300), sys: got.slice(0, 200), guide: /Ask before you tell/.test(got) && /Foragers go out only after trail patrollers come back safely/.test(got) && !/scent half-life/.test(got),
+      days, morning, morningRow, closed: !watch && !labBusy, restored: before === live() };`);
+  const [poor, rich] = s.rows;
+  assert(s.rows.length === 2 && poor.seedDensity === 0.5 && rich.seedDensity === 5 && rich.home > poor.home * 3 && rich.pantryEnd > poor.pantryEnd + 10 && rich.tripMin < poor.tripMin, JSON.stringify(s.rows));
+  assert(s.head.includes("Seeds per square metre") && s.head.includes("Seeds brought home") && /each run for 30 days/.test(s.summary) && s.title === "Pantry at the end (%)" && s.dots === 2, s.head.join(" | ") + " / " + s.summary);
+  assert(/^Run,Foragers,Walking speed \(m\/s\),Seeds per square metre,/.test(s.csvHead) && /Length of run/.test(s.csvHead) && /,30 days,/.test(s.csvFirst), s.csvHead + " / " + s.csvFirst);
+  assert(/Changed: Seeds per square metre, values 0.5, 5/.test(s.brief) && /About "Seeds per square metre" \(it starts at 5\):.*\[derived: Beverly et al. 2009\]/.test(s.brief) && /Each colony ran for 30 days;/.test(s.brief) && /More seeds, more ants/.test(s.brief), s.brief);
+  assert(s.guide, "the guide should get the harvester ants' rules: " + s.sys);
+  for (const [name, o] of [["days", s.days], ["morning", s.morning]]) {
+    assert(o.shown && o.label === "Seeds" && o.mid > 0 && o.ended && o.drawn, name + ": " + JSON.stringify({ shown: o.shown, label: o.label, mid: o.mid, ended: o.ended, drawn: o.drawn }));
+    assert(JSON.stringify(o.got) === JSON.stringify(o.want), `${name}: the replay should end on the row's numbers: ${JSON.stringify(o.got)} vs ${JSON.stringify(o.want)}`);
+    assert(/numbers in row/.test(o.words) && o.back === 2 * o.rate, `${name}: ${o.words}; jumping back gave step ${o.back}`);
+  }
+  assert(/^day 30, 05:55$/.test(s.days.clock) && /an hour goes by each second/.test(s.days.what) && /^day 1, 14:00$/.test(s.morning.clock) && /a minute goes by each second/.test(s.morning.what), s.days.clock + " / " + s.morning.clock);
+  assert(s.morningRow.trips > 800 && s.closed && s.restored, JSON.stringify({ trips: s.morningRow.trips, closed: s.closed, restored: s.restored }));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `30 days: pantry ${poor.pantryEnd}% with few seeds, ${rich.pantryEnd}% with many; both replays end on their rows`;
+});
+
 await page.close();
 if (page.errors.length) console.log("\npage errors:\n  " + [...new Set(page.errors)].join("\n  "));
 const failed = results.filter(r => !r.ok).length;

@@ -56,16 +56,16 @@ const Harvester = (() => {
     { id: "bothSmells", value: true, unit: "", grade: M, says: "A waiting forager needs both the smell of a forager and the smell of a seed. Either alone does nothing.", sources: ["pinter2013"] },
 
     // ---- settings the engine uses ----
-    { id: "foragers", value: 120, unit: "ants", grade: D, set: true, lab: { min: 20, max: 160, whole: true, name: "Foragers" },
+    { id: "foragers", value: 120, unit: "ants", grade: D, set: true, lab: { min: 20, max: 160, whole: true, name: "Foragers at the start", short: "Foragers", values: "30, 60, 120, 160" },
       says: "Each forager on the screen stands for five real ones: about 120 stand in for about 600.", sources: ["schafer2006"] },
     { id: "standIn", value: 5, unit: "real ants per ant shown", grade: D, set: true, says: "How many real foragers one ant on the screen stands for.", sources: ["schafer2006"] },
     { id: "trailPatrollers", value: 4, unit: "ants", grade: D, set: true, says: "About 50 patrollers are active against about 1,000 foragers, so 6 here: 4 on the trails and 2 on the mound. How the 50 divide between the two kinds was not found.", sources: ["gordon2002"] },
     { id: "moundPatrollers", value: 2, unit: "ants", grade: D, set: true, says: "Nest mound patrollers: see trail patrollers.", sources: ["gordon2002"] },
-    { id: "speed", value: 0.03, unit: "m/s", grade: D, set: true, lab: { min: 0.01, max: 0.08, name: "Walking speed (metres a second)" },
+    { id: "speed", value: 0.03, unit: "m/s", grade: D, set: true, lab: { min: 0.01, max: 0.08, name: "Walking speed (metres a second)", short: "Walking speed (m/s)", values: "0.015, 0.03, 0.045, 0.06" },
       says: "Walking speed, about 3 cm a second. This is arithmetic, not a measurement: a 10.7 m round trip in the 44% of 13.1 minutes not spent searching.", sources: ["beverly2009"] },
     { id: "siteMean", value: 5.4, unit: "m", grade: M, set: true, says: "A trip ends 5.4 m from the nest on average (1.4 to 13 m). The ground shown is about 12 m across, so trips here are a little shorter.", sources: ["beverly2009"] },
     { id: "siteMin", value: 1.4, unit: "m", grade: M, set: true, says: "The nearest a followed trip ended to the nest.", sources: ["beverly2009"] },
-    { id: "seedDensity", value: 5, unit: "seeds per square metre", grade: D, set: true, lab: { min: 0.3, max: 10, name: "Seeds on the ground (per square metre)" },
+    { id: "seedDensity", value: 5, unit: "seeds per square metre", grade: D, set: true, lab: { min: 0.3, max: 10, name: "Seeds on the ground (per square metre)", short: "Seeds per square metre", values: "1.25, 2.5, 5, 10" },
       says: "How thickly seeds lie. Fitted, not measured: set so that a search takes about as long as the measured 56% of a 13-minute trip.", sources: ["beverly2009"] },
     { id: "seedSense", value: 0.02, unit: "m", grade: U, set: true, says: "How close an ant must come to notice a seed." },
     { id: "searchRadius", value: 0.25, unit: "m", grade: U, set: true, says: "A forager starts its search within this distance of the place it was heading for." },
@@ -85,21 +85,23 @@ const Harvester = (() => {
     { id: "patience", value: [240, 300], unit: "s", grade: M, set: true, says: "If no forager returns for 4 to 5 minutes, the foragers waiting in the entrance chamber go down into the deeper nest.", sources: ["pinter2013"] },
     { id: "meetChance", value: 0.5, unit: "chance", grade: U, set: true, says: "Chance that a waiting forager touches antennae with one ant coming in." },
     { id: "exciteLife", value: 20, unit: "s", grade: U, set: true, says: "How long a meeting goes on counting." },
-    { id: "leaveAt", value: 4, unit: "meetings", grade: U, set: true, lab: { min: 1, max: 12, whole: true, name: "Meetings a forager needs before it leaves" },
+    { id: "leaveAt", value: 4, unit: "meetings", grade: U, set: true, lab: { min: 1, max: 12, whole: true, name: "Meetings a forager needs before it leaves", short: "Meetings needed", values: "1, 2, 4, 8, 12" },
       says: "How many recent meetings send a waiting forager out. Nobody has measured a threshold; measured meeting rates run from about 0.7 to 2.7 a second.", sources: ["pinter2013"] },
     { id: "riseDawn", value: 600, unit: "s", grade: U, set: true, says: "Average wait before a forager comes up to the entrance chamber in the morning." },
     { id: "riseAgain", value: 1500, unit: "s", grade: U, set: true, says: "Average wait before a forager that went down comes up again. Set long because foraging recovers slowly after a stoppage of more than 10 minutes.", sources: ["pinter2013"] },
-    { id: "humidity", value: 1, unit: "times ordinary", grade: U, set: true, lab: { min: 0.4, max: 1.6, name: "Dampness of the air (1 = an ordinary day)" },
+    { id: "humidity", value: 1, unit: "times ordinary", grade: U, set: true, lab: { min: 0.4, max: 1.6, name: "Dampness of the air (1 = an ordinary day)", short: "Dampness of the air", values: "0.4, 0.7, 1, 1.3, 1.6" },
       says: "On humid days each returning forager has a stronger effect, and colonies cut back on dry days. That is measured; how much is not, so the size of the effect here is a guess.", sources: ["gordon2013", "gordon2023"] },
     { id: "sunrise", value: 6 * 3600, unit: "s after midnight", grade: U, set: true, says: "Sunrise, taken as 6 o'clock." },
-    { id: "hotLimit", value: 50, unit: "°C", grade: M, set: true, lab: { min: 35, max: 65, name: "Ground too hot to forage (°C)" },
+    { id: "hotLimit", value: 50, unit: "°C", grade: M, set: true, lab: { min: 35, max: 65, name: "Ground too hot to forage (°C)", short: "Too hot to forage (°C)", values: "40, 45, 50, 55" },
       says: "Foraging ends late in the morning, about 11 to noon on a clear summer day, when the ground passes about 50 °C and the air dries.", sources: ["nova2022", "gordon2023"] },
     { id: "dusk", value: 19 * 3600, unit: "s after midnight", grade: U, set: true, says: "If the ground never gets too hot, the colony still comes in at dusk, taken as 7 in the evening." },
     { id: "tempDawn", value: 22, unit: "°C", grade: U, set: true, says: "Ground temperature at sunrise. The curve through the day is a simple one, not measured." },
-    { id: "tempPeak", value: 62, unit: "°C", grade: U, set: true, lab: { min: 30, max: 70, name: "Hottest the ground gets (°C)" }, says: "Ground temperature at its hottest, at 2 in the afternoon. A simple curve, not measured." },
+    { id: "tempPeak", value: 62, unit: "°C", grade: U, set: true, lab: { min: 30, max: 70, name: "Hottest the ground gets (°C)", short: "Hottest ground (°C)", values: "45, 55, 62, 70" }, says: "Ground temperature at its hottest, at 2 in the afternoon. A simple curve, not measured." },
     { id: "moundTrip", value: [60, 180], unit: "s", grade: M, set: true, says: "Nest mound patrollers stay within a few centimetres of the entrance for up to a few minutes.", sources: ["gordon2002"] },
     { id: "circuitTrip", value: [300, 600], unit: "s", grade: M, set: true, says: "The first trail patrollers make zigzag trips of 5 to 10 minutes around the mound.", sources: ["gordon2002"] },
     { id: "trailTrip", value: 1200, unit: "s", grade: M, set: true, says: "Later trail patrollers go out along the foraging directions on trips of about 20 minutes, and settle on a few directions for the day.", sources: ["gordon2002", "greene2007"] },
+    { id: "takeAway", value: "none", unit: "", grade: M, set: true, lab: { options: ["none", "mound", "trail", "both"], name: "Patrollers taken away each morning", short: "Patrollers taken away", values: "none, mound, trail, both" },
+      says: "An experiment done in the field: take the patrollers away as they come out. Taking away the nest mound patrollers stopped foraging in 3 of 3 trials. Taking away the trail patrollers stopped it in 4 of 5 colonies.", sources: ["gordon2002"] },
     { id: "patrollerTellsForager", value: "trail patrollers only", unit: "", grade: U, set: true, says: "Here a forager answers only a returning trail patroller, not a mound patroller. Taking away either kind stops the day (measured), but how a forager tells them apart was not found.", sources: ["gordon2002", "greene2007"] },
     { id: "afternoon", value: "none", unit: "", grade: U, set: true, says: "Here the colony stays in once the ground has been too hot, and does not come out again in the evening. The papers read describe only the morning." },
     // colony time: the published rate rule
@@ -114,7 +116,7 @@ const Harvester = (() => {
     { id: "pileTrail", value: true, unit: "", grade: U, set: true, says: "A scent trail forms only at a pile of seeds that you drop. That is a decision for this page, not a field result: in ordinary foraging these ants lay no trails to food." },
     { id: "trailHalfLife", value: 600, unit: "s", grade: U, set: true, says: "How fast a pile's scent trail fades by half." },
     // pantry, eggs and hunger, carried over from the first engine and stretched to days
-    { id: "eatPerAntPerDay", value: 8, unit: "seeds", grade: U, set: true, lab: { min: 0, max: 30, name: "Seeds eaten a day, for each ant shown" },
+    { id: "eatPerAntPerDay", value: 8, unit: "seeds", grade: U, set: true, lab: { min: 0, max: 30, name: "Seeds eaten a day, for each ant shown", short: "Seeds eaten a day per ant", values: "4, 8, 16, 24" },
       says: "How much the colony eats. Not found yet: set so that a good morning's foraging more than feeds the colony. It waits for the brood fact sheet." },
     { id: "storeDays", value: 300, unit: "days", grade: D, set: true, says: "The pantry holds about ten months of food, because the seed store lasts at least 9 to 12 months.", sources: ["gordon2025"] },
     { id: "pantryStart", value: 0.7, unit: "share", grade: U, set: true, says: "How full the pantry is at the start." },
@@ -293,6 +295,9 @@ const Harvester = (() => {
       // patrollers lost yesterday are replaced from inside the nest (how ants change task comes with a later fact sheet)
       for (const [role, want] of [["mound", p.moundPatrollers], ["trail", p.trailPatrollers]])
         for (let n = this.count(role); n < want && this.count("forager") > 0; n++) { this._newAnt(role); this.tally.promoted++; }
+      // the experimenter's hand: this morning's patrollers are taken away before they can come out
+      if (p.takeAway === "mound" || p.takeAway === "both") this.remove("mound");
+      if (p.takeAway === "trail" || p.takeAway === "both") this.remove("trail");
       for (const a of this.ants) {
         if (this.isOut(a) || a.state === S.HELD) continue;            // a straggler finishes its trip
         a.wentDown = false; a.tripsToday = 0; a.seen = 0; a.e = 0;

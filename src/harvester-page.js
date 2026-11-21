@@ -313,7 +313,7 @@ function hSet(f, v) {
 function hPanel() {
   const box = $("h-settings"), w = hWorld();
   box.textContent = "";
-  for (const f of Harvester.FACTS.filter(f => f.lab && f.id !== "foragers")) {
+  for (const f of Harvester.FACTS.filter(f => f.lab && !f.lab.options && f.id !== "foragers")) {
     const el = document.createElement("div"); el.className = "field fact"; el.dataset.fact = f.id;
     const step = f.lab.whole ? 1 : (f.lab.max - f.lab.min) / 100;
     el.innerHTML = `<label for="hs-${f.id}">${escHtml(f.lab.name)} <output id="ho-${f.id}">${w.p[f.id]}</output></label>` +
@@ -331,3 +331,72 @@ function hPanel() {
     all.appendChild(li);
   }
 }
+
+// ---- the Science lab with harvester colonies ----
+// The settings are the entries of Harvester.FACTS marked `lab`, so each one carries its grade and its sources.
+// A run is one morning with every ant walking (ant time), or a number of days by the rate rule (colony time).
+const H_MORNING = 8 * 3600 + 300;            // from five minutes before sunrise to two in the afternoon
+const H_LAB_DT = 0.5, H_LAB_CHUNK = 600;     // one step of a run: half a second of ant time, or ten minutes of colony time
+const H_LAB_PARAMS = Harvester.FACTS.filter(f => f.lab).map(f => ({
+  id: f.id, name: f.lab.name, short: f.lab.short, def: f.value, values: f.lab.values, min: f.lab.min, max: f.lab.max, whole: f.lab.whole, options: f.lab.options, grade: f.grade, fact: f,
+}));
+const H_LAB_MEASURES = [
+  { id: "home", name: "Seeds brought home" },
+  { id: "trips", name: "Foraging trips" },
+  { id: "tripMin", name: "Average trip (minutes)" },
+  { id: "first", name: "Minutes after sunrise until the first forager left" },
+  { id: "outMax", name: "Most foragers out at once" },
+  { id: "antsEnd", name: "Ants at the end" },
+  { id: "starved", name: "Ants that starved" },
+  { id: "pantryEnd", name: "Pantry at the end (%)" },
+];
+const H_LAB_IDEAS = [
+  { ask: "With more seeds on the ground, do trips get shorter?", a: "seedDensity", av: "1.25, 2.5, 5, 10", show: "tripMin" },
+  { ask: "What happens if the patrollers are taken away?", a: "takeAway", av: "none, mound, trail, both", show: "trips" },
+  { ask: "Does a hotter day mean fewer seeds?", a: "tempPeak", av: "45, 55, 62, 70", show: "home" },
+  { ask: "How many meetings should a forager wait for before it leaves?", a: "leaveAt", av: "1, 2, 4, 8, 12", show: "trips" },
+  { ask: "How many seeds must there be to keep the pantry from running down?", a: "seedDensity", av: "0.5, 1, 2.5, 5", len: "100", show: "pantryEnd" },
+];
+// a grade, the sentence and the papers, for a setting in the form
+const hSourceHtml = f => `<b class="grade ${f.grade}">${gradeWords[f.grade]}</b> ${escHtml(f.says)} ${factSources(f)}`;
+const hLabSteps = plan => Math.round(plan.seconds / (plan.clock === "ant" ? H_LAB_DT : H_LAB_CHUNK));
+// a fresh harvester colony for one run, on the standard patch of ground: 12 metres square, nest in the middle
+function hLabSetup(c, seed) {
+  const opts = {};
+  for (const p of H_LAB_PARAMS) opts[p.id] = c[p.id];
+  colony = makeHarvester(seed, opts);
+  colony.W = LAB_W; colony.H = LAB_H;
+  hFit();
+}
+function hLabStep(clock) { if (clock === "ant") colony.world.step(H_LAB_DT); else colony.world.stepColony(H_LAB_CHUNK); }
+// run one colony and measure it. Measuring only reads, so a replay with the same steps ends on the same numbers.
+async function hLabRunOne(c, seed, plan) {
+  hLabSetup(c, seed);
+  const w = colony.world, S = Harvester.S, steps = hLabSteps(plan), every = plan.clock === "ant" ? 120 : 1;
+  const m = { home: 0, trips: 0, tripMin: "", first: "", outMax: 0, antsEnd: 0, starved: 0, pantryEnd: 0, survived: "yes" };
+  let last = performance.now();
+  for (let i = 0; i < steps && !w.dead && !labStop; i++) {
+    hLabStep(plan.clock);
+    if (i % every === 0) {
+      let out = 0; for (const a of w.ants) if (a.role === "forager" && w.isOut(a)) out++;
+      if (out > m.outMax) m.outMax = out;
+      if (m.first === "" && w.day === 1 && w.today.firstForager !== null) m.first = Math.round((w.today.firstForager - 300) / 6) / 10;
+    }
+    if (i % 32 === 0 && performance.now() - last > 40) { await labBreath(); last = performance.now(); }
+  }
+  if (w.dead) m.survived = "no";
+  m.home = w.delivered; m.trips = w.tally.departures; m.antsEnd = w.ants.length; m.starved = w.tally.starved;
+  m.pantryEnd = Math.round(1000 * w.pantry / w.pantryMax) / 10;
+  if (w.trips.length) m.tripMin = Math.round(w.trips.reduce((s, t) => s + t.t1 - t.t0, 0) / w.trips.length / 6) / 10;
+  return m;
+}
+// what the lab guide is told about how these ants work
+const H_LAB_RULES = `How the simulated ants work. These are red harvester ants, and the simulation follows field studies of real colonies (Deborah Gordon and colleagues). It is still a model: some of its numbers are measured, some are worked out from measurements, and some are guesses, and the student's form says which.
+- Soon after sunrise a few nest mound patrollers come out. When they return, trail patrollers go out. Foragers go out only after trail patrollers come back safely. "Patrollers taken away" removes one or both kinds every morning before they come out.
+- A forager walks out to a place, searches until it finds one seed, and carries it home. It returns to about the same place on its next trip. More seeds on the ground means a shorter search, so a shorter trip. There are no scent trails.
+- Back in the nest, a forager waits in the entrance chamber. It goes out again when it has met enough foragers coming in with seeds ("meetings needed"). So the more foragers return with seeds, the more go out. Damp air makes each meeting more likely to count.
+- When the ground gets hotter than "too hot to forage", no forager leaves and those outside come home. The ground warms from sunrise to its hottest at two in the afternoon. The colony does not come out again that day.
+- Every seed carried home goes into the pantry, which holds about ten months of food. Each ant eats from it every day. With food to spare new ants are raised; with an empty pantry ants starve.
+- Each run is a fresh colony on ground 12 metres square with the nest in the middle. A run is either one morning, from just before sunrise to two in the afternoon, with every ant walking, or a number of days in which trips are not walked out but timed, and foragers leave by a rule fitted to real colonies. Repeat number 1 always starts from the same random numbers, repeat 2 from another set, and so on.
+
+What was measured in each run: seeds brought home; foraging trips begun; the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.`;

@@ -115,7 +115,7 @@ h1 em { font-style: normal; color: var(--ant); }
 #cutaway { width: 100%; height: 124px; display: block; }
 .night-btn { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 12px; background: #f3e7d3; color: #1a1511; padding: 5px 10px; border-radius: 999px; }
 .night-btn:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
-.fact .source, .facts-all li { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
+.fact .source, .facts-all li, .sci-setup .source { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
 .facts-all { display: grid; gap: 6px; padding-left: 18px; margin: 8px 0 0; }
 .grade { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); font-weight: 600; white-space: nowrap; color: var(--fg); }
 .grade.unchecked { border-style: dashed; }
@@ -524,7 +524,12 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
   <section id="view-science" class="science" hidden>
     <div class="panel sci-setup">
       <h2>Set up an experiment</h2>
-      <p class="hint">Run the same colony many times, changing one thing at a time, and see what difference it makes. Each run is a fresh colony on its own patch of ground, with the nest in the middle and the food in a ring around it. It runs fast and out of sight, and the ants follow the same rules as in the Colony.</p>
+      <div class="engine" role="group" aria-label="Which ants">
+        <span class="lbl">Ants</span>
+        <button id="sk-classic" type="button" aria-pressed="true">Playground ants</button>
+        <button id="sk-harvester" type="button" aria-pressed="false">Harvester ants</button>
+      </div>
+      <p class="hint" id="s-intro">Run the same colony many times, changing one thing at a time, and see what difference it makes. Each run is a fresh colony on its own patch of ground, with the nest in the middle and the food in a ring around it. It runs fast and out of sight, and the ants follow the same rules as in the Colony.</p>
       <p class="hint" id="s-grade">These are the playground's own ants. Their rules and numbers were made up to be simple, so every setting here is <b class="grade unchecked">unchecked</b>: none is a measurement of real ants.</p>
       <div class="field">
         <label for="s-a">1. What do you want to change?</label>
@@ -544,9 +549,20 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <input id="s-b-values" type="text" autocomplete="off" spellcheck="false">
         <span class="hint" id="s-b-hint"></span>
       </div>
-      <div class="field">
+      <div class="field" id="s-mins-box">
         <label for="s-mins">3. Each colony runs for <output id="o-mins">5 minutes</output></label>
         <input id="s-mins" type="range" min="1" max="15" value="5">
+      </div>
+      <div class="field" id="s-hlen-box" style="display:none">
+        <label for="s-hlen">3. Each colony runs for</label>
+        <select id="s-hlen">
+          <option value="morning">one morning, with every ant walking</option>
+          <option value="3">3 days, by the rate rule</option>
+          <option value="10">10 days, by the rate rule</option>
+          <option value="30">30 days, by the rate rule</option>
+          <option value="100">100 days, by the rate rule</option>
+        </select>
+        <span class="hint">A morning takes a few seconds for each colony. Over days, trips are timed rather than walked, and foragers leave by a rule fitted to real colonies.</span>
       </div>
       <div class="field">
         <label for="s-reps">4. Repeat each setting <output id="o-reps">3 times</output></label>
@@ -597,7 +613,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <p class="w-stats">
           <span>Ants <b id="w-ants">0</b></span>
           <span>Carrying <b id="w-carry">0</b></span>
-          <span>Crumbs home <b id="w-home">0</b></span>
+          <span><span id="w-home-label">Crumbs</span> home <b id="w-home">0</b></span>
           <span>Pantry <b id="w-pantry">0</b>%</span>
           <span>Starved <b id="w-starved">0</b></span>
         </p>
@@ -2537,7 +2553,13 @@ const LAB_MEASURES = [
 // made up to be simple, so none of them is a measurement of real ants. (The harvester ants' settings are in
 // Harvester.FACTS, each with its source.)
 for (const p of LAB_PARAMS) p.grade = "unchecked";
-const labParam = id => LAB_PARAMS.find(p => p.id === id);
+// The lab runs either kind of ants. The form is set up for one kind at a time, and so are the results on show.
+let labKind = "classic";
+const labPs = () => labKind === "harvester" ? H_LAB_PARAMS : LAB_PARAMS;
+const labMs = () => labKind === "harvester" ? H_LAB_MEASURES : LAB_MEASURES;
+const labParam = id => labPs().find(p => p.id === id);
+// how long each colony ran, in words
+const labLength = x => x.kind !== "harvester" ? `${x.seconds / 60} ${x.seconds === 60 ? "minute" : "minutes"}` : x.clock === "ant" ? "one morning" : `${x.seconds / 86400} days`;
 let labBusy = false, labStop = false, lab = null;   // lab: the last experiment { a, b, rows, guess, seconds, reps, fixed }
 
 // The lab sets the live colony aside and puts it back afterwards.
@@ -2611,7 +2633,7 @@ async function labRun(plan, onProgress) {
       const c = { ...plan.fixed, [plan.a.id]: av };
       if (plan.b) c[plan.b.id] = bv;
       onProgress?.(rows.length, total, c);
-      const m = await labRunOne(c, 7919 * rep + 13, plan.seconds);
+      const m = plan.kind === "harvester" ? await hLabRunOne(c, 7919 * rep + 13, plan) : await labRunOne(c, 7919 * rep + 13, plan.seconds);
       if (!labStop) rows.push({ run: rows.length + 1, ...c, repeat: rep, ...m });
     }
   } finally { labRestore(saved); labBusy = false; }
@@ -2619,17 +2641,44 @@ async function labRun(plan, onProgress) {
 }
 
 // ---- the page ----
-function labFill() {
-  const opts = LAB_PARAMS.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+const LAB_INTRO = {
+  classic: "Run the same colony many times, changing one thing at a time, and see what difference it makes. Each run is a fresh colony on its own patch of ground, with the nest in the middle and the food in a ring around it. It runs fast and out of sight, and the ants follow the same rules as in the Colony.",
+  harvester: "Run the same colony many times, changing one thing at a time, and see what difference it makes. Each run is a fresh colony of harvester ants on ground 12 metres square, with the nest in the middle and seeds scattered all over. It runs out of sight, and the ants follow the same rules as in the Colony.",
+};
+const LAB_GRADE = {
+  classic: `These are the playground's own ants. Their rules and numbers were made up to be simple, so every setting here is <b class="grade unchecked">unchecked</b>: none is a measurement of real ants.`,
+  harvester: `These are red harvester ants, following field studies. Each setting says how sure we are of the number it starts at: <b class="grade measured">measured</b> in a paper, <b class="grade derived">worked out from measurements</b>, or <b class="grade unchecked">unchecked: a guess</b>.`,
+};
+// the form, for the kind of ants chosen
+function labForm() {
+  const ps = labPs(), harv = labKind === "harvester";
+  const opts = ps.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
   $("s-a").innerHTML = opts; $("s-b").innerHTML = `<option value="">Nothing else</option>` + opts;
-  $("s-measure").innerHTML = LAB_MEASURES.map(m => `<option value="${m.id}">${m.name}</option>`).join("");
-  $("s-fixed").innerHTML = LAB_PARAMS.map(p => `<div class="field" data-p="${p.id}"><label for="f-${p.id}">${p.name}</label>` +
+  $("s-measure").innerHTML = labMs().map(m => `<option value="${m.id}">${m.name}</option>`).join("");
+  $("s-fixed").innerHTML = ps.map(p => `<div class="field" data-p="${p.id}"><label for="f-${p.id}">${p.name}</label>` +
     (p.options ? `<select id="f-${p.id}">${p.options.map(o => `<option${o === p.def ? " selected" : ""}>${o}</option>`).join("")}</select>`
-               : `<input id="f-${p.id}" type="number" min="${p.min}" max="${p.max}" step="${p.whole ? 1 : "any"}" value="${p.def}">`) + `</div>`).join("");
+               : `<input id="f-${p.id}" type="number" min="${p.min}" max="${p.max}" step="${p.whole ? 1 : "any"}" value="${p.def}">`) +
+    (p.fact ? `<p class="source">${hSourceHtml(p.fact)}</p>` : "") + `</div>`).join("");
+  $("s-ideas").textContent = "";
+  for (const idea of harv ? H_LAB_IDEAS : LAB_IDEAS) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = idea.ask; b.onclick = () => labIdea(idea); $("s-ideas").appendChild(b); }
+  for (const k of ["classic", "harvester"]) $("sk-" + k).setAttribute("aria-pressed", String(k === labKind));
+  $("s-mins-box").style.display = harv ? "none" : ""; $("s-hlen-box").style.display = harv ? "" : "none";
+  $("s-intro").textContent = LAB_INTRO[labKind]; $("s-grade").innerHTML = LAB_GRADE[labKind];
+  $("w-home-label").textContent = harv ? "Seeds" : "Crumbs";
+  labChoice(true);
+}
+// choosing the other kind of ants starts the lab afresh
+function labSetKind(kind) {
+  if (labBusy && !watch || kind === labKind) return;
+  if (watch) watchClose();
+  labKind = kind; lab = null; labChat.length = 0; $("s-log").textContent = "";
+  $("s-empty").style.display = ""; for (const id of ["s-results", "s-runs", "s-guide"]) $(id).style.display = "none";
+  labForm();
+}
+function labFill() {
   const chips = ["What should I look at first?", "Does this match my guess?", "Why do the repeats differ?", "What should I try next?"];
   for (const c of chips) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = c; b.onclick = () => labAsk(c); $("s-chips").appendChild(b); }
-  for (const idea of LAB_IDEAS) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = idea.ask; b.onclick = () => labIdea(idea); $("s-ideas").appendChild(b); }
-  labChoice(true);
+  labForm();
 }
 // starter experiments: each one fills in the form
 const LAB_IDEAS = [
@@ -2643,7 +2692,7 @@ function labIdea(idea) {
   const set = (id, v) => { $(id).value = v; };
   set("s-a", idea.a); set("s-b", idea.b || ""); labChoice(true);
   set("s-a-values", idea.av); if (idea.b) set("s-b-values", idea.bv);
-  set("s-mins", idea.mins || 5); set("s-reps", 3); set("s-measure", idea.show || "home");
+  set("s-mins", idea.mins || 5); set("s-hlen", idea.len || "morning"); set("s-reps", 3); set("s-measure", idea.show || "home");
   labCount();
   $("s-guess").focus();
 }
@@ -2651,21 +2700,26 @@ function labChoice(reset) {
   const a = labParam($("s-a").value), b = labParam($("s-b").value);
   if (b && b.id === a.id) { $("s-b").value = ""; return labChoice(reset); }
   if (reset === true) $("s-a-values").value = a.values;
-  $("s-a-hint").textContent = a.options ? `Choose from: ${a.options.join(", ")}.` : `Up to 8 numbers from ${a.min} to ${a.max}, with commas between them.`;
+  // what values it can take and, for the harvester ants, where its usual value comes from
+  const hint = (el, p, words) => { el.textContent = words; if (p.fact) el.insertAdjacentHTML("beforeend", ` It starts at ${p.def}. ` + hSourceHtml(p.fact)); };
+  hint($("s-a-hint"), a, a.options ? `Choose from: ${a.options.join(", ")}.` : `Up to 8 numbers from ${a.min} to ${a.max}, with commas between them.`);
   $("s-b-box").style.display = b ? "" : "none";
-  if (b) { if (reset === "b") $("s-b-values").value = b.values.split(", ").slice(0, 4).join(", "); $("s-b-hint").textContent = b.options ? `Choose from: ${b.options.join(", ")}.` : `Up to 4 numbers from ${b.min} to ${b.max}.`; }
+  if (b) { if (reset === "b") $("s-b-values").value = b.values.split(", ").slice(0, 4).join(", "); hint($("s-b-hint"), b, b.options ? `Choose from: ${b.options.join(", ")}.` : `Up to 4 numbers from ${b.min} to ${b.max}.`); }
   for (const el of $("s-fixed").children) el.style.display = el.dataset.p === a.id || (b && el.dataset.p === b.id) ? "none" : "";
   labCount();
 }
 function labPlan() {       // read the form; throws a sentence if something is wrong
   const a = labParam($("s-a").value), b = labParam($("s-b").value) || null;
   const fixed = {};
-  for (const p of LAB_PARAMS) {
+  for (const p of labPs()) {
     const el = $("f-" + p.id);
     fixed[p.id] = labValues(p, el.value, 1)[0];
   }
-  return { a, b, aValues: labValues(a, $("s-a-values").value, 8), bValues: b ? labValues(b, $("s-b-values").value, 4) : null,
-    fixed, seconds: +$("s-mins").value * 60, reps: +$("s-reps").value, guess: $("s-guess").value.trim() };
+  // harvester ants run for one morning of ant time, or for days of colony time
+  const harv = labKind === "harvester", len = $("s-hlen").value;
+  const seconds = !harv ? +$("s-mins").value * 60 : len === "morning" ? H_MORNING : +len * 86400;
+  return { kind: labKind, clock: !harv ? "" : len === "morning" ? "ant" : "colony", a, b, aValues: labValues(a, $("s-a-values").value, 8), bValues: b ? labValues(b, $("s-b-values").value, 4) : null,
+    fixed, seconds, reps: +$("s-reps").value, guess: $("s-guess").value.trim() };
 }
 function labCount() {
   $("o-mins").textContent = $("s-mins").value + ($("s-mins").value === "1" ? " minute" : " minutes");
@@ -2696,10 +2750,10 @@ const labFmt = x => x === null || x === "" ? "" : Math.abs(x) >= 100 ? String(Ma
 function labShow() {
   $("s-empty").style.display = "none"; $("s-results").style.display = ""; $("s-runs").style.display = ""; $("s-guide").style.display = ""; $("s-save").style.display = "none";
   const { a, b, rows } = lab;
-  $("s-summary").textContent = `${rows.length} colonies, each run for ${lab.seconds / 60} ${lab.seconds === 60 ? "minute" : "minutes"}, changing ${a.short.toLowerCase()}` +
+  $("s-summary").textContent = `${rows.length} colonies, each run for ${labLength(lab)}, changing ${a.short.toLowerCase()}` +
     (b ? ` and ${b.short.toLowerCase()}` : "") + `.` + (lab.stopped ? " You stopped it early, so some settings have fewer runs." : "") + (lab.guess ? ` Your guess: "${lab.guess}"` : "");
   // the table: what changed, then what was measured
-  const cols = [["run", "Run"], [a.id, a.short], ...(b ? [[b.id, b.short]] : []), ["repeat", "Repeat"], ...LAB_MEASURES.map(m => [m.id, m.name]), ["survived", "Survived"]];
+  const cols = [["run", "Run"], [a.id, a.short], ...(b ? [[b.id, b.short]] : []), ["repeat", "Repeat"], ...labMs().map(m => [m.id, m.name]), ["survived", "Survived"]];
   const t = $("s-table"); t.textContent = "";
   const head = t.createTHead().insertRow();
   const see = document.createElement("th"); see.scope = "col"; see.className = "go"; see.textContent = "See it"; head.appendChild(see);
@@ -2716,9 +2770,9 @@ function labShow() {
 // Chart: one dot per colony and a line through the averages, against the thing that was changed.
 // A second changed thing becomes up to four colored lines, with a legend and a label at each line's end.
 function labChart() {
-  const { a, b, rows } = lab, mid = $("s-measure").value, measure = LAB_MEASURES.find(m => m.id === mid);
+  const { a, b, rows } = lab, mid = $("s-measure").value, measure = labMs().find(m => m.id === mid);
   const box = $("s-chart"); box.textContent = "";
-  $("s-ceiling").style.display = mid === "home" && rows.filter(r => r.cleared !== "").length > rows.length * 0.6 ? "" : "none";
+  $("s-ceiling").style.display = lab.kind !== "harvester" && mid === "home" && rows.filter(r => r.cleared !== "").length > rows.length * 0.6 ? "" : "none";
   const series = b ? lab.bValues : [null];
   const xs = lab.aValues, numeric = !a.options && xs.length > 1;
   const pts = rows.filter(r => r[mid] !== "");
@@ -2774,9 +2828,9 @@ function labChart() {
 }
 // the spreadsheet: one row per colony, with every setting (changed or not) and everything measured
 function labTable(sep) {
-  const cols = [["run", "Run"], ...LAB_PARAMS.map(p => [p.id, p.short]), ["repeat", "Repeat"], ["minutes", "Minutes run"], ...LAB_MEASURES.map(m => [m.id, m.name]), ["survived", "Survived"]];
+  const cols = [["run", "Run"], ...labPs().map(p => [p.id, p.short]), ["repeat", "Repeat"], lab.kind === "harvester" ? ["length", "Length of run"] : ["minutes", "Minutes run"], ...labMs().map(m => [m.id, m.name]), ["survived", "Survived"]];
   const cell = v => { const s = String(v); return sep === "," && /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  return [cols.map(c => cell(c[1])).join(sep), ...lab.rows.map(r => cols.map(([id]) => cell(id === "minutes" ? lab.seconds / 60 : r[id])).join(sep))].join("\r\n") + "\r\n";
+  return [cols.map(c => cell(c[1])).join(sep), ...lab.rows.map(r => cols.map(([id]) => cell(id === "minutes" ? lab.seconds / 60 : id === "length" ? labLength(lab) : r[id])).join(sep))].join("\r\n") + "\r\n";
 }
 async function labDownload() {
   const csv = "\ufeff" + labTable(","), name = "ant-playground-experiment.csv";
@@ -2809,20 +2863,29 @@ const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStar
 function watchOpen(row) {
   if (labBusy && !watch) return;           // an experiment is running
   if (watch) watchClose();
-  const c = Object.fromEntries(LAB_PARAMS.map(p => [p.id, row[p.id]]));
-  watch = { row, c, seed: 7919 * row.repeat + 13, total: lab.seconds * 30, done: 0, want: 0, playing: !reduceMotion, seeking: false, ended: false, speed: +$("w-speed").value, saved: labSnapshot() };
+  const c = Object.fromEntries(labPs().map(p => [p.id, row[p.id]]));
+  // A run is so many steps. `rate` is how many of them go by each second at 1×, and is also one notch of the slider:
+  // a second of a playground colony's time, a minute of a harvester morning, an hour of harvester days.
+  const harv = lab.kind === "harvester";
+  watch = { row, c, kind: harv ? "harvester" : "classic", clock: lab.clock, seed: 7919 * row.repeat + 13,
+    total: harv ? hLabSteps(lab) : lab.seconds * 30, rate: !harv ? 30 : lab.clock === "ant" ? 60 / H_LAB_DT : 3600 / H_LAB_CHUNK,
+    done: 0, want: 0, playing: !reduceMotion, seeking: false, ended: false, speed: +$("w-speed").value, saved: labSnapshot() };
   labBusy = true;
-  labSetup(c, watch.seed);
+  watchSetup(watch);
   if (!watchGround) {                      // the standard patch of ground, made once
     watchGround = makeGround(LAB_W, LAB_H, 7, false); drawNestOnGround(watchGround);
-    const tc = document.createElement("canvas"); tc.width = colony.gw; tc.height = colony.gh;
-    const tx = tc.getContext("2d"); watchScent = { tc, tx, ti: tx.createImageData(colony.gw, colony.gh) };
+    const gw = Math.ceil(LAB_W / GRID), gh = Math.ceil(LAB_H / GRID);
+    const tc = document.createElement("canvas"); tc.width = gw; tc.height = gh;
+    const tx = tc.getContext("2d"); watchScent = { tc, tx, ti: tx.createImageData(gw, gh) };
   }
   const { a, b } = lab;
   $("w-title").textContent = "Run " + row.run;
   $("w-what").textContent = `${a.short}: ${row[a.id]}` + (b ? `, ${b.short.toLowerCase()}: ${row[b.id]}` : "") + `, repeat ${row.repeat}. ` +
-    "This is that run played again, step for step, with the same settings and the same luck, so it ends on the numbers in the table. The nest is in the middle and the yellow glow is scent.";
-  $("w-time").max = lab.seconds; $("w-end").textContent = "";
+    "This is that run played again, step for step, with the same settings and the same luck, so it ends on the numbers in the table. " +
+    (!harv ? "The nest is in the middle and the yellow glow is scent."
+      : lab.clock === "ant" ? "The nest is in the middle of ground 12 metres square, and the dots are seeds. At 1× a minute goes by each second."
+      : "The nest is in the middle of ground 12 metres square. Trips are timed here, not walked, so the ants are drawn about where they would be. At 1× an hour goes by each second.");
+  $("w-time").max = watch.total / watch.rate; $("w-end").textContent = "";
   $("s-watch").style.display = "";
   for (const tr of $("s-table").tBodies[0].rows) tr.classList.toggle("watching", tr.rowIndex === row.run);
   watchDraw();
@@ -2835,15 +2898,18 @@ function watchClose() {
   $("s-watch").style.display = "none";
   for (const tr of $("s-table").tBodies[0]?.rows || []) tr.classList.remove("watching");
 }
-// the run stopped where the experiment's did: at its last second, or at the end of the second the colony died in
-const watchOver = w => w.done >= w.total || (colony.dead && w.done % 30 === 0);
+const watchSetup = w => w.kind === "harvester" ? hLabSetup(w.c, w.seed) : labSetup(w.c, w.seed);
+// the run stopped where the experiment's did: at its last step, or (playground ants) at the end of the second the
+// colony died in, or (harvester ants) at the step it died in
+const watchOver = w => w.done >= w.total || (w.kind === "harvester" ? colony.world.dead : colony.dead && w.done % 30 === 0);
 function watchFrame(dt) {
   const w = watch;
-  if (w.playing && !w.seeking && !w.ended) w.want = Math.min(w.total, w.want + dt * 30 * w.speed);
-  if (w.want < w.done) { labSetup(w.c, w.seed); w.done = 0; w.ended = false; }      // going back means starting again and catching up
+  if (w.playing && !w.seeking && !w.ended) w.want = Math.min(w.total, w.want + dt * w.rate * w.speed);
+  if (w.want < w.done) { watchSetup(w); w.done = 0; w.ended = false; }      // going back means starting again and catching up
   const t0 = performance.now(), goal = Math.floor(w.want);
   while (w.done < goal && !watchOver(w)) {
-    step(LAB_DT); w.done++;
+    if (w.kind === "harvester") hLabStep(w.clock); else step(LAB_DT);
+    w.done++;
     if (w.done % 16 === 0 && performance.now() - t0 > 14) break;     // leave time to draw; a long jump takes a few frames
   }
   if (watchOver(w)) { w.ended = true; w.seeking = false; w.want = w.done; }
@@ -2852,29 +2918,34 @@ function watchFrame(dt) {
   watchDraw();
 }
 function watchDraw() {
-  const w = watch, size = Math.round(wcan.getBoundingClientRect().width);
+  const w = watch, size = Math.round(wcan.getBoundingClientRect().width), harv = w.kind === "harvester";
+  if (harv) hSync();                       // bring the picture's fields up to date with the engine
   if (size) {
     const px = Math.round(size * Math.min(2, window.devicePixelRatio || 1));
     if (wcan.width !== px) wcan.width = wcan.height = px;
     wg.setTransform(px / LAB_W, 0, 0, px / LAB_H, 0, 0);
-    $("w-carry").textContent = drawColony(wg, watchGround, watchScent.tc, watchScent.tx, watchScent.ti, true);
+    if (harv) {
+      $("w-carry").textContent = drawColony(wg, watchGround, colony.tc, colony.tx, colony.ti, true);
+      const dark = 1 - hLight(colony.world);
+      if (dark > 0) { wg.fillStyle = `rgba(14, 18, 44, ${0.5 * dark})`; wg.fillRect(0, 0, LAB_W, LAB_H); }
+    } else $("w-carry").textContent = drawColony(wg, watchGround, watchScent.tc, watchScent.tx, watchScent.ti, true);
   }
   $("w-ants").textContent = colony.ants.length; $("w-home").textContent = colony.delivered;
   $("w-pantry").textContent = Math.round(colony.pantry); $("w-starved").textContent = colony.tally.starved;
-  const secs = w.done / 30;
-  if (!w.seeking) $("w-time").value = Math.floor(secs);
-  $("w-clock").textContent = w.seeking ? "Jumping to " + clock(w.want / 30) + "…" : `${clock(secs)} of ${clock(w.total / 30)}`;
+  const secs = w.done / 30, day = harv ? `day ${Math.max(1, colony.world.day)}` : "";
+  if (!w.seeking) $("w-time").value = Math.floor(w.done / w.rate);
+  $("w-clock").textContent = harv ? (w.seeking ? "Jumping…" : `${day}, ${colony.world.clockText()}`) : w.seeking ? "Jumping to " + clock(w.want / 30) + "…" : `${clock(secs)} of ${clock(w.total / 30)}`;
   $("w-play").textContent = w.ended ? "Again" : w.playing ? "Pause" : "Play";
-  $("w-end").textContent = !w.ended ? "" : colony.dead ? `The colony died ${clock(secs)} into the run. These are the numbers in row ${w.row.run} of the table.`
+  $("w-end").textContent = !w.ended ? "" : colony.dead ? `The colony died ${harv ? "on " + day : clock(secs) + " into the run"}. These are the numbers in row ${w.row.run} of the table.`
     : `That is the end of the run. These are the numbers in row ${w.row.run} of the table.`;
 }
 $("w-play").onclick = () => {
   const w = watch; if (!w) return;
-  if (w.ended) { w.want = 0; w.ended = false; w.playing = true; labSetup(w.c, w.seed); w.done = 0; }
+  if (w.ended) { w.want = 0; w.ended = false; w.playing = true; watchSetup(w); w.done = 0; }
   else w.playing = !w.playing;
 };
 $("w-speed").onchange = () => { if (watch) watch.speed = +$("w-speed").value; };
-$("w-time").addEventListener("input", () => { const w = watch; if (!w) return; w.want = Math.min(w.total, +$("w-time").value * 30); w.seeking = true; w.ended = false; });
+$("w-time").addEventListener("input", () => { const w = watch; if (!w) return; w.want = Math.min(w.total, +$("w-time").value * w.rate); w.seeking = true; w.ended = false; });
 $("w-close").onclick = () => { const run = watch?.row.run; watchClose(); $("s-table").tBodies[0]?.rows[run - 1]?.querySelector("button")?.focus({ preventScroll: true }); };
 
 // ---- the lab guide: an AI that helps the student think, and doesn't do the thinking for them ----
@@ -2912,18 +2983,20 @@ function labMsg(who, html, cls = "") {
 }
 function labBrief() {      // what the guide is told about the experiment
   const { a, b, rows } = lab;
-  const fixed = LAB_PARAMS.filter(p => p.id !== a.id && (!b || p.id !== b.id)).map(p => `${p.short} = ${lab.fixed[p.id]}`).join("; ");
-  const cols = [["run", "Run"], [a.id, a.short], ...(b ? [[b.id, b.short]] : []), ["repeat", "Repeat"], ...LAB_MEASURES.map(m => [m.id, m.name]), ["survived", "Survived"]];
+  const fixed = labPs().filter(p => p.id !== a.id && (!b || p.id !== b.id)).map(p => `${p.short} = ${lab.fixed[p.id]}`).join("; ");
+  const cols = [["run", "Run"], [a.id, a.short], ...(b ? [[b.id, b.short]] : []), ["repeat", "Repeat"], ...labMs().map(m => [m.id, m.name]), ["survived", "Survived"]];
   const table = [cols.map(c => c[1]).join(" | "), ...rows.slice(0, 200).map(r => cols.map(([id]) => r[id] === "" ? "-" : r[id]).join(" | "))].join("\n");
   const groups = [];
   for (const bv of b ? lab.bValues : [null]) for (const av of lab.aValues) {
     const g = rows.filter(r => r[a.id] === av && (!b || r[b.id] === bv));
-    if (g.length) groups.push(`${a.short} ${av}${b ? `, ${b.short} ${bv}` : ""}: ` + LAB_MEASURES.map(m => `${m.name} ${labFmt(labMean(g, m.id)) || "-"}`).join("; "));
+    if (g.length) groups.push(`${a.short} ${av}${b ? `, ${b.short} ${bv}` : ""}: ` + labMs().map(m => `${m.name} ${labFmt(labMean(g, m.id)) || "-"}`).join("; "));
   }
-  return `THE EXPERIMENT\nChanged: ${a.short}, values ${lab.aValues.join(", ")}` + (b ? `\nAlso changed: ${b.short}, values ${lab.bValues.join(", ")}` : "") +
-    `\nKept the same: ${fixed}\nEach colony ran for ${lab.seconds / 60} minutes of its own time; each setting was repeated ${lab.reps} time${lab.reps === 1 ? "" : "s"}.` +
+  // for the harvester ants, how sure we are of the settings that were changed
+  const sure = [a, b].filter(p => p && p.fact).map(p => `\nAbout "${p.short}" (it starts at ${p.def}): ${Harvester.describe(p.fact)}`).join("");
+  return `THE EXPERIMENT\nChanged: ${a.short}, values ${lab.aValues.join(", ")}` + (b ? `\nAlso changed: ${b.short}, values ${lab.bValues.join(", ")}` : "") + sure +
+    `\nKept the same: ${fixed}\nEach colony ran for ${labLength(lab)}${lab.kind === "harvester" ? "" : " of its own time"}; each setting was repeated ${lab.reps} time${lab.reps === 1 ? "" : "s"}.` +
     (lab.stopped ? "\nThe student stopped the experiment early, so some settings have fewer runs." : "") +
-    `\nThe student's guess before running it: ${lab.guess ? `"${lab.guess}"` : "(they didn't write one)"}\nThe chart on screen shows: ${LAB_MEASURES.find(m => m.id === $("s-measure").value).name}\n\n` +
+    `\nThe student's guess before running it: ${lab.guess ? `"${lab.guess}"` : "(they didn't write one)"}\nThe chart on screen shows: ${labMs().find(m => m.id === $("s-measure").value).name}\n\n` +
     `EVERY RUN ("-" means it never happened)\n${table}\n\nAVERAGES FOR EACH SETTING\n${groups.join("\n")}`;
 }
 let labAsking = false;
@@ -2938,7 +3011,9 @@ async function labAsk(q) {
   const el = labMsg("guide", "", "thinking"), body = el.querySelector(".body");
   let text = null;
   try {
-    text = (await withTimeout(askAI(LAB_GUIDE, prompt, { onText: t => { body.innerHTML = md(t); $("s-log").scrollTop = $("s-log").scrollHeight; }, onStatus: s => { body.textContent = s; } }), 120000)).trim();
+    // the same guide for both kinds of ants, with the rules of the ants that were run
+    const guide = lab.kind === "harvester" ? LAB_GUIDE.slice(0, LAB_GUIDE.indexOf("How the simulated ants work:")) + H_LAB_RULES : LAB_GUIDE;
+    text = (await withTimeout(askAI(guide, prompt, { onText: t => { body.innerHTML = md(t); $("s-log").scrollTop = $("s-log").scrollHeight; }, onStatus: s => { body.textContent = s; } }), 120000)).trim();
     el.classList.remove("thinking"); body.innerHTML = md(text);
     labChat.push({ who: "guide", text });
   } catch (e) {
@@ -2952,7 +3027,9 @@ async function labAsk(q) {
 }
 $("s-a").onchange = () => labChoice(true);
 $("s-b").onchange = () => labChoice("b");
-for (const id of ["s-a-values", "s-b-values", "s-mins", "s-reps"]) $(id).addEventListener("input", labCount);
+for (const id of ["s-a-values", "s-b-values", "s-mins", "s-reps", "s-hlen"]) $(id).addEventListener("input", labCount);
+$("sk-classic").onclick = () => labSetKind("classic");
+$("sk-harvester").onclick = () => labSetKind("harvester");
 $("s-fixed").addEventListener("input", labCount);
 $("s-run").onclick = labGo;
 $("s-stop").onclick = () => { labStop = true; };

@@ -224,6 +224,15 @@ test("licking up the patrollers early stops the day, as taking them away does", 
   assert(eaten >= 2 && w.today.departures === 0, `${eaten} patrollers eaten, ${w.today.departures} foragers left`);
 });
 
+test("the lab's experiment: patrollers taken away every morning, in both kinds of time", () => {
+  for (const kind of ["ant", "colony"]) for (const which of ["mound", "trail", "both"]) {
+    const w = new World(9, { takeAway: which }); w.advance(kind === "ant" ? 8 * HOUR : 3 * H.DAY, kind);
+    assert(w.tally.departures === 0 && w.delivered === 0, `${kind} time, ${which} taken away: ${w.tally.departures} foragers left`);
+  }
+  const w = new World(9); w.advance(3 * H.DAY, "colony");
+  assert(w.day === 3 && w.tally.departures > 3000, "left alone, the same colony forages every day: " + w.tally.departures);
+});
+
 test("FACTS: every setting says where it comes from, or says it is unchecked", () => {
   const ids = new Set();
   for (const f of FACTS) {
@@ -232,7 +241,7 @@ test("FACTS: every setting says where it comes from, or says it is unchecked", (
     assert(typeof f.says === "string" && f.says.length > 15, `${f.id} needs a sentence`);
     for (const s of f.sources || []) assert(SOURCES[s] && /^https?:\/\//.test(SOURCES[s].link) && /\d{4}/.test(SOURCES[s].cite), `${f.id}: source ${s}`);
     if (f.grade !== "unchecked") assert(f.sources && f.sources.length, `${f.id} is ${f.grade} but names no source`);
-    if (f.lab) assert(f.set && f.lab.name && f.lab.min < f.lab.max && f.value >= f.lab.min && f.value <= f.lab.max, `${f.id}: lab range`);
+    if (f.lab) assert(f.set && f.lab.name && f.lab.short && f.lab.values && (f.lab.options ? f.lab.options.includes(f.value) : f.lab.min < f.lab.max && f.value >= f.lab.min && f.value <= f.lab.max), `${f.id}: lab range`);
   }
   const w = new World(1);
   for (const f of FACTS) if (f.set) assert(w.p[f.id] === f.value, `${f.id}: the engine should take its default from the table`);

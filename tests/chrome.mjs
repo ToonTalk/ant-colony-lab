@@ -72,6 +72,9 @@ export async function openPage({ file = "index.html", width = 1280, height = 800
     await loaded;
     for (let i = 0; i < 100; i++) { if (await evaluate("typeof seeded !== 'undefined' && seeded")) break; await sleep(100); }
     if (!(await evaluate("seeded"))) throw new Error("the colony never started");
+    // the AI settings are built once the page has asked Chrome about its built-in model, which can take a few seconds;
+    // a test that puts in its own stand-in AI before then would be overtaken by it
+    for (let i = 0; i < 60; i++) { if (await evaluate("document.getElementById('g-settings').childElementCount > 0")) break; await sleep(100); }
     await evaluate("paused = true; 0");
   }
   async function close() {
