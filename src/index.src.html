@@ -62,6 +62,7 @@ h1 em { font-style: normal; color: var(--ant); }
 .hud-row.small .pill { font-size: 11px; padding: 3px 8px; background: rgba(26, 21, 17, .62); }
 .pill { font-family: var(--mono); font-size: 12px; background: rgba(26, 21, 17, .72); color: #f3e7d3; padding: 5px 10px; border-radius: 999px; backdrop-filter: blur(4px); }
 .pill b { color: #f0b85a; font-weight: 600; }
+.hud .pill { pointer-events: auto; cursor: default; }      /* so that each can say what it is when the pointer rests on it */
 .toolbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 4px; background: rgba(26, 21, 17, .78); padding: 5px; border-radius: 12px; backdrop-filter: blur(6px); max-width: calc(100% - 24px); }
 .toolbar button { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 1px; padding: 6px 12px; border-radius: 8px; color: #d9c9b0; font-family: var(--body); font-size: 12px; }
 .toolbar button svg { width: 22px; height: 22px; }
@@ -110,7 +111,7 @@ h1 em { font-style: normal; color: var(--ant); }
 .engine button { all: unset; cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 14px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); }
 .engine button[aria-pressed="true"] { background: var(--fg); color: var(--loam); border-color: var(--fg); }
 .engine button:focus-visible { outline: 2px solid var(--ant); outline-offset: 2px; }
-.cutaway-box { position: absolute; left: 12px; bottom: 106px; width: 236px; background: rgba(58, 42, 26, .93); border: 1px solid rgba(214, 184, 128, .35); border-radius: 12px; padding: 6px 8px 4px; pointer-events: none; display: grid; gap: 2px; }
+.cutaway-box { position: absolute; left: 12px; bottom: 106px; width: 236px; background: rgba(58, 42, 26, .93); border: 1px solid rgba(214, 184, 128, .35); border-radius: 12px; padding: 6px 8px 4px; display: grid; gap: 2px; }
 .cutaway-box .cap { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #d9c9b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cutaway-box .cap-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .cutaway-box button { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 10.5px; color: #1a1511; background: #d9c9b0; padding: 2px 8px; border-radius: 999px; }
@@ -410,8 +411,8 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <canvas id="cutaway" role="img" aria-label="Inside the entrance chamber"></canvas>
       </div>
       <div class="a-toast" id="a-toast" role="status"></div>
-      <button class="be-btn harvester-only" id="b-be" type="button" title="Choose an ant and see the world from the ground beside it">Be an ant</button>
-      <div class="a-choose harvester-only" id="a-choose" style="display:none">
+      <button class="be-btn" id="b-be" type="button" title="Choose an ant and see the world from the ground beside it">Be an ant</button>
+      <div class="a-choose" id="a-choose" style="display:none">
         <p>Tap a ringed ant on the map to go down beside it.</p>
         <div class="a-acts"><button id="a-new" type="button">Start in the nest as a forager</button><button id="a-cancel" type="button">Cancel</button></div>
       </div>
@@ -423,7 +424,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         </div>
         <p id="a-story" role="status"></p>
         <div class="a-home" id="a-home" style="display:none" title="An ant here keeps a running sense of the way home that drifts as it walks. That is known for other ants; for these it is a guess.">
-          Your sense of the way home <span class="needle"><svg id="a-needle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 10h-4.3v10h-3.4V12H6z" fill="currentColor"/></svg></span> <b id="a-far"></b> <span class="a-guess">(a guess for these ants)</span>
+          <span id="a-home-label">Your sense of the way home</span> <span class="needle"><svg id="a-needle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 10h-4.3v10h-3.4V12H6z" fill="currentColor"/></svg></span> <b id="a-far"></b> <span class="a-guess" id="a-guess">(a guess for these ants)</span>
         </div>
         <div class="a-acts">
           <button id="a-steer" type="button" aria-pressed="false">Steer it yourself</button>
@@ -1254,6 +1255,7 @@ function stepClassic(dt) {
   const sees = 2 * ANT_LEN * colony.sizeMul;          // how close a spider must be before an ant notices
 
   for (const a of colony.ants) {
+    if (a.manual) { stepManual(a, dt, n, baseSpeed * weak, reach); continue; }       // steered by hand from the view beside it (Be an ant)
     for (const sp of colony.spiders) if (!sp.drop && sp.rest <= 0 && sp.mode !== "leave" && Math.hypot(sp.x - a.x, sp.y - a.y) < sees) {
       a.flee = Math.max(a.flee, 0.5); a.fx = sp.x; a.fy = sp.y;
     }
@@ -1323,6 +1325,33 @@ function stepClassic(dt) {
   colony.licks = colony.licks.filter(l => l.t < 0.3);
 }
 
+// An ant steered by hand (Be an ant) walks and turns only as it is told (inFwd: 0 or 1; inTurn: degrees a second).
+// It keeps the rest of an ant's habits: it picks up a crumb it walks into, leaves scent while it carries one, and
+// gives the crumb to the pantry at the nest. No other ant is steered, so the colony's rules are untouched.
+function stepManual(a, dt, n, speed, reach) {
+  a.flee = 0;
+  a.dir = norm(a.dir + a.inTurn * dt);
+  const sp = a.inFwd ? speed * a.pace * (a.carrying ? 0.85 : 1) : 0, rad = a.dir * Math.PI / 180, m = 24;
+  const x = a.x + Math.cos(rad) * sp * dt, y = a.y - Math.sin(rad) * sp * dt;
+  a.x = Math.max(m, Math.min(colony.W - m, x)); a.y = Math.max(m, Math.min(colony.H - m, y));
+  a.atEdge = a.x !== x || a.y !== y;
+  a.walked += sp * dt;
+  if (a.carrying) {
+    if (Math.hypot(n.x - a.x, n.y - a.y) < 14) {
+      a.carrying = false; colony.delivered++; colony.pantry = Math.min(PANTRY_MAX, colony.pantry + 1);
+      document.getElementById("hud-home").textContent = colony.delivered;
+    } else if (colony.rules.scent) {
+      const i = (a.x / GRID) | 0, j = (a.y / GRID) | 0;
+      if (i >= 0 && j >= 0 && i < colony.gw && j < colony.gh) colony.trail[j * colony.gw + i] = Math.min(4, colony.trail[j * colony.gw + i] + 3.2 * dt);
+    }
+    return;
+  }
+  for (const c of colony.crumbs) {
+    if (c.fall > 0 || c.amount <= 0) continue;
+    if (Math.hypot(c.x - a.x, c.y - a.y) < reach + crumbSize(c) * 0.3) { c.amount--; a.carrying = true; return; }
+  }
+}
+
 function drawCrumb(g, c) {
   const FT = EXTRAS.food.tile, pile = c.max > 8;
   const ext = pile ? EXTRAS.food.piles[pileStage(c)] : EXTRAS.food.singles[c.variant];
@@ -1387,7 +1416,7 @@ function render() {
   const hv = colony.kind === "harvester";
   const carrying = hv ? drawColony(g, ground, colony.tc, colony.tx, colony.ti, showTrails) : drawColony(g, ground, trailCanvas, tctx, trailImg, showTrails);
   if (hv) renderHarvester(g);
-  if (hv && ant3d.choosing) a3Rings(g);
+  if (ant3d.choosing) a3Rings(g);
   const s = antScale();
   if (tool === "spider" && snout.over && !pointer.down && !colony.spiders.length) {   // where the spider will land
     drawSpider(g, spiderImg, pointer.x, pointer.y, 90, 0, spiderScale(), 0.4);
@@ -1516,7 +1545,7 @@ function buildStrips() {
     const strip = document.getElementById("strip-" + r);
     for (let f = 0; f < 8; f++) {
       const t = document.createElement("button");
-      t.className = "thumb"; t.setAttribute("aria-label", `${["Walking", "Carrying", "Spider"][r]} frame ${f + 1}`);
+      t.className = "thumb"; t.setAttribute("aria-label", `${["Walking", "Carrying", "Spider"][r]} frame ${f + 1}`); t.title = `${["Walking", "Carrying", "Spider"][r]}, picture ${f + 1} of 8`;
       t.innerHTML = `<span>${f + 1}</span>`;
       if (r < 2) setThumb(t, ATLAS_URI, TILE, 8, 2, f, r, 84);
       else setThumb(t, SPIDER_URI, ST, 8, 1, f, 0, 84);
@@ -1712,6 +1741,7 @@ const clockStops = () => colony.kind !== "harvester" ? TIME_STOPS : ant3d.on ? H
 function showClock() {
   const hv = colony.kind === "harvester", stops = clockStops(), now = hv ? hSpeed : timeMul;
   $("b-pause").textContent = $("hb-pause").textContent = paused ? "Play" : "Pause";
+  $("b-pause").title = $("hb-pause").title = paused ? "Set the colony going again" : "Stop everything where it is";
   $("hb-speed").textContent = hv ? hSpeedShort(hSpeed) : timeMul.toFixed(2).replace(/\.?0+$/, "") + "×";
   $("hb-speed").title = hv ? "The clock: " + hSpeedWords(hSpeed) : "Time: everything together";
   $("hb-slower").disabled = now <= stops[0]; $("hb-faster").disabled = now >= stops[stops.length - 1];
@@ -1730,6 +1760,7 @@ $("hb-faster").onclick = () => stepClock(true);
 $("b-clear").onclick = () => {
   groundSeed = (groundSeed * 48271) % 2147483647;
   if (colony.kind === "harvester") { hRestart("The ground was swept clean and a new colony begun."); return; }
+  if (ant3d.on || ant3d.choosing) a3Close();
   colony.nest = { fx: 0.15 + colony.R() * 0.7, fy: 0.2 + colony.R() * 0.6 };
   colony.W = 0; resize(); colony.trail.fill(0); colony.crumbs = []; colony.delivered = 0; $("hud-home").textContent = "0";
   colony.spiders = []; colony.spiderEaten = colony.youEaten = 0; setCursor();
@@ -2126,7 +2157,7 @@ const ideasBtn = $("g-ideas"), ideasMenu = $("g-ideas-menu");
 ideasMenu.innerHTML = '<div class="head" aria-hidden="true">Things to ask her</div>';
 for (const c of CHIPS) {
   const b = document.createElement("button");
-  b.type = "button"; b.setAttribute("role", "menuitem"); b.tabIndex = -1; b.textContent = c;
+  b.type = "button"; b.setAttribute("role", "menuitem"); b.tabIndex = -1; b.textContent = c; b.title = "Ask Aunt Hillary this";
   b.onclick = () => { openIdeas(false); ask(c); };
   ideasMenu.appendChild(b);
 }
@@ -2589,6 +2620,66 @@ function buildSettings() {
   drawKeyed();
 }
 
+// ---------- what each thing is, when the pointer rests on it ----------
+// Buttons and readouts that say what they do in their own tag are left alone. A readout's words go on its whole pill.
+// Buttons whose job changes (Pause, Hide, Steer it yourself) are given their words where they change.
+const HOVER = {
+  "e-classic": "The playground's own ants. Their rules are made up, and you can change them.",
+  "e-harvester": "Red harvester ants. They follow what field studies found, and every number says where it comes from.",
+  "hud-ants": "Ants alive in the colony now",
+  "hud-carry": "Ants carrying food home right now",
+  "b-stats": "Show or hide the totals since this colony began",
+  "h-clock": "The colony's day, and the time of day. Sunrise is at 6 in the morning.",
+  "h-phase": "What the colony is doing now",
+  "h-night": "Nothing happens outside until sunrise. Skip ahead to it.",
+  "hud-born": "Ants born since this colony began",
+  "hud-starved": "Ants that starved since this colony began",
+  "hud-eat-you": "Ants you licked up with the Anteater tool",
+  "hud-eat-spider": "Ants eaten by spiders",
+  "hud-home": "Food carried into the nest since this colony began",
+  "hud-fps": "Pictures drawn each second. A low number means the page is struggling to keep up.",
+  "b-refound": "Start a new colony at the nest",
+  "plea-hear": "Let Aunt Hillary say what she wants",
+  "plea-x": "Put this message away",
+  "cutaway-box": "A look into the entrance chamber, the small room just under the mound, as if through a glass lid. Foragers wait here. The glow round one shows how stirred it is by meeting foragers that come in with seeds; when it has met enough, it goes out. Where each ant stands in the room is only for show.",
+  "a-new": "Go down beside an ant by the nest and steer it yourself",
+  "a-steer": "Walk this ant yourself, with the keys or the buttons",
+  "a-cancel": "Go back to the map without choosing an ant",
+  "a-left": "Turn left (A, or the left arrow)",
+  "a-fwd": "Walk forward (W, or the up arrow)",
+  "a-right": "Turn right (D, or the right arrow)",
+  "a-eyes": "Look out from just in front of the ant's face",
+  "a-other": "Go back to the map and choose a different ant",
+  "a-map": "Leave this ant and go back to the map",
+  "a-story": "What this ant is doing now, and why",
+  "g-gear": "Choose which AI plays Aunt Hillary, and give it a key if it needs one",
+  "g-voice-try": "Hear the last thing she said in this voice",
+  "t-talk": "Talk with Aunt Hillary",
+  "t-feel": "See exactly what the AI playing her is told about the colony",
+  "g-send": "Send your words to Aunt Hillary",
+  "b-clear": "Sweep everything away and start again on new ground",
+  "c-trails": "Show the scent that ants leave on the ground",
+  "c-debug": "Show which way each ant is heading, in degrees",
+  "n-size": "How big the ants are drawn",
+  "r-reset": "Put the ants' rules back as they began",
+  "sk-classic": "Run the experiment on the playground's own ants",
+  "sk-harvester": "Run the experiment on harvester ants",
+  "s-run": "Run every colony in the experiment, out of sight",
+  "s-stop": "Stop the experiment where it is",
+  "w-play": "Play or pause this replay",
+  "w-close": "Close the replay and go back to the results",
+  "s-download": "Save the table of results as a spreadsheet file",
+  "s-send": "Send your words to the lab guide",
+};
+function setHover() {
+  for (const [id, words] of Object.entries(HOVER)) {
+    const el = $(id); if (!el) continue;
+    const on = el.closest(".pill, label") || el;       // a number's words go on its whole pill, a checkbox's on its label
+    if (!on.title) on.title = words;
+  }
+}
+setHover();
+
 // ---------- full screen ----------
 // The real thing where the browser allows it; otherwise (for example inside claude.ai) the colony fills the page.
 const row = document.querySelector(".colony-row");
@@ -2757,7 +2848,7 @@ function labForm() {
                : `<input id="f-${p.id}" type="number" min="${p.min}" max="${p.max}" step="${p.whole ? 1 : "any"}" value="${p.def}">`) +
     (p.fact ? `<p class="source">${hSourceHtml(p.fact)}</p>` : "") + `</div>`).join("");
   $("s-ideas").textContent = "";
-  for (const idea of harv ? H_LAB_IDEAS : LAB_IDEAS) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = idea.ask; b.onclick = () => labIdea(idea); $("s-ideas").appendChild(b); }
+  for (const idea of harv ? H_LAB_IDEAS : LAB_IDEAS) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = idea.ask; b.title = "Set up an experiment that could answer this"; b.onclick = () => labIdea(idea); $("s-ideas").appendChild(b); }
   for (const k of ["classic", "harvester"]) $("sk-" + k).setAttribute("aria-pressed", String(k === labKind));
   $("s-mins-box").style.display = harv ? "none" : ""; $("s-hlen-box").style.display = harv ? "" : "none";
   $("s-intro").textContent = LAB_INTRO[labKind]; $("s-grade").innerHTML = LAB_GRADE[labKind];
@@ -2774,7 +2865,7 @@ function labSetKind(kind) {
 }
 function labFill() {
   const chips = ["What should I look at first?", "Does this match my guess?", "Why do the repeats differ?", "What should I try next?"];
-  for (const c of chips) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = c; b.onclick = () => labAsk(c); $("s-chips").appendChild(b); }
+  for (const c of chips) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = c; b.title = "Say this to the lab guide"; b.onclick = () => labAsk(c); $("s-chips").appendChild(b); }
   labForm();
 }
 // starter experiments: each one fills in the form
@@ -2858,7 +2949,7 @@ function labShow() {
   const body = t.createTBody();
   for (const r of rows) {
     const tr = body.insertRow();
-    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = "Watch"; b.setAttribute("aria-label", "Watch run " + r.run); b.onclick = () => watchOpen(r);
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = "Watch"; b.title = "Watch this run again, from its beginning"; b.setAttribute("aria-label", "Watch run " + r.run); b.onclick = () => watchOpen(r);
     const go = tr.insertCell(); go.className = "go"; go.appendChild(b);
     for (const [id] of cols) { const td = tr.insertCell(); td.textContent = r[id]; if (typeof r[id] === "string" && r[id] !== "") td.className = "txt"; }
   }
@@ -3180,6 +3271,7 @@ function frame(now) {
     if (!seeded) seedWorld();
     if (!paused && colony.kind === "harvester") hFrame(dt);
     else if (!paused) {   // small steps (at most 1/180 s) keep the ants steady however fast time runs
+      if (ant3d.on) a3Input();
       const t = dt * timeMul, sub = Math.max(1, Math.ceil(t * 180));
       for (let i = 0; i < sub; i++) step(t / sub);
     }

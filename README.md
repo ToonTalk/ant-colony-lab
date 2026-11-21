@@ -4,6 +4,8 @@
 
 A top-down ant colony built from AI-drawn sprite sheets. Ants wander, find crumbs, carry them home and lay scent trails that the others follow. A spider can be let in to hunt them. You are the Anteater, and you can chat with **Aunt Hillary**, the colony as a whole, who answers as a superorganism.
 
+Rest the pointer on any button, or on any of the small readouts on the picture, and it says what it is.
+
 There are two kinds of ants, chosen with two buttons above the colony:
 
 - **Playground ants** have made-up rules that are easy to change. Most of this page is about them.
@@ -71,12 +73,13 @@ Press **Harvester ants** above the colony. These are red harvester ants, *Pogono
 
 ### Be an ant
 
-With the harvester ants showing, press **Be an ant** and tap an ant on the map, or start in the nest as a forager.
+Press **Be an ant** and tap an ant on the map. It works for both kinds of ants. With harvester ants you can also start in the nest as a forager; with playground ants, as the ant nearest the nest.
 
-- The map gives way to the same colony seen from the ground in 3D, at true size: an ant is about a centimeter long. The clock starts at twice real time here, and the map gets its own speed back when you return.
+- The map gives way to the same colony seen from the ground in 3D, with an ant about a centimeter long. For harvester ants that is their true size, and the clock starts at twice real time (the map gets its own speed back when you return).
+- **Playground ants** live in screen pixels, so one ant-length on the map is taken as one centimeter. Their whole ground is then about as big as a sheet of paper. Crumbs and piles lie on it, the scent that laden ants leave glows on the ground, and the spider is as big beside an ant as the map draws it. These ants walk through one another, as they do on the map.
 - A line of words says what the ant is doing and why.
 - **Ant's eyes** looks out from just in front of its face.
-- **Steer it yourself:** W or the up arrow walks, A and D or the side arrows turn, and there are buttons for touch screens. Find a seed, carry it home by the needle that shows your own sense of the way, and go down the entrance. Then you wait in the entrance chamber, like any other forager, for the meetings that send you out again.
+- **Steer it yourself:** W or the up arrow walks, A and D or the side arrows turn, and there are buttons for touch screens. As a harvester ant, find a seed, carry it home by the needle that shows your own sense of the way, and go down the entrance. Then you wait in the entrance chamber, like any other forager, for the meetings that send you out again. As a playground ant, walk into a crumb to pick it up and carry it to the nest; you leave scent as you go, and the other ants follow it to the food.
 - While you are down among the ants you cannot talk to Aunt Hillary: one ant cannot talk with the whole colony.
 
 The 3D view uses three.js, which is fetched from cdnjs the first time the view is opened, so it needs to be online then. Nothing else on the page needs it.
@@ -137,14 +140,14 @@ python tools/build.py             # -> index.html (this site) and ant-playground
 ## Tests
 
 ```
-node tests/run.mjs                # 31 checks on the built page in headless Chrome; no AI is called
+node tests/run.mjs                # 33 checks on the built page in headless Chrome; no AI is called
 node tests/harvester.mjs          # 18 checks on the harvester ant engine, in Node alone
 node tests/hillary.mjs            # talks to Aunt Hillary with a real Claude key (costs a little)
 node tests/labguide.mjs           # a pretend student talks to the Science lab's guide (costs a little)
 node tests/hillary-harvester.mjs  # asks her and the lab guide about the harvester ants: do they name their sources? (costs a little)
 ```
 
-They need Node 22 or newer. All but `tests/harvester.mjs` need Chrome, and the two "be an ant" checks in `tests/run.mjs` need to be online, for three.js.
+They need Node 22 or newer. All but `tests/harvester.mjs` need Chrome, and the three "be an ant" checks in `tests/run.mjs` need to be online, for three.js.
 
 - `tests/run.mjs` steps the colony by hand, so minutes of colony time take a moment. It checks that a fed colony grows, an unfed one starves slowly enough to watch her fade, the rules do what they say, resizing keeps the scent, touch gestures work, and Claude's streamed answers are read correctly.
 - `tests/harvester.mjs` starts with the ten things the fact sheet says must hold in the engine, such as "no forager leaves before a patroller has returned" and "a forager's next trip ends within about half a meter of its last find". Every colony in it is seeded, so the numbers are the same each time.

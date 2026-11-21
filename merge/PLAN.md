@@ -15,7 +15,7 @@ Users may be anywhere in the world and any age in the range.
 - **Step one, done.** The colony's 36 state variables live in one object, `colony`. No change in behavior. See `STEP1.md`.
 - **Fact sheet for foraging and patrolling, done.** See `FACTS-foraging.md`. It ends with ten things that must hold in the engine.
 - **Step two, done.** The harvester engine is behind `colony`, switchable with the old one, with its ten tests, the table of facts, the two clocks, the entrance chamber picture, and the Science lab running either kind of ants. See `STEP2.md`.
-- **Step three, done.** "Be an ant": the harvester colony seen from the ground in 3D, at true size. Choose an ant on the map, follow it, look through its eyes, or steer it yourself. See `STEP3.md`.
+- **Step three, done.** "Be an ant": the harvester colony seen from the ground in 3D, at true size. Choose an ant on the map, follow it, look through its eyes, or steer it yourself. See `STEP3.md`. Since later on 21 November it works for the playground ants too (Ken asked why it didn't): one ant-length on their map is taken as one centimeter.
 - **Asked a real AI.** Aunt Hillary named a source for every fact, called guesses guesses, and invented none. See `tests/hillary-harvester-transcript.md`.
 - **README and the making-of page** describe the harvester ants and Be an ant (21 November).
 - **Spelling is American** throughout, in the app's words and in these notes. Titles of papers are left as published.
@@ -91,7 +91,7 @@ Brood and queen care, cleaning and the midden, guard duty, and how ants switch t
 
 - Build: `python3 tools/build.py` (`python` on Ken's Windows machine). It puts `src/harvester.js` and `src/harvester-page.js` into the page.
 - Engine tests: `node tests/harvester.mjs`. No page, about a minute. 18 checks pass.
-- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the two "be an ant" checks need to be online, for three.js). 31 checks pass on this branch.
+- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the three "be an ant" checks need to be online, for three.js). 33 checks pass on this branch.
 - A real AI: `node tests/hillary-harvester.mjs` (needs the key in `ANT-PLAYGROUND-ANTHROPIC-KEY`; 14 requests).
 - Is the playground engine still the same? Save an earlier build as `baseline.html` beside `index.html` and run `node merge/compare.mjs`.
 - Prototype tests: `node merge/prototype/test.js`.

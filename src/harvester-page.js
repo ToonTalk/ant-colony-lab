@@ -192,7 +192,9 @@ $("b-cutaway").onclick = () => {
   cutShut = !cutShut;
   $("cutaway-box").classList.toggle("shut", cutShut);
   $("b-cutaway").textContent = cutShut ? "Show" : "Hide"; $("b-cutaway").setAttribute("aria-expanded", String(!cutShut));
+  $("b-cutaway").title = cutShut ? "Show the look into the entrance chamber again" : "Put this picture away";
 };
+$("b-cutaway").title = "Put this picture away";
 $("n-htime").oninput = e => { hSpeed = H_SPEEDS[+e.target.value]; hShowSpeed(); };
 $("e-classic").onclick = () => setEngine("classic");
 $("e-harvester").onclick = () => setEngine("harvester");

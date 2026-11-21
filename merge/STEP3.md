@@ -4,7 +4,7 @@
 
 ## What there is now
 
-With the harvester ants on the Colony page there is a button, **Be an ant**.
+With the harvester ants on the Colony page there is a button, **Be an ant**. (Afterwards it was made to work for the playground ants as well: see the end of this note.)
 
 1. Press it and every ant on the map gets a ring. Tap one, or press **Start in the nest as a forager**.
 2. The map gives way to the same colony seen from the ground, in 3D, at true size: the ant is about a centimeter long, a seed a millimeter or two, a grass stem towers over it, and the ground runs twelve meters. It is the same colony at the same moment, not a copy.
@@ -71,3 +71,12 @@ The lab guide at first answered "do real ants do that too?" without naming anyon
 - The view has not been opened on a real phone, or inside claude.ai.
 - Nothing to do in the nest but wait. The deeper nest, the brood and the queen belong to the later behaviors.
 - README and the making-of page were brought up to date afterwards, the same day.
+
+## Afterwards: the playground ants too
+
+Ken asked why you could not be one of the playground ants. There was no reason but that the view had been built on the harvester engine. Now `src/harvester-3d.js` asks a colony for what it needs through one of two small tables of functions (`A3_HARVESTER`, `A3_CLASSIC`): where each ant is in centimeters, which way it faces, what food lies about, where the scent is, where the nest is and how big, how to take an ant in hand and what to say about it.
+
+- **Scale.** The playground ants live in screen pixels. One ant-length on the map is taken as one centimeter, so their whole ground is about as big as a sheet of paper, and it changes with the Ant size slider. Their ground is put a few meters from the harvester ants' mound, and the mound itself is one group that is moved to their nest and shrunk to fit its hole.
+- **What is drawn.** Crumbs and piles (a pile is a heap that shrinks from the outside), scent as an amber glow, the spider at the size the map draws it.
+- **Steering.** `stepManual` in the page moves the one ant in hand. It picks up a crumb it walks into, leaves scent while carrying, and gives the crumb to the pantry at the nest. No other ant's rules are touched: the seeded comparison with the engine before this change is identical.
+- **What it does not do.** Playground ants walk through one another, on the map and so here, and along a trail they look like one long ant. The Lead tool, Scatter and the Anteater's tongue are not shown in 3D. The scenery (pebbles, grass) is not the ground drawn on the map.

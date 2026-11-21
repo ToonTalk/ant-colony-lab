@@ -71,6 +71,7 @@ h1 em { font-style: normal; color: var(--ant); }
 .hud-row.small .pill { font-size: 11px; padding: 3px 8px; background: rgba(26, 21, 17, .62); }
 .pill { font-family: var(--mono); font-size: 12px; background: rgba(26, 21, 17, .72); color: #f3e7d3; padding: 5px 10px; border-radius: 999px; backdrop-filter: blur(4px); }
 .pill b { color: #f0b85a; font-weight: 600; }
+.hud .pill { pointer-events: auto; cursor: default; }      /* so that each can say what it is when the pointer rests on it */
 .toolbar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 4px; background: rgba(26, 21, 17, .78); padding: 5px; border-radius: 12px; backdrop-filter: blur(6px); max-width: calc(100% - 24px); }
 .toolbar button { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 1px; padding: 6px 12px; border-radius: 8px; color: #d9c9b0; font-family: var(--body); font-size: 12px; }
 .toolbar button svg { width: 22px; height: 22px; }
@@ -119,7 +120,7 @@ h1 em { font-style: normal; color: var(--ant); }
 .engine button { all: unset; cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 14px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); }
 .engine button[aria-pressed="true"] { background: var(--fg); color: var(--loam); border-color: var(--fg); }
 .engine button:focus-visible { outline: 2px solid var(--ant); outline-offset: 2px; }
-.cutaway-box { position: absolute; left: 12px; bottom: 106px; width: 236px; background: rgba(58, 42, 26, .93); border: 1px solid rgba(214, 184, 128, .35); border-radius: 12px; padding: 6px 8px 4px; pointer-events: none; display: grid; gap: 2px; }
+.cutaway-box { position: absolute; left: 12px; bottom: 106px; width: 236px; background: rgba(58, 42, 26, .93); border: 1px solid rgba(214, 184, 128, .35); border-radius: 12px; padding: 6px 8px 4px; display: grid; gap: 2px; }
 .cutaway-box .cap { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #d9c9b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cutaway-box .cap-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .cutaway-box button { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 10.5px; color: #1a1511; background: #d9c9b0; padding: 2px 8px; border-radius: 999px; }
@@ -420,8 +421,8 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <canvas id="cutaway" role="img" aria-label="Inside the entrance chamber"></canvas>
       </div>
       <div class="a-toast" id="a-toast" role="status"></div>
-      <button class="be-btn harvester-only" id="b-be" type="button" title="Choose an ant and see the world from the ground beside it">Be an ant</button>
-      <div class="a-choose harvester-only" id="a-choose" style="display:none">
+      <button class="be-btn" id="b-be" type="button" title="Choose an ant and see the world from the ground beside it">Be an ant</button>
+      <div class="a-choose" id="a-choose" style="display:none">
         <p>Tap a ringed ant on the map to go down beside it.</p>
         <div class="a-acts"><button id="a-new" type="button">Start in the nest as a forager</button><button id="a-cancel" type="button">Cancel</button></div>
       </div>
@@ -433,7 +434,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         </div>
         <p id="a-story" role="status"></p>
         <div class="a-home" id="a-home" style="display:none" title="An ant here keeps a running sense of the way home that drifts as it walks. That is known for other ants; for these it is a guess.">
-          Your sense of the way home <span class="needle"><svg id="a-needle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 10h-4.3v10h-3.4V12H6z" fill="currentColor"/></svg></span> <b id="a-far"></b> <span class="a-guess">(a guess for these ants)</span>
+          <span id="a-home-label">Your sense of the way home</span> <span class="needle"><svg id="a-needle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l6 10h-4.3v10h-3.4V12H6z" fill="currentColor"/></svg></span> <b id="a-far"></b> <span class="a-guess" id="a-guess">(a guess for these ants)</span>
         </div>
         <div class="a-acts">
           <button id="a-steer" type="button" aria-pressed="false">Steer it yourself</button>
@@ -2191,6 +2192,7 @@ function stepClassic(dt) {
   const sees = 2 * ANT_LEN * colony.sizeMul;          // how close a spider must be before an ant notices
 
   for (const a of colony.ants) {
+    if (a.manual) { stepManual(a, dt, n, baseSpeed * weak, reach); continue; }       // steered by hand from the view beside it (Be an ant)
     for (const sp of colony.spiders) if (!sp.drop && sp.rest <= 0 && sp.mode !== "leave" && Math.hypot(sp.x - a.x, sp.y - a.y) < sees) {
       a.flee = Math.max(a.flee, 0.5); a.fx = sp.x; a.fy = sp.y;
     }
@@ -2260,6 +2262,33 @@ function stepClassic(dt) {
   colony.licks = colony.licks.filter(l => l.t < 0.3);
 }
 
+// An ant steered by hand (Be an ant) walks and turns only as it is told (inFwd: 0 or 1; inTurn: degrees a second).
+// It keeps the rest of an ant's habits: it picks up a crumb it walks into, leaves scent while it carries one, and
+// gives the crumb to the pantry at the nest. No other ant is steered, so the colony's rules are untouched.
+function stepManual(a, dt, n, speed, reach) {
+  a.flee = 0;
+  a.dir = norm(a.dir + a.inTurn * dt);
+  const sp = a.inFwd ? speed * a.pace * (a.carrying ? 0.85 : 1) : 0, rad = a.dir * Math.PI / 180, m = 24;
+  const x = a.x + Math.cos(rad) * sp * dt, y = a.y - Math.sin(rad) * sp * dt;
+  a.x = Math.max(m, Math.min(colony.W - m, x)); a.y = Math.max(m, Math.min(colony.H - m, y));
+  a.atEdge = a.x !== x || a.y !== y;
+  a.walked += sp * dt;
+  if (a.carrying) {
+    if (Math.hypot(n.x - a.x, n.y - a.y) < 14) {
+      a.carrying = false; colony.delivered++; colony.pantry = Math.min(PANTRY_MAX, colony.pantry + 1);
+      document.getElementById("hud-home").textContent = colony.delivered;
+    } else if (colony.rules.scent) {
+      const i = (a.x / GRID) | 0, j = (a.y / GRID) | 0;
+      if (i >= 0 && j >= 0 && i < colony.gw && j < colony.gh) colony.trail[j * colony.gw + i] = Math.min(4, colony.trail[j * colony.gw + i] + 3.2 * dt);
+    }
+    return;
+  }
+  for (const c of colony.crumbs) {
+    if (c.fall > 0 || c.amount <= 0) continue;
+    if (Math.hypot(c.x - a.x, c.y - a.y) < reach + crumbSize(c) * 0.3) { c.amount--; a.carrying = true; return; }
+  }
+}
+
 function drawCrumb(g, c) {
   const FT = EXTRAS.food.tile, pile = c.max > 8;
   const ext = pile ? EXTRAS.food.piles[pileStage(c)] : EXTRAS.food.singles[c.variant];
@@ -2324,7 +2353,7 @@ function render() {
   const hv = colony.kind === "harvester";
   const carrying = hv ? drawColony(g, ground, colony.tc, colony.tx, colony.ti, showTrails) : drawColony(g, ground, trailCanvas, tctx, trailImg, showTrails);
   if (hv) renderHarvester(g);
-  if (hv && ant3d.choosing) a3Rings(g);
+  if (ant3d.choosing) a3Rings(g);
   const s = antScale();
   if (tool === "spider" && snout.over && !pointer.down && !colony.spiders.length) {   // where the spider will land
     drawSpider(g, spiderImg, pointer.x, pointer.y, 90, 0, spiderScale(), 0.4);
@@ -2453,7 +2482,7 @@ function buildStrips() {
     const strip = document.getElementById("strip-" + r);
     for (let f = 0; f < 8; f++) {
       const t = document.createElement("button");
-      t.className = "thumb"; t.setAttribute("aria-label", `${["Walking", "Carrying", "Spider"][r]} frame ${f + 1}`);
+      t.className = "thumb"; t.setAttribute("aria-label", `${["Walking", "Carrying", "Spider"][r]} frame ${f + 1}`); t.title = `${["Walking", "Carrying", "Spider"][r]}, picture ${f + 1} of 8`;
       t.innerHTML = `<span>${f + 1}</span>`;
       if (r < 2) setThumb(t, ATLAS_URI, TILE, 8, 2, f, r, 84);
       else setThumb(t, SPIDER_URI, ST, 8, 1, f, 0, 84);
@@ -2649,6 +2678,7 @@ const clockStops = () => colony.kind !== "harvester" ? TIME_STOPS : ant3d.on ? H
 function showClock() {
   const hv = colony.kind === "harvester", stops = clockStops(), now = hv ? hSpeed : timeMul;
   $("b-pause").textContent = $("hb-pause").textContent = paused ? "Play" : "Pause";
+  $("b-pause").title = $("hb-pause").title = paused ? "Set the colony going again" : "Stop everything where it is";
   $("hb-speed").textContent = hv ? hSpeedShort(hSpeed) : timeMul.toFixed(2).replace(/\.?0+$/, "") + "×";
   $("hb-speed").title = hv ? "The clock: " + hSpeedWords(hSpeed) : "Time: everything together";
   $("hb-slower").disabled = now <= stops[0]; $("hb-faster").disabled = now >= stops[stops.length - 1];
@@ -2667,6 +2697,7 @@ $("hb-faster").onclick = () => stepClock(true);
 $("b-clear").onclick = () => {
   groundSeed = (groundSeed * 48271) % 2147483647;
   if (colony.kind === "harvester") { hRestart("The ground was swept clean and a new colony begun."); return; }
+  if (ant3d.on || ant3d.choosing) a3Close();
   colony.nest = { fx: 0.15 + colony.R() * 0.7, fy: 0.2 + colony.R() * 0.6 };
   colony.W = 0; resize(); colony.trail.fill(0); colony.crumbs = []; colony.delivered = 0; $("hud-home").textContent = "0";
   colony.spiders = []; colony.spiderEaten = colony.youEaten = 0; setCursor();
@@ -3063,7 +3094,7 @@ const ideasBtn = $("g-ideas"), ideasMenu = $("g-ideas-menu");
 ideasMenu.innerHTML = '<div class="head" aria-hidden="true">Things to ask her</div>';
 for (const c of CHIPS) {
   const b = document.createElement("button");
-  b.type = "button"; b.setAttribute("role", "menuitem"); b.tabIndex = -1; b.textContent = c;
+  b.type = "button"; b.setAttribute("role", "menuitem"); b.tabIndex = -1; b.textContent = c; b.title = "Ask Aunt Hillary this";
   b.onclick = () => { openIdeas(false); ask(c); };
   ideasMenu.appendChild(b);
 }
@@ -3526,6 +3557,66 @@ function buildSettings() {
   drawKeyed();
 }
 
+// ---------- what each thing is, when the pointer rests on it ----------
+// Buttons and readouts that say what they do in their own tag are left alone. A readout's words go on its whole pill.
+// Buttons whose job changes (Pause, Hide, Steer it yourself) are given their words where they change.
+const HOVER = {
+  "e-classic": "The playground's own ants. Their rules are made up, and you can change them.",
+  "e-harvester": "Red harvester ants. They follow what field studies found, and every number says where it comes from.",
+  "hud-ants": "Ants alive in the colony now",
+  "hud-carry": "Ants carrying food home right now",
+  "b-stats": "Show or hide the totals since this colony began",
+  "h-clock": "The colony's day, and the time of day. Sunrise is at 6 in the morning.",
+  "h-phase": "What the colony is doing now",
+  "h-night": "Nothing happens outside until sunrise. Skip ahead to it.",
+  "hud-born": "Ants born since this colony began",
+  "hud-starved": "Ants that starved since this colony began",
+  "hud-eat-you": "Ants you licked up with the Anteater tool",
+  "hud-eat-spider": "Ants eaten by spiders",
+  "hud-home": "Food carried into the nest since this colony began",
+  "hud-fps": "Pictures drawn each second. A low number means the page is struggling to keep up.",
+  "b-refound": "Start a new colony at the nest",
+  "plea-hear": "Let Aunt Hillary say what she wants",
+  "plea-x": "Put this message away",
+  "cutaway-box": "A look into the entrance chamber, the small room just under the mound, as if through a glass lid. Foragers wait here. The glow round one shows how stirred it is by meeting foragers that come in with seeds; when it has met enough, it goes out. Where each ant stands in the room is only for show.",
+  "a-new": "Go down beside an ant by the nest and steer it yourself",
+  "a-steer": "Walk this ant yourself, with the keys or the buttons",
+  "a-cancel": "Go back to the map without choosing an ant",
+  "a-left": "Turn left (A, or the left arrow)",
+  "a-fwd": "Walk forward (W, or the up arrow)",
+  "a-right": "Turn right (D, or the right arrow)",
+  "a-eyes": "Look out from just in front of the ant's face",
+  "a-other": "Go back to the map and choose a different ant",
+  "a-map": "Leave this ant and go back to the map",
+  "a-story": "What this ant is doing now, and why",
+  "g-gear": "Choose which AI plays Aunt Hillary, and give it a key if it needs one",
+  "g-voice-try": "Hear the last thing she said in this voice",
+  "t-talk": "Talk with Aunt Hillary",
+  "t-feel": "See exactly what the AI playing her is told about the colony",
+  "g-send": "Send your words to Aunt Hillary",
+  "b-clear": "Sweep everything away and start again on new ground",
+  "c-trails": "Show the scent that ants leave on the ground",
+  "c-debug": "Show which way each ant is heading, in degrees",
+  "n-size": "How big the ants are drawn",
+  "r-reset": "Put the ants' rules back as they began",
+  "sk-classic": "Run the experiment on the playground's own ants",
+  "sk-harvester": "Run the experiment on harvester ants",
+  "s-run": "Run every colony in the experiment, out of sight",
+  "s-stop": "Stop the experiment where it is",
+  "w-play": "Play or pause this replay",
+  "w-close": "Close the replay and go back to the results",
+  "s-download": "Save the table of results as a spreadsheet file",
+  "s-send": "Send your words to the lab guide",
+};
+function setHover() {
+  for (const [id, words] of Object.entries(HOVER)) {
+    const el = $(id); if (!el) continue;
+    const on = el.closest(".pill, label") || el;       // a number's words go on its whole pill, a checkbox's on its label
+    if (!on.title) on.title = words;
+  }
+}
+setHover();
+
 // ---------- full screen ----------
 // The real thing where the browser allows it; otherwise (for example inside claude.ai) the colony fills the page.
 const row = document.querySelector(".colony-row");
@@ -3694,7 +3785,7 @@ function labForm() {
                : `<input id="f-${p.id}" type="number" min="${p.min}" max="${p.max}" step="${p.whole ? 1 : "any"}" value="${p.def}">`) +
     (p.fact ? `<p class="source">${hSourceHtml(p.fact)}</p>` : "") + `</div>`).join("");
   $("s-ideas").textContent = "";
-  for (const idea of harv ? H_LAB_IDEAS : LAB_IDEAS) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = idea.ask; b.onclick = () => labIdea(idea); $("s-ideas").appendChild(b); }
+  for (const idea of harv ? H_LAB_IDEAS : LAB_IDEAS) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = idea.ask; b.title = "Set up an experiment that could answer this"; b.onclick = () => labIdea(idea); $("s-ideas").appendChild(b); }
   for (const k of ["classic", "harvester"]) $("sk-" + k).setAttribute("aria-pressed", String(k === labKind));
   $("s-mins-box").style.display = harv ? "none" : ""; $("s-hlen-box").style.display = harv ? "" : "none";
   $("s-intro").textContent = LAB_INTRO[labKind]; $("s-grade").innerHTML = LAB_GRADE[labKind];
@@ -3711,7 +3802,7 @@ function labSetKind(kind) {
 }
 function labFill() {
   const chips = ["What should I look at first?", "Does this match my guess?", "Why do the repeats differ?", "What should I try next?"];
-  for (const c of chips) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = c; b.onclick = () => labAsk(c); $("s-chips").appendChild(b); }
+  for (const c of chips) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = c; b.title = "Say this to the lab guide"; b.onclick = () => labAsk(c); $("s-chips").appendChild(b); }
   labForm();
 }
 // starter experiments: each one fills in the form
@@ -3795,7 +3886,7 @@ function labShow() {
   const body = t.createTBody();
   for (const r of rows) {
     const tr = body.insertRow();
-    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = "Watch"; b.setAttribute("aria-label", "Watch run " + r.run); b.onclick = () => watchOpen(r);
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = "Watch"; b.title = "Watch this run again, from its beginning"; b.setAttribute("aria-label", "Watch run " + r.run); b.onclick = () => watchOpen(r);
     const go = tr.insertCell(); go.className = "go"; go.appendChild(b);
     for (const [id] of cols) { const td = tr.insertCell(); td.textContent = r[id]; if (typeof r[id] === "string" && r[id] !== "") td.className = "txt"; }
   }
@@ -4267,7 +4358,9 @@ $("b-cutaway").onclick = () => {
   cutShut = !cutShut;
   $("cutaway-box").classList.toggle("shut", cutShut);
   $("b-cutaway").textContent = cutShut ? "Show" : "Hide"; $("b-cutaway").setAttribute("aria-expanded", String(!cutShut));
+  $("b-cutaway").title = cutShut ? "Show the look into the entrance chamber again" : "Put this picture away";
 };
+$("b-cutaway").title = "Put this picture away";
 $("n-htime").oninput = e => { hSpeed = H_SPEEDS[+e.target.value]; hShowSpeed(); };
 $("e-classic").onclick = () => setEngine("classic");
 $("e-harvester").onclick = () => setEngine("harvester");
@@ -4558,29 +4651,102 @@ Saying where facts come from:
 - A setting marked "derived" or "unchecked" in the student's experiment is not a measurement of real ants. Say so if it matters.`;
 
 
-// ---------- BE AN ANT: the harvester colony seen from the ground, in 3D ----------
-// The same colony as on the map, at true size: an ant is about a centimeter long and the ground about twelve
-// meters across. You choose an ant on the map, follow it, look through its eyes, or steer it yourself.
+// ---------- BE AN ANT: the colony seen from the ground, in 3D ----------
+// The same colony as on the map, with an ant about a centimeter long. You choose an ant on the map, follow it,
+// look through its eyes, or steer it yourself. It works for both kinds of ants:
+// - harvester ants live in meters, so this is their true size, on ground about twelve meters across;
+// - the playground's own ants live in screen pixels, so one ant-length on the map is taken as one centimeter,
+//   which makes their whole ground about as big as a sheet of paper.
 // three.js is fetched only when this view is first opened. Grown from merge/prototype/view.js.
-// Scene units are centimeters. The engine's x (east) is the scene's X, and its y (north) is the scene's -Z.
+// Scene units are centimeters. East is the scene's X, and north is the scene's -Z.
 const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
 const ant3d = {
-  on: false, choosing: false, ready: false, failed: false, id: -1, steer: false, eyes: false, keys: {},
+  on: false, choosing: false, ready: false, failed: false, id: 0, steer: false, eyes: false, keys: {},
   cam: { smYaw: 0, fYaw: 0, fPitch: 0.36, fDist: 7 }, toastT: 0, deepT: 0, hotT: 0, loading: null, gl: null, mapSpeed: null,
 };
-const A3 = { M: 0.23, MAXA: 170, MAXSEED: 3000, STEER_SPEED: 4, START_SPEED: 2 };       // M: centimeters for one unit of the ant drawing
-const a3Ant = () => colony.kind === "harvester" ? colony.world.ants.find(a => a.id === ant3d.id) : null;
+// M: centimeters for one unit of the ant drawing. CX, CZ: where the middle of the playground ants' ground is put,
+// away from the harvester ants' mound. NEST_PX: the playground nest's hole on the map, in pixels.
+const A3 = { M: 0.23, MAXA: 170, MAXSEED: 3000, STEER_SPEED: 4, START_SPEED: 2, CX: -380, CZ: 300, NEST_PX: 15, TURN: 2.4 };
+// every ant needs a number to be known by: harvester ants have one, the playground's ants are given one here
+const a3Ids = new WeakMap(); let a3IdN = 0;
+const a3Key = a => a.id !== undefined ? a.id : (a3Ids.get(a) ?? (a3Ids.set(a, --a3IdN), a3IdN));
+const a3cm = () => 1 / (ANT_LEN * colony.sizeMul);                       // centimeters to a pixel of the playground ants' map
+
+// What the view asks of a colony, whichever kind it is. Places are in the scene's centimeters, headings in radians.
+const A3_HARVESTER = {
+  ants: () => colony.world.ants, out: a => colony.world.isOut(a),
+  x: a => a.x * 100, z: a => -a.y * 100, h: a => a.h, walked: a => a.walked * 100,
+  land: () => ({ x: 0, z: 0, s: 1 }),
+  item: "seed",
+  pick: a => a.state === Harvester.S.PICK ? Math.max(0, 1 - a.t / colony.world.p.pickTime) : -1,       // 0 to 1 as a seed is lifted; -1 when not
+  busy: a => a.state === Harvester.S.SEARCH || a.state === Harvester.S.PICK || a.state === Harvester.S.PATROL,
+  food(put) { for (const q of colony.world.seeds) { const x = q.x * 100, z = -q.y * 100; put(x, a3Ground(x, z) + 0.051, z, q.rot, 0, q.variant, "seed"); } },
+  spiders: () => colony.world.spiders.map(sp => ({ x: sp.x * 100, z: -sp.y * 100, h: sp.h, drop: sp.drop, walked: sp.walked, r: 2.2 })),
+  scent() { const w = colony.world, W = w.sw * Harvester.SCENT * 100, D = w.sh * Harvester.SCENT * 100; return { grid: w.scent, gw: w.sw, gh: w.sh, x0: -w.w * 50, z0: w.h * 50, w: W, d: -D, on: w.scentTotal > 0.3, every: 0.4, amber: false }; },
+  light() { const w = colony.world; return { light: hLight(w), sun: Math.PI * Math.max(0.04, Math.min(0.96, (w.clock - w.p.sunrise) / (w.p.dusk - w.p.sunrise))) }; },
+  clock: () => hClockSpeed(),
+  take: a => colony.world.take(a), release: a => colony.world.release(a),
+  input(a, k) { a.inFwd = k.w ? 1 : 0; a.inTurn = ((k.a ? 1 : 0) - (k.d ? 1 : 0)) * A3.TURN / hClockSpeed(); },     // a turn takes the same time on the screen whatever the clock
+  story: a => a3Story(a, colony.world),
+  home(a) { const w = colony.world, far = Math.hypot(a.hx, a.hy); return { rel: Math.atan2(a.hy, a.hx) - a.h, words: Math.hypot(a.x, a.y) < w.p.nestCue ? "the mound is right here" : far < 1 ? `about ${Math.round(far * 100)} cm` : `about ${far.toFixed(1)} m`, label: "Your sense of the way home", guess: true }; },
+  gone: () => colony.world.dead ? "The colony has died." : "That ant is gone: eaten, starved or wished away.",
+  newcomer() {            // a forager waiting in the nest, or one brought up to wait
+    const w = colony.world, S = Harvester.S;
+    const a = w.ants.find(a => a.role === "forager" && a.state === S.CHAMBER) || w.ants.find(a => a.role === "forager" && a.state === S.UNLOAD) || w.ants.find(a => a.role === "forager" && a.state === S.DEEP);
+    if (a) w.comeUp(a);
+    return a;
+  },
+  words: { start: "Start in the nest as a forager", startTip: "Be a forager waiting in the entrance chamber, and steer it yourself when it goes out", none: "Every forager is out. Tap one of them on the map.", choose: "Tap a ringed ant on the map to go down beside it." },
+};
+const A3_CLASSIC = {
+  ants: () => colony.ants, out: () => true,
+  x: a => A3.CX + (a.x - colony.W / 2) * a3cm(), z: a => A3.CZ + (a.y - colony.H / 2) * a3cm(), h: a => a.dir * Math.PI / 180, walked: a => a.walked * a3cm(),
+  land() { const n = nestXY(), k = a3cm(); return { x: A3.CX + (n.x - colony.W / 2) * k, z: A3.CZ + (n.y - colony.H / 2) * k, s: A3.NEST_PX * k / 2.55 }; },
+  item: "crumb",
+  pick: () => -1,
+  busy: a => !a.carrying,
+  // a crumb on the map is a little cluster here, and a pile is a heap that shrinks from the outside as it is carried off
+  food(put) {
+    const k = a3cm();
+    for (const c of colony.crumbs) {
+      const cx = A3.CX + (c.x - colony.W / 2) * k, cz = A3.CZ + (c.y - colony.H / 2) * k, R = Math.max(0.12, crumbSize(c) * 0.4 * k), up = c.fall * c.fall * 70 * k;
+      const n = Math.min(Math.ceil(c.amount), 500), of = Math.max(1, Math.min(c.max, 500));
+      for (let i = 0; i < n; i++) {
+        const rr = R * Math.sqrt((i + 0.5) / of), ang = i * 2.39996 + c.rot, x = cx + Math.cos(ang) * rr, z = cz + Math.sin(ang) * rr;
+        put(x, a3Ground(x, z) + 0.09 + up + hash01(i * 7 + 3) * R * 0.4 * (1 - rr * rr / (R * R)), z, hash01(i * 3 + 1) * 6.3, hash01(i * 5 + 2) - 0.5, i + c.variant, "crumb");
+      }
+    }
+  },
+  spiders() { const k = a3cm(); return colony.spiders.map(sp => ({ x: A3.CX + (sp.x - colony.W / 2) * k, z: A3.CZ + (sp.y - colony.H / 2) * k, h: sp.dir * Math.PI / 180, drop: sp.drop, walked: sp.walked * k / 100, r: EXTRAS.spider.abdomen_px * spiderScale() * k / 2 })); },
+  scent() { const k = a3cm(); return { grid: colony.trail, gw: colony.gw, gh: colony.gh, x0: A3.CX - colony.W / 2 * k, z0: A3.CZ - colony.H / 2 * k, w: colony.gw * GRID * k, d: colony.gh * GRID * k, on: showTrails, every: 0.12, amber: true }; },
+  light: () => ({ light: 1, sun: Math.PI * 0.3 }),
+  clock: () => timeMul,
+  take(a) { a.manual = true; a.inFwd = 0; a.inTurn = 0; a.flee = 0; a.atEdge = false; },
+  release(a) { a.manual = false; a.atEdge = false; },
+  input(a, k) { a.inFwd = k.w ? 1 : 0; a.inTurn = ((k.a ? 1 : 0) - (k.d ? 1 : 0)) * A3.TURN * 180 / Math.PI / timeMul; },
+  story: a => a3ClassicStory(a),
+  home(a) { const n = nestXY(), far = Math.hypot(n.x - a.x, n.y - a.y) * a3cm(); return { rel: Math.atan2(a.y - n.y, n.x - a.x) - a.dir * Math.PI / 180, words: far < 1.5 ? "the nest is right here" : `about ${Math.round(far)} ant-lengths`, label: "The way home", guess: false }; },
+  gone: () => colony.dead ? "The colony has died." : "That ant is gone: eaten, starved or wished away.",
+  newcomer() { const n = nestXY(); let best = null, bd = Infinity; for (const a of colony.ants) { const d = Math.hypot(a.x - n.x, a.y - n.y); if (d < bd) { bd = d; best = a; } } return best; },
+  words: { start: "Start as the ant nearest the nest", startTip: "Go down beside the ant nearest the nest and steer it yourself", none: "There are no ants left.", choose: "Tap a ringed ant on the map to go down beside it." },
+};
+const A3_GUESS = "An ant here keeps a running sense of the way home that drifts as it walks. That is known for other ants; for these it is a guess.";
+const a3K = () => colony.kind === "harvester" ? A3_HARVESTER : A3_CLASSIC;
+const a3Ant = () => a3K().ants().find(a => a3Key(a) === ant3d.id) || null;
 // how fast the clock may run: every ant must walk while this view is open, and a steered ant needs time to steer
 const hClockSpeed = () => !ant3d.on ? hSpeed : Math.min(hSpeed, ant3d.steer && a3Ant() && colony.world.isOut(a3Ant()) ? A3.STEER_SPEED : H_ANT_TIME);
 
 // the mound: a low ring of dug-out soil and gravel round the entrance (cm out from the middle, cm high)
 const A3_MOUND = [[0, 0], [2.2, 0], [2.7, 0.5], [4, 1.3], [7, 2], [12, 2.3], [20, 1.8], [32, 1], [45, 0.3], [56, 0]];
-function a3Ground(x, z) {
-  const r = Math.hypot(x, z), P = A3_MOUND;
+function a3Mound(r) {
+  const P = A3_MOUND;
   if (r >= P[P.length - 1][0]) return 0;
   for (let i = 1; i < P.length; i++) if (r <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (r - P[i - 1][0]) / (P[i][0] - P[i - 1][0]);
   return 0;
 }
+// how high the ground is: flat, but for the mound round the nest. The playground ants' nest is the same shape, much smaller.
+let a3Lie = { x: 0, z: 0, s: 1 };
+function a3Ground(x, z) { const L = a3Lie; return a3Mound(Math.hypot(x - L.x, z - L.z) / L.s) * L.s; }
 
 function a3Load() {
   if (ant3d.loading) return ant3d.loading;
@@ -4647,17 +4813,23 @@ function a3Build() {
 
   // pebbles all over, thicker on the mound; grass in tufts, and thick beyond the edge of the ground
   (() => {
-    const N = 9000, pebbles = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), N);
-    for (let i = 0; i < N; i++) {
+    // The nest's mound, its hole and the grit on it are one group, so that the playground ants' small nest can be the
+    // same thing, moved and shrunk. The pebbles of the open ground keep off where the harvester ants' mound is.
+    const nest = G.nest = new T.Group(); scene.add(nest);
+    const NM = 2600, N = 6400, pebbleMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
+    const grit = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), pebbleMat, NM), pebbles = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), pebbleMat, N);
+    for (let i = 0; i < NM + N; i++) {
       let x, z, r;
-      if (i < 2600) { const a = rnd() * 6.3, d = 2.6 + 52 * Math.sqrt(rnd()); x = Math.cos(a) * d; z = Math.sin(a) * d; r = 0.08 + rnd() * rnd() * 0.5; }
-      else { x = (rnd() - 0.5) * 1500; z = (rnd() - 0.5) * 1500; r = 0.1 + rnd() * rnd() * rnd() * 2.2; }
+      if (i < NM) { const a = rnd() * 6.3, d = 2.6 + 52 * Math.sqrt(rnd()); x = Math.cos(a) * d; z = Math.sin(a) * d; r = 0.08 + rnd() * rnd() * 0.5; }
+      else { x = (rnd() - 0.5) * 1500; z = (rnd() - 0.5) * 1500; r = 0.1 + rnd() * rnd() * rnd() * 2.2; if (Math.hypot(x, z) < 60) x += x < 0 ? -70 : 70; }
       tmpE.set(rnd() * 6, rnd() * 6, rnd() * 6); tmpQ.setFromEuler(tmpE);
-      tmpM.compose(tmpP.set(x, a3Ground(x, z) + r * 0.25, z), tmpQ, tmpS.set(r, r * 0.7, r * (0.7 + rnd() * 0.5)));
-      pebbles.setMatrixAt(i, tmpM);
-      const v = 0.42 + rnd() * 0.4; pebbles.setColorAt(i, tmpC.setRGB(v, v * 0.93, v * 0.82).convertSRGBToLinear());
+      tmpM.compose(tmpP.set(x, a3Mound(Math.hypot(x, z)) + r * 0.25, z), tmpQ, tmpS.set(r, r * 0.7, r * (0.7 + rnd() * 0.5)));
+      const mesh = i < NM ? grit : pebbles, at = i < NM ? i : i - NM;
+      mesh.setMatrixAt(at, tmpM);
+      const v = 0.42 + rnd() * 0.4; mesh.setColorAt(at, tmpC.setRGB(v, v * 0.93, v * 0.82).convertSRGBToLinear());
     }
-    pebbles.castShadow = pebbles.receiveShadow = true; pebbles.frustumCulled = false; scene.add(pebbles);
+    for (const m of [grit, pebbles]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; }
+    nest.add(grit); scene.add(pebbles);
 
     const blade = new T.PlaneGeometry(1, 1, 1, 6); blade.translate(0, 0.5, 0);
     const pos = blade.attributes.position;
@@ -4682,41 +4854,48 @@ function a3Build() {
 
     const pts = A3_MOUND.slice(1).map(p => new T.Vector2(p[0], p[1]));
     const mound = new T.Mesh(new T.LatheGeometry(pts, 64), new T.MeshStandardMaterial({ color: C(0xa98a62), roughness: 1 }));
-    mound.castShadow = mound.receiveShadow = true; mound.position.y = 0.02; scene.add(mound);
+    mound.castShadow = mound.receiveShadow = true; mound.position.y = 0.02; nest.add(mound);
     const hole = new T.Mesh(new T.CircleGeometry(2.55, 40), new T.MeshBasicMaterial({ color: 0x000000, fog: false }));
-    hole.rotation.x = -Math.PI / 2; hole.position.y = 0.36; scene.add(hole);
+    hole.rotation.x = -Math.PI / 2; hole.position.y = 0.36; nest.add(hole);
   })();
 
-  // seeds
-  const SEED_L = 0.14, SEED_W = 0.06;
+  // seeds for the harvester ants, crumbs for the playground's ants: half-lengths in centimeters, and shades
+  const SEED_W = 0.06, ITEMS = { seed: { l: 0.14, h: 0.06, w: 0.069, shades: [C(0xf0dea6), C(0xe2c988), C(0xf6e9c0), C(0xd6ba74)] },
+    crumb: { l: 0.12, h: 0.085, w: 0.1, shades: [C(0xd9a85b), C(0xc48f44), C(0xe6bf7c), C(0xb47c36)] } };
   const seeds = G.seeds = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), A3.MAXSEED);
   seeds.castShadow = seeds.receiveShadow = true; seeds.frustumCulled = false; scene.add(seeds);
-  const SHADES = [C(0xf0dea6), C(0xe2c988), C(0xf6e9c0), C(0xd6ba74)];
   let ns = 0;
-  const putSeed = (x, y, z, yaw, roll, shade) => {
+  const putSeed = (x, y, z, yaw, roll, shade, kind) => {
     if (ns >= A3.MAXSEED) return;
+    const it = ITEMS[kind];
     tmpE.set(0, yaw, roll, "YXZ"); tmpQ.setFromEuler(tmpE);
-    tmpM.compose(tmpP.set(x, y, z), tmpQ, tmpS.set(SEED_L, SEED_W, SEED_W * 1.15));
-    seeds.setMatrixAt(ns, tmpM); seeds.setColorAt(ns, SHADES[shade & 3]); ns++;
+    tmpM.compose(tmpP.set(x, y, z), tmpQ, tmpS.set(it.l, it.h, it.w));
+    seeds.setMatrixAt(ns, tmpM); seeds.setColorAt(ns, it.shades[shade & 3]); ns++;
   };
 
-  // the scent of a trail to a dropped pile: the only scent these ants lay. Drawn as a glow on the ground.
-  let scentTex = null, scentData = null, scentMesh = null, scentFor = null, scentT = 0;
-  G.scent = (w, dt) => {
-    if (scentFor !== w.scent) {
-      if (scentMesh) scene.remove(scentMesh);
-      scentFor = w.scent; scentData = new Uint8Array(w.sw * w.sh * 4);
-      scentTex = new T.DataTexture(scentData, w.sw, w.sh, T.RGBAFormat); scentTex.magFilter = scentTex.minFilter = T.LinearFilter;
-      const W = w.sw * Harvester.SCENT * 50, H = w.sh * Harvester.SCENT * 50, x0 = -w.w * 50, z0 = w.h * 50, geo = new T.BufferGeometry();
-      geo.setAttribute("position", new T.BufferAttribute(new Float32Array([x0, 0, z0, x0 + 2 * W, 0, z0, x0 + 2 * W, 0, z0 - 2 * H, x0, 0, z0 - 2 * H]), 3));
+  // Scent, drawn as a glow on the ground. Harvester ants lay it only to a dropped pile. The playground's ants lay
+  // it whenever they carry food home, in the amber of the map's trails. q: the grid and where it lies (see scent()).
+  let scentTex = null, scentData = null, scentMesh = null, scentKey = "", scentT = 0;
+  G.scent = (q, dt) => {
+    const key = [q.gw, q.gh, q.x0, q.z0, q.w, q.d].join();
+    if (scentKey !== key) {
+      if (scentMesh) { scene.remove(scentMesh); scentMesh.geometry.dispose(); scentTex.dispose(); scentMesh.material.dispose(); }
+      scentKey = key; scentData = new Uint8Array(q.gw * q.gh * 4);
+      scentTex = new T.DataTexture(scentData, q.gw, q.gh, T.RGBAFormat); scentTex.magFilter = scentTex.minFilter = T.LinearFilter;
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.BufferAttribute(new Float32Array([q.x0, 0, q.z0, q.x0 + q.w, 0, q.z0, q.x0 + q.w, 0, q.z0 + q.d, q.x0, 0, q.z0 + q.d]), 3));
       geo.setAttribute("uv", new T.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
       scentMesh = new T.Mesh(geo, new T.MeshBasicMaterial({ map: scentTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false }));
-      scentMesh.position.y = 0.12; scentMesh.renderOrder = 2; scene.add(scentMesh); scentT = 1;
+      scentMesh.position.y = 0.12; scentMesh.renderOrder = 2; scentMesh.frustumCulled = false; scene.add(scentMesh); scentT = 1;
     }
-    scentMesh.visible = w.scentTotal > 0.3;
-    scentT += dt; if (!scentMesh.visible || scentT < 0.4) return;
+    scentMesh.visible = q.on;
+    scentT += dt; if (!q.on || scentT < q.every) return;
     scentT = 0;
-    for (let i = 0, s = w.scent, d = scentData; i < s.length; i++) {
+    const s = q.grid, d = scentData;
+    if (q.amber) for (let i = 0; i < s.length; i++) {
+      const a = Math.min(1, s[i] / 1.6);
+      d[i * 4] = 255; d[i * 4 + 1] = 176; d[i * 4 + 2] = 64; d[i * 4 + 3] = a < 0.02 ? 0 : 28 + 92 * a;
+    } else for (let i = 0; i < s.length; i++) {
       if (s[i] <= 0) { d[i * 4 + 3] = 0; continue; }
       const a = 1 - Math.exp(-s[i] * 0.8);
       d[i * 4] = 120 + 110 * a; d[i * 4 + 1] = 25 + 85 * a * a; d[i * 4 + 2] = 215 + 40 * a; d[i * 4 + 3] = 200 * Math.min(0.7, 0.2 + a * 0.5);
@@ -4738,23 +4917,22 @@ function a3Build() {
     tmpQ.setFromUnitVectors(Y_AXIS, vD.multiplyScalar(1 / len));
     tmpM.compose(tmpP.addVectors(a, b).multiplyScalar(0.5), tmpQ, tmpS.set(radius, len, radius)); limbs.setMatrixAt(nl++, tmpM);
   };
-  const S = Harvester.S;
-  function drawAnt(a, h, tNow, p) {
+  function drawAnt(a, h, tNow, K) {
     const m = A3.M, fx = Math.cos(h), fz = -Math.sin(h), lx = fz, lz = -fx;       // forward and left on the ground
-    const x = a.x * 100, z = -a.y * 100, g = a3Ground(x, z), by = g + 0.95 * m;
+    const x = K.x(a), z = K.z(a), g = a3Ground(x, z), by = g + 0.95 * m, id = a3Key(a), pick = K.pick(a);
     yawQ.setFromAxisAngle(Y_AXIS, h);
-    const dip = (a.state === S.PICK ? 0.22 : 0) * m;
-    const own = ant3d.eyes && a.id === ant3d.id;                                 // through its own eyes: no head in the way
+    const dip = (pick >= 0 ? 0.22 : 0) * m;
+    const own = ant3d.eyes && id === ant3d.id;                                   // through its own eyes: no head in the way
     if (!own) putBody(x + fx * 1.47 * m, by - dip, z + fz * 1.47 * m, 0.56 * m, 0.44 * m, 0.5 * m, COL_BODY);
     putBody(x + fx * 0.45 * m, by, z + fz * 0.45 * m, 0.78 * m, 0.34 * m, 0.33 * m, COL_BODY);
     putBody(x - fx * 0.4 * m, by - 0.05 * m, z - fz * 0.4 * m, 0.15 * m, 0.24 * m, 0.15 * m, COL_BODY);
     const gl = 0.82 * m, gw = 0.54 * m;
     putBody(x - fx * (0.5 * m + gl), by - 0.02 * m, z - fz * (0.5 * m + gl), gl, gw * 0.95, gw, COL_GASTER);
     if (!own) for (const side of [-1, 1]) putBody(x + fx * 1.66 * m + lx * 0.4 * side * m, by + 0.12 * m - dip, z + fz * 1.66 * m + lz * 0.4 * side * m, 0.1 * m, 0.1 * m, 0.08 * m, COL_EYE);
-    // the one seed it can carry, held in its jaws
-    if (a.carrying) putSeed(x + fx * (own ? 2.75 : 2.6) * m, by - (own ? 0.72 : 0.15) * m, z + fz * (own ? 2.75 : 2.6) * m, h + Math.PI / 2, 0.1, a.id);
-    else if (a.state === S.PICK) putSeed(x + fx * 2.6 * m, g + SEED_W * 0.85 + (0.8 * m - SEED_W * 0.85) * Math.max(0, 1 - a.t / p.pickTime), z + fz * 2.6 * m, h + Math.PI / 2, 0.1, a.id);
-    const phase = a.walked * 100 / (STRIDE * m);
+    // the one seed or crumb it can carry, held in its jaws
+    if (a.carrying) putSeed(x + fx * (own ? 2.75 : 2.6) * m, by - (own ? (K.item === "crumb" ? 1.0 : 0.72) : 0.15) * m, z + fz * (own ? 2.75 : 2.6) * m, h + Math.PI / 2, 0.1, id, K.item);
+    else if (pick >= 0) putSeed(x + fx * 2.6 * m, g + SEED_W * 0.85 + (0.8 * m - SEED_W * 0.85) * pick, z + fz * 2.6 * m, h + Math.PI / 2, 0.1, id, K.item);
+    const phase = K.walked(a) / (STRIDE * m);
     for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
       // legs move as two tripods: front-left, middle-right, back-left together, then the other three
       let c = phase + ((i + (side > 0 ? 0 : 1)) % 2) * 0.5; c -= Math.floor(c);
@@ -4767,8 +4945,8 @@ function a3Build() {
       putLimb(vA, vK, 0.075 * m); putLimb(vK, vB, 0.055 * m);
     }
     for (const side of [-1, 1]) {          // elbowed antennae, tapping the ground harder while it searches
-      const busy = a.state === S.SEARCH || a.state === S.PICK || a.state === S.PATROL ? 1 : 0.35;
-      const w = Math.sin(tNow * (busy > 0.5 ? 17 : 6) + a.id * 1.7 + side) * 0.5 + 0.5;
+      const busy = K.busy(a) ? 1 : 0.35;
+      const w = Math.sin(tNow * (busy > 0.5 ? 17 : 6) + id * 1.7 + side) * 0.5 + 0.5;
       vA.set(x + fx * 1.82 * m + lx * 0.2 * side * m, by + 0.1 * m - dip, z + fz * 1.82 * m + lz * 0.2 * side * m);
       vK.set(x + fx * 2.35 * m + lx * 0.95 * side * m, by + 0.5 * m - dip, z + fz * 2.35 * m + lz * 0.95 * side * m);
       const tipF = (3.5 + 0.15 * w) * m, tipL = (1.15 + 0.35 * (1 - w)) * side * m, tipY = g + (0.25 + (1 - busy) * 0.55 + w * 0.45 * (busy > 0.5 ? 1 : 0.6)) * m;
@@ -4778,32 +4956,35 @@ function a3Build() {
   }
   // the storybook spider of the map, a few centimeters across
   function drawSpider(sp) {
-    const R = 2.2, x = sp.x * 100, z = -sp.y * 100, fx = Math.cos(sp.h), fz = -Math.sin(sp.h), lx = fz, lz = -fx, up = sp.drop * 60 + 1.6;
+    const R = sp.r, k = R / 2.2, x = sp.x, z = sp.z, fx = Math.cos(sp.h), fz = -Math.sin(sp.h), lx = fz, lz = -fx, fall = sp.drop * 60 * k, up = fall + 1.6 * k, ground = a3Ground(x, z);
     yawQ.setFromAxisAngle(Y_AXIS, sp.h);
-    putBody(x - fx * R * 0.9, up + 0.4, z - fz * R * 0.9, R, R * 0.8, R * 0.85, COL_SPIDER);
-    putBody(x + fx * R * 0.5, up, z + fz * R * 0.5, R * 0.6, R * 0.45, R * 0.55, COL_SPIDER);
+    putBody(x - fx * R * 0.9, ground + up + 0.4 * k, z - fz * R * 0.9, R, R * 0.8, R * 0.85, COL_SPIDER);
+    putBody(x + fx * R * 0.5, ground + up, z + fz * R * 0.5, R * 0.6, R * 0.45, R * 0.55, COL_SPIDER);
     for (let i = 0; i < 4; i++) for (const side of [-1, 1]) {
-      const along = (1.1 - i * 0.75) * R, swing = Math.sin(sp.walked * 40 + i * 1.6 + side) * 0.5;
-      vA.set(x + fx * R * 0.5 + lx * side * R * 0.4, up, z + fz * R * 0.5 + lz * side * R * 0.4);
-      vB.set(x + fx * (along + swing) * 1.6 + lx * side * R * 3, sp.drop * 60, z + fz * (along + swing) * 1.6 + lz * side * R * 3);
-      vK.set((vA.x + vB.x) / 2, up + R * 1.1, (vA.z + vB.z) / 2);
-      putLimb(vA, vK, 0.16); putLimb(vK, vB, 0.11);
+      const along = (1.1 - i * 0.75) * R, swing = Math.sin(sp.walked * 40 / k + i * 1.6 + side) * 0.5 * k;
+      vA.set(x + fx * R * 0.5 + lx * side * R * 0.4, ground + up, z + fz * R * 0.5 + lz * side * R * 0.4);
+      vB.set(x + fx * (along + swing) * 1.6 + lx * side * R * 3, ground + fall, z + fz * (along + swing) * 1.6 + lz * side * R * 3);
+      vK.set((vA.x + vB.x) / 2, ground + up + R * 1.1, (vA.z + vB.z) / 2);
+      putLimb(vA, vK, 0.16 * k); putLimb(vK, vB, 0.11 * k);
     }
   }
   const renderH = new Map();
-  G.draw = (w, tNow, simDt) => {
+  G.draw = (K, tNow, simDt) => {
     nb = 0; nl = 0; ns = 0;
-    for (const s of w.seeds) { const x = s.x * 100, z = -s.y * 100; putSeed(x, a3Ground(x, z) + SEED_W * 0.85, z, s.rot, 0, s.variant); }
-    const k = simDt > 0 ? 1 - Math.exp(-simDt / 0.14) : 0;
+    K.food(putSeed);
+    const k = simDt > 0 ? 1 - Math.exp(-simDt / 0.14) : 0, seen = new Set();
     let drawn = 0;
-    for (const a of w.ants) {
-      if (!w.isOut(a)) { renderH.delete(a.id); continue; }
-      let h = renderH.get(a.id); if (h === undefined) h = a.h;
-      const d = Math.atan2(Math.sin(a.h - h), Math.cos(a.h - h));
-      h += d * (a.manual || Math.abs(d) > 1.5 ? 1 : k); renderH.set(a.id, h);       // turns are smoothed, so ants do not twitch
-      if (drawn++ < A3.MAXA) drawAnt(a, h, tNow, w.p);
+    for (const a of K.ants()) {
+      const id = a3Key(a);
+      if (!K.out(a)) continue;
+      seen.add(id);
+      const now = K.h(a); let h = renderH.get(id); if (h === undefined) h = now;
+      const d = Math.atan2(Math.sin(now - h), Math.cos(now - h));
+      h += d * (a.manual || Math.abs(d) > 1.5 ? 1 : k); renderH.set(id, h);       // turns are smoothed, so ants do not twitch
+      if (drawn++ < A3.MAXA) drawAnt(a, h, tNow, K);
     }
-    for (const sp of w.spiders) drawSpider(sp);
+    for (const id of renderH.keys()) if (!seen.has(id)) renderH.delete(id);
+    for (const sp of K.spiders()) drawSpider(sp);
     bodies.count = nb; limbs.count = nl; seeds.count = ns;
     bodies.instanceMatrix.needsUpdate = limbs.instanceMatrix.needsUpdate = seeds.instanceMatrix.needsUpdate = true;
     if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
@@ -4815,7 +4996,7 @@ function a3Build() {
   // ---- look around by dragging; wheel or pinch to come closer; tap another ant to follow it ----
   const ptrs = {}, proj = new T.Vector3(); let dragMoved = 0, pinch0 = 0;
   const zoom = f => { ant3d.cam.fDist = Math.max(2.5, Math.min(500, ant3d.cam.fDist * f)); };
-  G.screenOf = a => { const r = canvas.getBoundingClientRect(); proj.set(a.x * 100, A3.M, -a.y * 100).project(G.camera); return { x: (proj.x + 1) / 2 * r.width + r.left, y: (1 - proj.y) / 2 * r.height + r.top, behind: proj.z > 1 }; };
+  G.screenOf = a => { const r = canvas.getBoundingClientRect(), K = a3K(); proj.set(K.x(a), A3.M, K.z(a)).project(G.camera); return { x: (proj.x + 1) / 2 * r.width + r.left, y: (1 - proj.y) / 2 * r.height + r.top, behind: proj.z > 1 }; };
   canvas.addEventListener("pointerdown", e => {
     try { canvas.setPointerCapture(e.pointerId); } catch {}
     ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; dragMoved = 0;
@@ -4833,14 +5014,14 @@ function a3Build() {
   canvas.addEventListener("pointerup", e => {
     const tap = ptrs[e.pointerId] && dragMoved < 6 && Object.keys(ptrs).length === 1;
     delete ptrs[e.pointerId];
-    if (!tap || ant3d.steer || colony.kind !== "harvester") return;
-    let best = null, bd = 28 * 28;
-    for (const a of colony.world.ants) {
-      if (!colony.world.isOut(a) || a.id === ant3d.id) continue;
+    if (!tap || ant3d.steer) return;
+    let best = null, bd = 28 * 28; const K = a3K();
+    for (const a of K.ants()) {
+      if (!K.out(a) || a3Key(a) === ant3d.id) continue;
       const s = G.screenOf(a); if (s.behind) continue;
       const dd = (s.x - e.clientX) ** 2 + (s.y - e.clientY) ** 2; if (dd < bd) { bd = dd; best = a; }
     }
-    if (best) a3Follow(best.id);
+    if (best) a3Follow(a3Key(best));
   });
   canvas.addEventListener("pointercancel", e => { delete ptrs[e.pointerId]; });
   canvas.addEventListener("contextmenu", e => e.preventDefault());
@@ -4857,6 +5038,7 @@ function a3Show() {
   $("a-choose").style.display = ant3d.choosing ? "" : "none";
   $("a-pad").style.display = on && ant3d.steer ? "" : "none";
   $("a-steer").setAttribute("aria-pressed", String(ant3d.steer)); $("a-steer").textContent = ant3d.steer ? "Let it go its own way" : "Steer it yourself";
+  $("a-steer").title = ant3d.steer ? "Hand the ant back to its own rules" : "Walk this ant yourself, with the keys or the buttons";
   $("a-eyes").setAttribute("aria-pressed", String(ant3d.eyes));
   $("a-hint").textContent = !on ? "" : ant3d.steer ? `W or the up arrow walks. A and D, or the side arrows, turn. While you walk, the clock runs no faster than ${A3.STEER_SPEED} times real time.`
     : "Drag to look around. Scroll or pinch to come closer. Tap another ant to follow it instead.";
@@ -4872,38 +5054,40 @@ function hillaryLock(on) {
   if (on && !was) addNote("You are down among the ants now. One ant cannot talk with the whole colony, any more than one nerve cell can talk with you, so Aunt Hillary can't hear you until you go back to the map.");
 }
 function a3Choose() {
-  if (colony.kind !== "harvester") return;
-  a3Release(); ant3d.on = false; ant3d.choosing = true; ant3d.id = -1;
+  a3Release(); ant3d.on = false; ant3d.choosing = true; ant3d.id = 0;
+  $("a-new").textContent = a3K().words.start; $("a-new").title = a3K().words.startTip;
   a3Show();
 }
 function a3Cancel() { a3Close(); }
 // a tap on the map while choosing: the nearest ant that is out
+// On the map the colony's ants are pictures with a place in pixels (colony.ants), in step with the ants themselves.
 function a3Pick(p) {
-  let best = null, bd = 34 * 34;
-  for (const a of colony.world.ants) {
-    if (!colony.world.isOut(a)) continue;
-    const dd = (hX(a.x) - p.x) ** 2 + (hY(a.y) - p.y) ** 2; if (dd < bd) { bd = dd; best = a; }
-  }
-  if (best) a3Open(best.id); else flashTip("Tap one of the ringed ants, or start in the nest.");
+  const ants = a3K().ants(), reach = a3RingSize() + 21;
+  let best = null, bd = reach * reach;
+  colony.ants.forEach((v, i) => {
+    if (v.hidden) return;
+    const dd = (v.x - p.x) ** 2 + (v.y - p.y) ** 2; if (dd < bd) { bd = dd; best = ants[i]; }
+  });
+  if (best) a3Open(a3Key(best)); else a3Toast("Tap one of the ringed ants.");
 }
+const a3RingSize = () => colony.kind === "harvester" ? 13 : Math.max(13, ANT_LEN * colony.sizeMul * 0.45);
 function a3Rings(g) {
+  const r = a3RingSize();
   g.strokeStyle = "rgba(255, 244, 214, .9)"; g.lineWidth = 2;
-  for (const a of colony.ants) if (!a.hidden) { g.beginPath(); g.arc(a.x, a.y, 13, 0, 7); g.stroke(); }
+  for (const a of colony.ants) if (!a.hidden) { g.beginPath(); g.arc(a.x, a.y, r, 0, 7); g.stroke(); }
 }
-// a forager waiting in the nest, or one brought up to wait
 function a3Newcomer() {
-  const w = colony.world, S = Harvester.S;
-  const a = w.ants.find(a => a.role === "forager" && a.state === S.CHAMBER) || w.ants.find(a => a.role === "forager" && a.state === S.UNLOAD) || w.ants.find(a => a.role === "forager" && a.state === S.DEEP);
-  if (!a) return flashTip("Every forager is out. Tap one of them on the map.");
-  w.comeUp(a);
-  a3Open(a.id, true);
+  const K = a3K(), a = K.newcomer();
+  if (!a) return a3Toast(K.words.none);
+  a3Open(a3Key(a), true);
 }
 function a3Open(id, steer) {
-  if (colony.kind !== "harvester") return Promise.resolve(false);
-  // Beside an ant a centimeter long, the map's ten times real time is a blur, so the clock starts at twice real
-  // time here. The clock on the picture changes it, and the map gets its own speed back afterwards.
-  if (ant3d.mapSpeed === null) ant3d.mapSpeed = hSpeed;
-  if (!ant3d.on && hSpeed > A3.START_SPEED) { hSpeed = A3.START_SPEED; hShowSpeed(); }
+  // Beside a harvester ant a centimeter long, the map's ten times real time is a blur, so the clock starts at twice
+  // real time here. The clock on the picture changes it, and the map gets its own speed back afterwards.
+  if (colony.kind === "harvester") {
+    if (ant3d.mapSpeed === null) ant3d.mapSpeed = hSpeed;
+    if (!ant3d.on && hSpeed > A3.START_SPEED) { hSpeed = A3.START_SPEED; hShowSpeed(); }
+  }
   ant3d.choosing = false; ant3d.on = true; ant3d.failed = false;
   a3Follow(id);
   if (steer) a3Steer(true);
@@ -4914,19 +5098,19 @@ function a3Open(id, steer) {
 function a3Follow(id) {
   a3Release();
   ant3d.id = id; ant3d.eyes = false;
-  const a = a3Ant(); if (a) ant3d.cam.smYaw = a.h;
+  const a = a3Ant(); if (a) ant3d.cam.smYaw = a3K().h(a);
   ant3d.cam.fYaw = 0; ant3d.cam.fPitch = 0.36; ant3d.cam.fDist = 7;
   if (ant3d.on) a3Show();
 }
-function a3Release() { const a = a3Ant(); if (a && a.manual) colony.world.release(a); ant3d.steer = false; ant3d.keys = {}; }
+function a3Release() { const a = a3Ant(); if (a && a.manual) a3K().release(a); ant3d.steer = false; ant3d.keys = {}; }
 function a3Steer(on) {
   const a = a3Ant(); if (!a) return;
-  if (on) { colony.world.take(a); ant3d.steer = true; ant3d.cam.fYaw = 0; ant3d.cam.fPitch = 0.34; ant3d.cam.fDist = 5; try { $("scene3d").focus({ preventScroll: true }); } catch {} }
+  if (on) { a3K().take(a); ant3d.steer = true; ant3d.cam.fYaw = 0; ant3d.cam.fPitch = 0.34; ant3d.cam.fDist = 5; try { $("scene3d").focus({ preventScroll: true }); } catch {} }
   else a3Release();
   a3Show();
 }
 function a3Close() {
-  a3Release(); ant3d.on = false; ant3d.choosing = false; ant3d.id = -1;
+  a3Release(); ant3d.on = false; ant3d.choosing = false; ant3d.id = 0;
   if (ant3d.mapSpeed !== null) { hSpeed = ant3d.mapSpeed; ant3d.mapSpeed = null; hShowSpeed(); }
   a3Show(); setTool(tool);
 }
@@ -4974,49 +5158,85 @@ function a3Story(a, w) {
   return "";
 }
 
+// What a playground ant is doing, in words. Its rules are made up, and few: run from danger, carry food straight
+// home, turn to food it can smell, follow scent, or else wander. This reads the same things the rules read.
+function a3ClassicDoing(a) {
+  const n = nestXY(), m = 24;
+  if (a.flee > 0) return "flee";
+  if (a.carrying) return "carry";
+  if (a.x < m || a.y < m || a.x > colony.W - m || a.y > colony.H - m) return "edge";
+  for (const c of colony.crumbs) if (c.fall <= 0 && Math.hypot(c.x - a.x, c.y - a.y) < colony.rules.smell * ANT_LEN) return "smell";
+  for (const off of [-32, 0, 32]) {
+    const ang = (a.dir + off) * Math.PI / 180;
+    if (trailAt(a.x + Math.cos(ang) * 22, a.y - Math.sin(ang) * 22) > 0.06) return "scent";
+  }
+  return "wander";
+}
+function a3ClassicStory(a) {
+  const doing = a3ClassicDoing(a), lays = colony.rules.scent, smell = colony.rules.smell + (colony.rules.smell === 1 ? " ant-length" : " ant-lengths");
+  if (a.manual) {
+    if (a.atEdge) return "This is as far as the ground on this page goes. Turn round.";
+    if (a.carrying) return lays ? "You have a crumb. Take it home to the nest. You leave scent as you walk, and other ants will follow it to the food."
+      : "You have a crumb. Take it home to the nest. Scent is switched off in the ants' rules, so you leave no trail.";
+    if (doing === "smell") return "You smell food close by. Walk into it to pick up a crumb.";
+    if (doing === "scent") return "You are on a scent trail, the glow on the ground. Ants carrying food laid it, so the food lies along it, away from the nest.";
+    return `Walk about and look for food. A playground ant smells a crumb only from ${smell} away.`;
+  }
+  switch (doing) {
+    case "flee": return "Running from danger.";
+    case "carry": return lays ? "Carrying a crumb straight home, and leaving scent behind it as it goes." : "Carrying a crumb straight home. Scent is switched off, so it leaves no trail.";
+    case "edge": return "At the edge of the ground, turning back toward the middle.";
+    case "smell": return "It smells food close by and is turning toward it.";
+    case "scent": return "Following a scent trail that other ants left as they carried food home.";
+  }
+  return "Wandering, with nothing to go on. It turns a little at random as it walks.";
+}
+
 // ---- every frame ----
 // before the colony steps: what the keys ask of the steered ant
 function a3Input() {
-  const a = a3Ant(), w = colony.world; if (!a) return;
-  if (ant3d.steer && a.manual) {
-    const k = ant3d.keys, sp = hClockSpeed();
-    a.inFwd = k.w ? 1 : 0;
-    a.inTurn = ((k.a ? 1 : 0) - (k.d ? 1 : 0)) * 2.4 / sp;                // a turn takes the same time on the screen whatever the clock
-  }
+  const a = a3Ant(); if (!a) return;
+  if (ant3d.steer && a.manual) a3K().input(a, ant3d.keys);
 }
 function a3Frame(dt) {
-  if (colony.kind !== "harvester") return a3Close();
-  const w = colony.world, a = a3Ant(), G = ant3d.gl, S = Harvester.S;
-  if (!a) { a3Toast(w.dead ? "The colony has died." : "That ant is gone: eaten, starved or wished away."); a3Choose(); return; }
+  const K = a3K(), a = a3Ant(), G = ant3d.gl, hv = colony.kind === "harvester";
+  if (!a) { a3Toast(K.gone()); a3Choose(); return; }
   if (ant3d.toastT > 0) { ant3d.toastT -= dt; if (ant3d.toastT <= 0) $("a-toast").classList.remove("show"); }
-  // a steered ant deep in the nest comes straight up while there is foraging to do, and is taken home if it stays out in the heat
-  if (a.manual && a.state === S.DEEP && w.today.nmpOut && !w.today.over) { ant3d.deepT += dt; if (ant3d.deepT > 2) { ant3d.deepT = 0; w.comeUp(a); } }
-  if (a.manual && w.today.over && w.isOut(a)) { ant3d.hotT += dt * hClockSpeed(); if (ant3d.hotT > 900) { ant3d.hotT = 0; a3Steer(false); a3Toast("Too hot to stay out any longer: your ant has turned for home by itself."); } } else ant3d.hotT = 0;
-  $("a-story").textContent = a3Story(a, w);
-  const out = w.isOut(a), needle = ant3d.steer && out;
+  if (hv) {
+    // a steered ant deep in the nest comes straight up while there is foraging to do, and is taken home if it stays out in the heat
+    const w = colony.world;
+    if (a.manual && a.state === Harvester.S.DEEP && w.today.nmpOut && !w.today.over) { ant3d.deepT += dt; if (ant3d.deepT > 2) { ant3d.deepT = 0; w.comeUp(a); } }
+    if (a.manual && w.today.over && w.isOut(a)) { ant3d.hotT += dt * hClockSpeed(); if (ant3d.hotT > 900) { ant3d.hotT = 0; a3Steer(false); a3Toast("Too hot to stay out any longer: your ant has turned for home by itself."); } } else ant3d.hotT = 0;
+  }
+  $("a-story").textContent = K.story(a);
+  const out = K.out(a), needle = ant3d.steer && out;
   $("view-colony").classList.toggle("ant-out", out);          // on a small screen the entrance chamber picture shows only while it is inside
   $("a-home").style.display = needle ? "" : "none";
   if (needle) {
-    const far = Math.hypot(a.hx, a.hy), rel = Math.atan2(a.hy, a.hx) - a.h;
-    $("a-needle").style.transform = `rotate(${-rel}rad)`;
-    $("a-far").textContent = Math.hypot(a.x, a.y) < w.p.nestCue ? "the mound is right here" : far < 1 ? `about ${Math.round(far * 100)} cm` : `about ${far.toFixed(1)} m`;
+    const home = K.home(a);
+    $("a-needle").style.transform = `rotate(${-home.rel}rad)`;
+    $("a-far").textContent = home.words;
+    if ($("a-home-label").textContent !== home.label) { $("a-home-label").textContent = home.label; $("a-guess").style.display = home.guess ? "" : "none"; $("a-home").title = home.guess ? A3_GUESS : "The playground's ants are made up, and they always know the way home."; }
   }
   if (!G) return;
+  // where the nest's mound lies, and how big it is
+  const L = a3Lie = K.land();
+  G.nest.position.set(L.x, 0, L.z); G.nest.scale.setScalar(L.s);
   // light and sky by the time of day
-  const light = hLight(w), ang = Math.PI * Math.max(0.04, Math.min(0.96, (w.clock - w.p.sunrise) / (w.p.dusk - w.p.sunrise)));
+  const { light, sun: ang } = K.light();
   G.sunDir.set(Math.cos(ang), Math.sin(ang) * 0.95 + 0.08, 0.32).normalize();
   G.sun.intensity = 0.1 + 1.2 * light; G.hemi.intensity = 0.22 + 0.8 * light;
   G.scene.background.copy(G.NIGHT).lerp(G.DAY, light); G.scene.fog.color.copy(G.scene.background).convertSRGBToLinear();
   ant3d.tNow = (ant3d.tNow || 0) + (paused ? 0 : dt);
-  ant3d.drawn = G.draw(w, ant3d.tNow, paused ? 0 : dt * hClockSpeed());
-  G.scent(w, dt);
+  ant3d.drawn = G.draw(K, ant3d.tNow, paused ? 0 : dt * K.clock());
+  G.scent(K.scent(), dt);
   // the camera: behind and above the ant, or just in front of its face
-  const cam = ant3d.cam, m = A3.M, h = out ? (G.heading(a.id) ?? a.h) : cam.smYaw, camera = G.camera;
+  const cam = ant3d.cam, m = A3.M, h = out ? (G.heading(ant3d.id) ?? K.h(a)) : cam.smYaw, camera = G.camera;
   const dYaw = Math.atan2(Math.sin(h - cam.smYaw), Math.cos(h - cam.smYaw));
   cam.smYaw += dYaw * (1 - Math.exp(-dt / (ant3d.eyes ? 0.07 : ant3d.steer ? 0.16 : 0.45)));
   if (ant3d.eyes) cam.fYaw = Math.max(-1.5, Math.min(1.5, cam.fYaw));          // an ant cannot look at its own face
   if (ant3d.steer && (ant3d.keys.w || ant3d.keys.a || ant3d.keys.d)) cam.fYaw *= Math.exp(-dt / 0.2);     // walking brings the view back to straight ahead
-  const ax = out ? a.x * 100 : 0, az = out ? -a.y * 100 : 0, gy = a3Ground(ax, az), yaw = cam.smYaw + cam.fYaw;
+  const ax = out ? K.x(a) : 0, az = out ? K.z(a) : 0, gy = a3Ground(ax, az), yaw = cam.smYaw + cam.fYaw;
   let px, py, pz, tx, ty, tz;
   if (ant3d.eyes && out) {
     const front = 2.15 * m;
@@ -5110,6 +5330,7 @@ function frame(now) {
     if (!seeded) seedWorld();
     if (!paused && colony.kind === "harvester") hFrame(dt);
     else if (!paused) {   // small steps (at most 1/180 s) keep the ants steady however fast time runs
+      if (ant3d.on) a3Input();
       const t = dt * timeMul, sub = Math.max(1, Math.ceil(t * 180));
       for (let i = 0; i < sub; i++) step(t / sub);
     }
