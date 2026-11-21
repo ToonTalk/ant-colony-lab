@@ -63,7 +63,7 @@ All measured.
     rate = max(rate - q * left + c * returned, floor)
     left ~ Poisson(rate)
 
-with `q` = 0.05, `floor` = 0.01 ants a second, and `c` fitted per trial between 0.01 and 0.25. `returned` counts ants back with food in the time slot, `left` counts ants that went out. The length of a time slot is **unchecked**: I could not read it from the paper.
+with `q` = 0.05, `floor` = 0.01 ants a second, and `c` fitted per trial between 0.01 and 0.25. `returned` counts ants back with food in the time slot, `left` counts ants that went out. The length of a time slot is **unchecked**: the paper says only that time is "divided into equal time slots" (read again 21 November). The engine assumes one second, which makes the units agree. The paper also models no delay between leaving and returning, and does not say what became of the foragers removed in minutes 4 to 7 of its 20-minute trials.
 
 ## What this changes in our design
 

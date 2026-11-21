@@ -1,7 +1,7 @@
 # Merge plan: a harvester ant engine and a 3D "be an ant" view for the playground
 
 Kept up to date as the work goes. Written so that a session starting cold can pick it up.
-Last change: 21 November 2026.
+Last change: 21 November 2026, after step two.
 
 ## Aim
 
@@ -14,7 +14,7 @@ Users may be anywhere in the world and any age in the range.
 - Branch `harvester-engine`, in the clone at `C:\Users\toont\ant-playground-merge`. `main` and `C:\Users\toont\ant-sprite` are untouched and stay so.
 - **Step one, done.** The colony's 36 state variables live in one object, `colony`. No change in behaviour. See `STEP1.md`.
 - **Fact sheet for foraging and patrolling, done.** See `FACTS-foraging.md`. It ends with ten things that must hold in the engine.
-- **Step two, not started.** The new engine behind `colony`, switchable with the old one.
+- **Step two, done except for the Science lab.** The harvester engine is behind `colony`, switchable with the old one, with its ten tests, the table of facts, the two clocks and the entrance chamber picture. See `STEP2.md`. Still to do: let the Science lab run harvester colonies.
 - **Step three, not started.** The 3D view.
 
 ## Decisions made (by Ken unless marked)
@@ -33,7 +33,7 @@ Users may be anywhere in the world and any age in the range.
 
 1. **Citations in the guides.** When Aunt Hillary, or any other guide, states a fact about real ants, the source is available to the child and the adult: a name and year, and a link.
 2. **Citations on the Science lab settings.** Each parameter shows where its default comes from and how sure we are: measured, derived, or unchecked. A setting with no source says so.
-3. **One table feeds both.** Proposed: a single `FACTS` table in the source (id, value, unit, grade, source, link). The engine's defaults, the lab's parameter panel and the guide's knowledge all read from it. A test fails if a lab parameter has neither a source nor the word "unchecked".
+3. **One table feeds both.** `Harvester.FACTS` in `src/harvester.js` (id, value, unit, grade, a sentence, sources), with the papers and their links in `Harvester.SOURCES`. The engine's defaults, the settings panel and the guide's knowledge all read from it. A test fails if a setting has neither a source nor the word "unchecked".
 4. Accuracy as tests. Each line under "What must hold in the engine" in a fact sheet becomes a seeded test.
 5. Every engine is seeded and repeatable, so two builds can be compared run for run.
 
@@ -47,7 +47,7 @@ Defaults agreed on 21 November:
 - Homing by path integration with drift is kept from the prototype but labelled as an assumption. It is not shown as a rule.
 - A small cutaway of the entrance chamber comes in with this step, not later. The decision to go out is made there and cannot be seen from above.
 
-What to build:
+What was built (all six are done; `STEP2.md` has the results):
 
 1. `makeColony(kind, seed)`, returning an object with the fields that drawing and Aunt Hillary read (listed in `STEP1.md`) and the same tools: crumb, scatter, spider, lick.
 2. Two kinds of patroller, then foragers. A forager waits in the entrance chamber and leaves after contacts with returning, seed-carrying foragers.
@@ -55,6 +55,12 @@ What to build:
 4. Pantry, eggs and hunger carried over from the old engine.
 5. Two clocks. Ant time runs every ant, up to about 60 times real time. Colony time uses the published rate rule in the fact sheet, up to a day per second. A test checks that an hour of each brings home about the same number of seeds.
 6. The ten tests from the fact sheet.
+
+What is left of step two:
+
+- The Science lab runs only the playground ants. Give it harvester colonies, with measures of their own (trips, trip length, seeds home, foragers out) and the settings marked `lab` in `FACTS`.
+- Open the artifact edition on claude.ai once. The page is now about 1 MB.
+- Mention the harvester ants in the README and the making-of page.
 
 ## Step three: the 3D view
 
@@ -68,12 +74,18 @@ Brood and queen care, cleaning and the midden, guard duty, and how ants switch t
 
 - Walking speed, measured directly. The 3 cm/s in the fact sheet is arithmetic.
 - How this species finds its way home.
-- The time slot in the published rate rule.
+- The time slot in the published rate rule. The paper was read again on 21 November and does not say; one second is assumed.
+- Departures "25 to 30 a second" (Gordon 2025) against 30 a minute (Schafer et al. 2006). Read the passage in full.
+- How the 50 patrollers divide between the mound and the trails, and how a forager tells the two kinds apart.
+- Whether the colony forages again in the evening. The engine says no.
+- What happened to the foragers removed in the stoppage experiments. Test 7 keeps them out, and most of its slow recovery comes from that.
 - How much a colony eats in a day, and brood timing. These wait for the brood fact sheet.
-- The name `colony.colonyDead` is awkward. Rename when `makeColony` goes in.
 
 ## Working notes
 
-- Build: `python3 tools/build.py`. Tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it). 21 checks pass on this branch.
+- Build: `python3 tools/build.py` (`python` on Ken's Windows machine). It puts `src/harvester.js` and `src/harvester-page.js` into the page.
+- Engine tests: `node tests/harvester.mjs`. No page, about a minute. 16 checks pass.
+- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it). 26 checks pass on this branch.
+- Is the playground engine still the same? Save an earlier build as `baseline.html` beside `index.html` and run `node merge/compare.mjs`.
 - Prototype tests: `node merge/prototype/test.js`.
 - Committed files use LF line endings.

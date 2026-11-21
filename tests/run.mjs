@@ -9,8 +9,10 @@ async function test(name, fn) {
   catch (e) { results.push({ name, ok: false }); console.log(`FAIL  ${name}\n      ${String(e.message || e).split("\n")[0]}`); }
 }
 const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
-// the colony's own variables (ants, crumbs, pantry and so on) live in one object; `with` keeps them in reach by name
-const run = code => page.evaluate(`(async () => { with (colony) { ${code} } })()`);
+// the colony's own variables (ants, crumbs, pantry and so on) live in one object, and the Science lab swaps that
+// object for another; `with` keeps the variables of whichever colony is current in reach by name
+const NOW = `new Proxy({}, { has: (_, k) => typeof k === "string" && Object.hasOwn(colony, k), get: (_, k) => colony[k], set: (_, k, v) => { colony[k] = v; return true; } })`;
+const run = code => page.evaluate(`(async () => { with (${NOW}) { ${code} } })()`);
 // step the colony `seconds` of its own time, in pieces so a hang would show
 const STEP = `const stepFor = s => { for (let i = 0; i < s * 60; i++) step(1 / 60); };`;
 
@@ -23,19 +25,19 @@ await test("the page starts with a working colony and no errors", async () => {
 await test("with steady food the colony grows and stays fed", async () => {
   const s = await run(`${STEP} const n = nestXY(), start = ants.length;
     for (let t = 0; t < 300; t += 20) { if (crumbs.length < 2) addCrumb(n.x + 150, n.y - 40, 140, 0); stepFor(20); }
-    return { start, end: ants.length, pantry: pantry, dead: colonyDead, starved: tally.starved };`);
+    return { start, end: ants.length, pantry: pantry, dead: dead, starved: tally.starved };`);
   assert(s.end > s.start + 15 && !s.dead && s.starved === 0, JSON.stringify(s));
   return `${s.start} to ${s.end} ants in 5 minutes`;
 });
 
 await test("with no food it starves slowly enough to watch her fade", async () => {
-  const s = await run(`${STEP} crumbs = []; let t = 0, empty = null, under30 = null, failing = null, gone = null, dead = null;
-    while (t < 1500 && !colonyDead) { stepFor(5); t += 5;
+  const s = await run(`${STEP} crumbs = []; let t = 0, empty = null, under30 = null, failing = null, gone = null;
+    while (t < 1500 && !dead) { stepFor(5); t += 5;
       if (empty === null && pantry <= 0) empty = t;
       if (under30 === null && ants.length < 30) under30 = t;
       if (failing === null && mind() === "failing") failing = t;
       if (gone === null && mind() === "almost gone") gone = t; }
-    return { dead: colonyDead, t, empty, under30, failing, gone, starved: tally.starved };`);
+    return { dead: dead, t, empty, under30, failing, gone, starved: tally.starved };`);
   assert(s.dead, "the colony should die with no food: " + JSON.stringify(s));
   const famine = s.t - s.empty, fading = s.t - s.under30;
   assert(famine >= 300 && famine <= 600, `from an empty pantry to the end took ${famine}s; expected 5 to 10 minutes`);
@@ -47,7 +49,7 @@ await test("with no food it starves slowly enough to watch her fade", async () =
 await test("a starving colony recovers when fed", async () => {
   const s = await run(`${STEP} crumbs = []; pantry = 0; stepFor(40); const low = ants.length, starved = tally.starved;
     const n = nestXY(); addCrumb(n.x + 90, n.y, 140, 0); addCrumb(n.x - 90, n.y, 140, 0); stepFor(60);
-    return { low, starved, after: ants.length, pantry, dead: colonyDead, starvedAfter: tally.starved };`);
+    return { low, starved, after: ants.length, pantry, dead: dead, starvedAfter: tally.starved };`);
   assert(s.starved > 0 && !s.dead && s.pantry > 5 && s.starvedAfter - s.starved <= 2, JSON.stringify(s));
 });
 
@@ -296,7 +298,7 @@ await test("Science lab: watching a run replays it exactly, can jump back, and g
     const plan = { a: labParam("appetite"), b: null, aValues: [0.2, 4], bValues: null, fixed, seconds: 300, reps: 1, guess: "" };
     lab = { ...plan, rows: await labRun(plan), stopped: false }; labShow();
     const buttons = [...$("s-table").tBodies[0].rows].map(tr => tr.cells[0].querySelector("button")?.textContent);
-    const end = () => ({ home: delivered, antsEnd: ants.length, starved: tally.starved, pantryEnd: Math.round(pantry), lasted: watch.done / 30, survived: colonyDead ? "no" : "yes" });
+    const end = () => ({ home: delivered, antsEnd: ants.length, starved: tally.starved, pantryEnd: Math.round(pantry), lasted: watch.done / 30, survived: dead ? "no" : "yes" });
     const pick = r => ({ home: r.home, antsEnd: r.antsEnd, starved: r.starved, pantryEnd: r.pantryEnd, lasted: r.lasted, survived: r.survived });
     const out = [];
     for (const row of lab.rows) {
@@ -328,6 +330,122 @@ await test("Science lab: watching a run replays it exactly, can jump back, and g
   assert(s.out[0].want.survived === "yes" && s.out[1].want.survived === "no" && /died/.test(s.out[1].words), "one colony should live and one starve: " + JSON.stringify(s.out.map(o => o.want)));
   assert(s.viaDot && s.closed && s.restored, JSON.stringify({ viaDot: s.viaDot, closed: s.closed, restored: s.restored }));
   return `the starved colony died ${s.out[1].want.lasted}s in, in both the run and the replay`;
+});
+
+// ---------- the harvester ants (the engine itself is checked in tests/harvester.mjs) ----------
+// run the harvester colony for some of its own time, in ant time, a minute at a step
+const HSTEP = `const antTime = s => { hSpeed = 60; for (let i = 0; i < s / 30; i++) stepHarvester(30); };`;
+
+await test("harvester ants: the two colonies are kept apart, and switching back finds the first one as it was", async () => {
+  const s = await run(`${HSTEP} const snap = () => JSON.stringify({ kind, ants: ants.map(a => [a.x, a.y, a.dir]), pantry, simTime, crumbs: crumbs.length, delivered, scent: trail.reduce((a, b) => a + b, 0), rules, W, H });
+    const before = snap(), classic = colony;
+    $("e-harvester").click();
+    const h = { kind, engine: $("view-colony").dataset.engine, world: world instanceof Harvester.World, hidden: ants.filter(a => a.hidden).length, ants: ants.length, seeds: crumbs.length,
+      lead: getComputedStyle($("tool-lead")).display, clock: getComputedStyle($("n-htime").closest(".field")).display, time: getComputedStyle($("n-time").closest(".field")).display,
+      sub: $("sub").textContent, note: [...document.querySelectorAll("#g-log .note")].at(-1).textContent };
+    antTime(3600); render();
+    const later = { out: ants.filter(a => !a.hidden).length, delivered, phase: $("h-phase").textContent, clock: $("h-clock").textContent, home: $("hud-home").textContent };
+    $("e-classic").click();
+    const back = { same: colony === classic, unchanged: snap() === before, engine: $("view-colony").dataset.engine, lead: getComputedStyle($("tool-lead")).display };
+    $("e-harvester").click(); const kept = delivered === later.delivered; $("e-classic").click();
+    return { h, later, back, kept };`);
+  assert(s.h.kind === "harvester" && s.h.engine === "harvester" && s.h.world && s.h.ants === 126 && s.h.hidden === 126 && s.h.seeds > 300, JSON.stringify(s.h));
+  assert(s.h.lead === "none" && s.h.clock !== "none" && s.h.time === "none" && /harvester/.test(s.h.sub) && /stands for five/.test(s.h.note), JSON.stringify(s.h));
+  assert(s.later.out > 60 && s.later.delivered > 50 && s.later.phase === "foraging" && /^day 1, 06:5/.test(s.later.clock) && s.later.home === String(s.later.delivered), JSON.stringify(s.later));
+  assert(s.back.same && s.back.unchanged && s.back.engine === "classic" && s.back.lead !== "none" && s.kept, JSON.stringify(s.back) + " kept " + s.kept);
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `an hour after sunrise ${s.later.out} ants out and ${s.later.delivered} seeds home`;
+});
+
+await test("harvester ants: patrollers first, then foragers; the entrance chamber is drawn; the clock goes to a day each second", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); const w = colony.world, phases = [];
+    for (let i = 0; i < 80 && w.today.departures === 0; i++) { antTime(30); render(); const p = $("h-phase").textContent; if (phases.at(-1) !== p) phases.push(p); }
+    const first = { patrollersBack: w.today.tpReturns, minutes: Math.round((w.time - 300) / 60) };
+    antTime(2 * 3600); render();
+    const px = cutG.getImageData(0, 0, cut.width, cut.height).data; let inked = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 0) inked++;
+    const counts = w.counts(), label = cut.getAttribute("aria-label");
+    // colony time
+    const sl = $("n-htime"); sl.value = sl.max; sl.dispatchEvent(new Event("input"));
+    const day0 = w.day, pantry0 = w.pantry; for (let i = 0; i < 180; i++) hFrame(1 / 60);     // three seconds at a day each second
+    render();
+    const fast = { speed: hSpeed, words: $("o-htime").textContent, kind: $("o-hclock").textContent, days: w.day - day0, clock: w.clockKind, ants: ants.length, delivered };
+    sl.value = 3; sl.dispatchEvent(new Event("input")); hFrame(1 / 60);
+    const slow = { speed: hSpeed, clock: w.clockKind, trips: w.ants.filter(a => a.state === Harvester.S.TRIP).length };
+    setEngine("classic");
+    return { phases, first, inked, counts, label, fast, slow };`);
+  assert(s.phases.join(" > ").includes("nest mound patrollers are out > trail patrollers are out; foragers wait > foraging"), s.phases.join(" > "));
+  assert(s.first.patrollersBack >= 1, "a forager left before a patroller came back");
+  assert(s.inked > 2000 && /foragers waiting/.test(s.label) && s.counts.out > 80, JSON.stringify({ inked: s.inked, label: s.label, out: s.counts.out }));
+  assert(s.fast.speed === 86400 && s.fast.words === "a day each second" && s.fast.kind === "colony time" && s.fast.clock === "colony" && s.fast.days >= 2 && s.fast.days <= 4, JSON.stringify(s.fast));
+  assert(s.slow.speed === 10 && s.slow.clock === "ant" && s.slow.trips === 0, JSON.stringify(s.slow));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `first forager ${s.first.minutes} minutes after sunrise; ${s.fast.days} days in three seconds of colony time`;
+});
+
+await test("harvester ants: the tools work on them, and licking up the patrollers stops the day", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); let w = colony.world;
+    // lick up every patroller as it comes out, until nine o'clock
+    setTool("eat"); let licked = 0;
+    while (w.clock < 9 * 3600) { antTime(30); for (const a of ants) if (!a.hidden) { const n = ants.length; lick(a.x, a.y); licked += n - colony.world.ants.length; } endLick(); }
+    const stopped = { licked, departures: w.today.departures, youEaten, told: /patrollers/.test(events.map(e => e.text).join(" ")) };
+    $("b-clear").click(); w = colony.world; const fresh = w.time === 0 && colony.youEaten === 0;
+    antTime(2.5 * 3600);
+    const seeds0 = w.seeds.length; setTool("crumb"); dropAt({ x: W / 2 + 120, y: H / 2 - 40 }, 45); const pile = w.seeds.length - seeds0, piles = w.piles().length;
+    dropAt({ x: W / 2 + 5, y: H / 2 }, 45); const onNest = w.seeds.length - seeds0 - pile;
+    const a = ants.find(a => !a.hidden && Math.hypot(a.x - W / 2, a.y - H / 2) > 60); scatter(a.x, a.y); const fleeing = w.ants.filter(a => a.flee > 0).length, ripples = ripples_();
+    function ripples_() { return colony.ripples.length; }
+    dropSpider(W / 2 + 60, H / 2 + 60); dropSpider(W / 2, H / 2 + 90); const spidersNow = spiders.length;
+    let t = 0; while (colony.world.spiders.length && t < 3600) { antTime(30); t += 30; }
+    const told = sense();
+    setEngine("classic");
+    return { stopped, fresh, pile, piles, onNest, fleeing, ripples, spidersNow, spiderEaten: colonies.harvester.spiderEaten, left: colonies.harvester.spiders.length,
+      where: /pile of \\d+ seeds that the Anteater dropped, about \\d(\\.\\d)? metres? (north-)?east of the nest/.test(told), told: told.slice(0, 1500) };`);
+  assert(s.stopped.licked >= 2 && s.stopped.departures === 0 && s.stopped.youEaten === s.stopped.licked && s.stopped.told, JSON.stringify(s.stopped));
+  assert(s.fresh && s.pile === 45 && s.piles === 1 && s.onNest === 0, JSON.stringify({ fresh: s.fresh, pile: s.pile, piles: s.piles, onNest: s.onNest }));
+  assert(s.fleeing >= 1 && s.ripples === 1 && s.spidersNow === 1 && s.spiderEaten === 3 && s.left === 0, JSON.stringify({ fleeing: s.fleeing, ripples: s.ripples, spiders: s.spidersNow, eaten: s.spiderEaten, left: s.left }));
+  assert(s.where, "she should be told where the pile is, in metres: " + s.told);
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `${s.stopped.licked} patrollers licked up and no forager left that morning`;
+});
+
+await test("harvester ants: Aunt Hillary is told what the colony is doing, and every fact she is given names its source", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); antTime(2 * 3600);
+    ai.provider = "claude"; let got = null; sampleFn = async msgs => { got = msgs[0].content; return { text: "My foragers go out only when patrollers come back safely (Gordon 2002). A trip takes about 13 minutes (Beverly et al. 2009)." }; };
+    $("t-feel").click();
+    const labels = [...document.querySelectorAll("#g-sense dt")].map(d => d.textContent);
+    await speak("Why do your patrollers go out first?");
+    const reply = [...document.querySelectorAll("#g-log .msg.her .body")].at(-1);
+    const links = [...reply.querySelectorAll("a.cite")].map(a => a.textContent + " -> " + a.href);
+    const prompt = hillaryPrompt(), known = prompt.slice(prompt.indexOf("WHAT IS KNOWN"), prompt.indexOf("Saying where facts come from")).split("\\n").filter(l => l.startsWith("- "));
+    const unsourced = known.filter(l => !/\\((measured|derived): [^)]*\\d{4}[^)]*\\)$/.test(l) && !/\\(unchecked: a guess on this page[^)]*\\)$/.test(l));
+    // few ants: her senses fade here too
+    const full = sense(); colony.world.ants.length = 10; hSync(); const faded = felt();
+    setEngine("classic");
+    return { labels, links, sys: /Pogonomyrmex barbatus/.test(got) && /name who found it/.test(got) && /Never invent a source/.test(got), feel: /Teams right now: \\d+ walking out/.test(got),
+      known: known.length, unsourced, classicHasNone: !/Pogonomyrmex/.test(hillaryPrompt()), faded: faded.length < full.length && /My mind: failing/.test(faded) };`);
+  for (const l of ["Time", "Ants", "Teams right now", "Seeds brought home", "Hunger", "Food", "Scent", "Danger", "My mind", "Clock"]) assert(s.labels.includes(l), "missing " + l + ": " + s.labels.join(", "));
+  assert(s.links.length === 2 && /Gordon 2002 -> https:\/\/web\.stanford\.edu/.test(s.links[0]) && /Beverly et al\. 2009 -> https/.test(s.links[1]), "sources she names should become links: " + s.links.join(" | "));
+  assert(s.sys && s.feel && s.classicHasNone && s.faded, JSON.stringify({ sys: s.sys, feel: s.feel, classic: s.classicHasNone, faded: s.faded }));
+  assert(s.known > 60 && s.unsourced.length === 0, `${s.known} facts; without a source or "unchecked": ${s.unsourced.join(" | ")}`);
+  return `${s.known} facts given, each with a source or marked unchecked`;
+});
+
+await test("every setting shows where its number comes from, or says it is unchecked", async () => {
+  const s = await run(`setEngine("harvester");
+    const rows = [...document.querySelectorAll("#h-settings .fact")].map(el => ({ id: el.dataset.fact, grade: el.querySelector(".grade").textContent, link: el.querySelector("a.cite")?.href || "", range: !!el.querySelector("input[type=range]") }));
+    const all = [...document.querySelectorAll("#h-facts li")].map(li => ({ grade: li.querySelector(".grade").textContent, link: li.querySelector("a.cite")?.href || "" }));
+    // changing one changes the engine, and she is told
+    const el = $("hs-seedDensity"), before = colony.world.looseSeeds(); el.value = 10; el.dispatchEvent(new Event("input")); el.dispatchEvent(new Event("change"));
+    const dense = { seeds: colony.world.looseSeeds(), before, shown: $("ho-seedDensity").textContent, told: events.at(-1).text };
+    setEngine("classic");
+    const lab = LAB_PARAMS.map(p => ({ id: p.id, ok: !!p.source || p.grade === "unchecked" }));
+    location.hash = "#science"; await new Promise(r => setTimeout(r, 100)); const said = $("s-grade").textContent; location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
+    return { rows, all, dense, lab, said, facts: Harvester.FACTS.length };`);
+  assert(s.rows.length >= 6 && s.rows.every(r => r.range && (/^https?:/.test(r.link) || /unchecked/.test(r.grade))), "harvester settings: " + JSON.stringify(s.rows));
+  assert(s.all.length === s.facts && s.all.every(r => /^https?:/.test(r.link) || /unchecked/.test(r.grade)), "the full list should show every fact with a source or unchecked");
+  assert(s.dense.seeds > s.dense.before * 1.8 && s.dense.shown === "10" && /seeds on the ground/.test(s.dense.told), JSON.stringify(s.dense));
+  assert(s.lab.length === 10 && s.lab.every(p => p.ok) && /unchecked/.test(s.said), "the Science lab's settings: " + JSON.stringify(s.lab) + " / " + s.said);
+  return `${s.rows.length} harvester settings and ${s.lab.length} Science lab settings`;
 });
 
 await page.close();

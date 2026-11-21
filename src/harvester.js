@@ -203,7 +203,8 @@ const Harvester = (() => {
       this.scent = new Float32Array(this.sw * this.sh); this.scentTotal = 0; this._evap = 0;
       for (const a of this.ants) { a.x = Math.max(-w / 2 + 0.1, Math.min(w / 2 - 0.1, a.x)); a.y = Math.max(-h / 2 + 0.1, Math.min(h / 2 - 0.1, a.y)); }
     }
-    setArena(w, h) { if (Math.abs(w - this.w) > 1e-6 || Math.abs(h - this.h) > 1e-6) { this._setArena(w, h); this._makePatches(); } }
+    // the ground shown changes size: seeds stay as thick on it as before
+    setArena(w, h) { if (Math.abs(w - this.w) > 1e-6 || Math.abs(h - this.h) > 1e-6) { this._setArena(w, h); this._makePatches(); this.setSeedDensity(this.p.seedDensity); } }
     _cell(x, y) {
       const i = Math.max(0, Math.min(this.gw - 1, Math.floor((x + this.w / 2) / CELL))), j = Math.max(0, Math.min(this.gh - 1, Math.floor((y + this.h / 2) / CELL)));
       return j * this.gw + i;
@@ -610,7 +611,7 @@ const Harvester = (() => {
           quiet = false;
           if (now >= a.tE) fed += this._back(a);
         } else if (a.role !== "forager") { if (a.state === S.REST && this.patrolling && this.day > 0) { quiet = false; this._sendPatroller(a); } }
-        else if (a.state !== S.HELD && !d.over && a.readyAt <= now) (ready || (ready = [])).push(a);
+        else if ((a.state === S.CHAMBER || a.state === S.DEEP) && !d.over && a.readyAt <= now) (ready || (ready = [])).push(a);
       }
       this._quiet = quiet;
       if (d.over) { this.alpha = 0; return; }
@@ -714,7 +715,8 @@ const Harvester = (() => {
           }
           case S.ENTER: a.tA = a.tF = now; a.tE = now + Math.max(0, a.t); a.sx = a.sy = 0; a.willCarry = a.carrying; a.state = S.TRIP; break;
           case S.UNLOAD: a.state = S.CHAMBER; a.readyAt = now + Math.max(0, a.t); break;
-          case S.LEAVING: case S.CHAMBER: case S.DEEP: if (a.role === "forager") { a.state = S.CHAMBER; a.readyAt = now; } break;
+          case S.LEAVING: case S.CHAMBER: if (a.role === "forager") { a.state = S.CHAMBER; a.readyAt = now; } break;
+          case S.DEEP: a.readyAt = now; break;
         }
         a.flee = 0;
       }

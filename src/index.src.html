@@ -103,6 +103,26 @@ h1 em { font-style: normal; color: var(--ant); }
 .colony-row.full .guide { display: none; }
 @media (min-width: 900px) { .colony-row.full { grid-template-columns: minmax(0, 1fr) 340px; } .colony-row.full .guide { display: flex; height: 100%; } }
 .colony-row.full .g-scroll, .colony-row.full .g-feel { height: auto; }
+#view-colony:not([data-engine="harvester"]) .harvester-only { display: none !important; }
+#view-colony[data-engine="harvester"] .classic-only { display: none !important; }
+.engine { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.engine .lbl { margin-right: 2px; }
+.engine button { all: unset; cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 14px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); }
+.engine button[aria-pressed="true"] { background: var(--fg); color: var(--loam); border-color: var(--fg); }
+.engine button:focus-visible { outline: 2px solid var(--ant); outline-offset: 2px; }
+.cutaway-box { position: absolute; left: 12px; bottom: 106px; width: 236px; background: rgba(58, 42, 26, .93); border: 1px solid rgba(214, 184, 128, .35); border-radius: 12px; padding: 6px 8px 4px; pointer-events: none; display: grid; gap: 2px; }
+.cutaway-box .cap { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #d9c9b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#cutaway { width: 100%; height: 124px; display: block; }
+.night-btn { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 12px; background: #f3e7d3; color: #1a1511; padding: 5px 10px; border-radius: 999px; }
+.night-btn:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
+.fact .source, .facts-all li { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
+.facts-all { display: grid; gap: 6px; padding-left: 18px; margin: 8px 0 0; }
+.grade { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); font-weight: 600; white-space: nowrap; color: var(--fg); }
+.grade.unchecked { border-style: dashed; }
+a.cite { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 760px) {
+  .cutaway-box { width: 178px; bottom: 126px; } #cutaway { height: 96px; }
+}
 .rules summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 15px; }
 .rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 28px; margin: 12px 0 6px; }
 .rules .notes { margin-top: 4px; }
@@ -299,7 +319,14 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
   </header>
 
   <!-- COLONY -->
-  <section id="view-colony" class="wrap" style="gap:12px">
+  <section id="view-colony" class="wrap" style="gap:12px" data-engine="classic">
+    <div class="engine" role="group" aria-label="Which ants">
+      <span class="lbl">Ants</span>
+      <button id="e-classic" type="button" aria-pressed="true">Playground ants</button>
+      <button id="e-harvester" type="button" aria-pressed="false">Harvester ants</button>
+      <span class="hint classic-only">Made-up rules that are easy to change.</span>
+      <span class="hint harvester-only">Red harvester ants, following field studies. New, and still being built.</span>
+    </div>
     <div class="colony-row">
     <div class="stage">
       <canvas id="world" class="draw" aria-label="Ant colony. Tap to drop crumbs; ants carry them to the nest."></canvas>
@@ -310,13 +337,19 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
           <button class="pill stats-btn" id="b-stats" type="button" aria-expanded="false" aria-controls="hud-totals">more</button>
           <span class="pill" id="pill-pantry" title="Every crumb carried home goes in the pantry; every ant eats from it">pantry <span class="meter"><i id="hud-pantry"></i></span> <b id="hud-hunger">content</b></span>
         </div>
+        <div class="hud-row harvester-only" id="hud-h">
+          <span class="pill" id="h-clock"></span>
+          <span class="pill">ground <b id="h-temp"></b></span>
+          <span class="pill" id="h-phase"></span>
+          <button class="night-btn" id="h-night" type="button" style="display:none">Skip to sunrise</button>
+        </div>
         <div class="hud-row small" id="hud-totals" title="Totals since this colony began">
           <span class="pill">born <b id="hud-born">0</b></span>
           <span class="pill">starved <b id="hud-starved">0</b></span>
           <span class="pill">eaten by you <b id="hud-eat-you">0</b></span>
           <span class="pill">eaten by spiders <b id="hud-eat-spider">0</b></span>
           <span class="pill" id="pill-wished" style="display:none" title="Ants that died when you lowered the Ants slider">wished away <b id="hud-wished">0</b></span>
-          <span class="pill">crumbs home <b id="hud-home">0</b></span>
+          <span class="pill"><span class="classic-only">crumbs</span><span class="harvester-only">seeds</span> home <b id="hud-home">0</b></span>
           <span class="pill" id="hud-fps">— fps</span>
         </div>
       </div>
@@ -332,6 +365,10 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <div class="body"></div>
         <div class="plea-row"><button class="btn" id="plea-hear" type="button">Hear her</button><button class="linkish" id="plea-x" type="button">Close</button></div>
       </div>
+      <div class="cutaway-box harvester-only">
+        <span class="cap">Inside the entrance</span>
+        <canvas id="cutaway" role="img" aria-label="Inside the entrance chamber"></canvas>
+      </div>
       <button class="fs-btn" id="b-full" type="button" aria-pressed="false" title="Full screen (F)">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g class="grow"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g><g class="shrink"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g></svg>
         <span id="b-full-label">Full screen</span></button>
@@ -339,7 +376,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
       <div class="toolbar" role="group" aria-label="Tool">
         <button id="tool-crumb" aria-pressed="true" title="Click the ground to drop a crumb">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-1-4 2-8 6-8 3 0 4 2 6 2 2 1 3 3 2 6-1 4-5 5-8 5s-5-2-6-5z" fill="#d9a85b" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="11" r="1" fill="currentColor"/><circle cx="14" cy="14" r="1" fill="currentColor"/></svg>Crumb</button>
-        <button id="tool-lead" aria-pressed="false" title="Hold and drag: nearby ants follow">
+        <button id="tool-lead" class="classic-only" aria-pressed="false" title="Hold and drag: nearby ants follow">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="2 3"/></svg>Lead</button>
         <button id="tool-scare" aria-pressed="false" title="Tap near ants to scare them away">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>Scatter</button>
@@ -405,11 +442,16 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <label for="n-ants" title="Follows the colony as it grows and shrinks. Move it to call for more ants or wish some away.">Ants <output id="o-ants">40</output></label>
         <input id="n-ants" type="range" min="0" max="160" value="40">
       </div>
-      <div class="field" title="Speeds up or slows down everything together: walking, scent fading, eating, hatching and starving">
+      <div class="field harvester-only" title="From real time up to a minute each second, every ant is shown walking (ant time). Faster than that, up to a day each second, single ants can't be followed, and the comings and goings follow a rule fitted to real colonies (colony time).">
+        <label for="n-htime">Clock <output id="o-htime">10 times real time</output></label>
+        <input id="n-htime" type="range" min="0" max="12" step="1" value="3">
+        <span class="hint" id="o-hclock">ant time</span>
+      </div>
+      <div class="field classic-only" title="Speeds up or slows down everything together: walking, scent fading, eating, hatching and starving">
         <label for="n-time">Time <output id="o-time">1.0×</output></label>
         <input id="n-time" type="range" min="0.25" max="4" step="0.25" value="1">
       </div>
-      <div class="field" title="Only how fast ants and spiders walk. Everything else keeps its pace, so faster walkers bring home more food and the colony is easier to keep fed">
+      <div class="field classic-only" title="Only how fast ants and spiders walk. Everything else keeps its pace, so faster walkers bring home more food and the colony is easier to keep fed">
         <label for="n-speed">Walking speed <output id="o-speed">1.0×</output></label>
         <input id="n-speed" type="range" min="0.25" max="2.5" step="0.05" value="1">
       </div>
@@ -431,7 +473,16 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
           <button class="btn ghost" id="b-clear">New ground</button>
         </div>
       </div>
-      <details class="rules" id="rules" style="grid-column: 1 / -1">
+      <details class="rules harvester-only" id="h-rules" style="grid-column: 1 / -1">
+        <summary>Where the numbers come from: change them and see what happens</summary>
+        <p class="hint">Every number says how sure we are. <b class="grade measured">measured</b> is from a paper about these ants. <b class="grade derived">worked out from measurements</b> is arithmetic from measured numbers. <b class="grade unchecked">unchecked: a guess</b> has not been found in the papers yet.</p>
+        <div class="rules-grid" id="h-settings"></div>
+        <details>
+          <summary>Everything this page takes from the field studies, and every guess it makes</summary>
+          <ul class="facts-all" id="h-facts"></ul>
+        </details>
+      </details>
+      <details class="rules classic-only" id="rules" style="grid-column: 1 / -1">
         <summary>The ants' rules: change them and see what happens</summary>
         <div class="rules-grid">
           <div class="field">
@@ -464,7 +515,8 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
           <li>With the scent off, how close to the nest must a pile be for the colony to live on it?</li>
         </ul>
       </details>
-      <p class="hint" style="grid-column: 1 / -1">Every ant is the same top-down drawing, turned to face where it walks. It steps through the walking frames as it moves and switches to the carrying frames when it picks up a crumb. Laden ants leave the golden scent trail that the others follow back to the food. Every crumb carried home goes in the pantry, and every ant eats from it. When there's food to spare the queen lays new ants, which crawl out of the nest, and each egg costs food, so the colony grows with plenty and shrinks when ants starve or are eaten. Move the Ants slider to call for more ants or wish some away. Open "The ants' rules" to change how the ants behave. Time speeds everything up or slows it down together; Walking speed changes only how fast the creatures walk, so faster walkers bring home more food than the colony eats. When the pantry runs dry the ants slow down, the queen stops laying, ants begin to starve, and Aunt Hillary asks you for help. <a href="https://toontalk.github.io/ant-playground/making-of.html" target="_blank" rel="noopener">How Ant Playground was made</a> · <a href="https://docs.google.com/document/d/1-DafFi7iC7ZQpgSSo-HtedDYJJZP8gCNbEev-PLMDt4/edit?usp=sharing" target="_blank" rel="noopener">Ken Kahn's post about it</a>.</p>
+      <p class="hint harvester-only" style="grid-column: 1 / -1">These are red harvester ants, <i>Pogonomyrmex barbatus</i>, which live on seeds in the deserts of the American Southwest. The page follows what Deborah Gordon and her colleagues found by watching the same colonies for forty years. Soon after sunrise a few patrollers come out. Foragers go out only when patrollers come back safely. Each forager walks out, searches until it finds one seed, and carries it home, then goes back to about the same place. There are no scent trails: a forager waiting in the entrance chamber goes out when enough others come back with seeds, so the colony sends out more ants when there is more food, with no ant in charge. When the ground gets too hot, late in the morning, they stay in. Each ant here stands for five real ones. The ants are drawn about twenty times life size, on ground about twelve metres across; a real trip takes 13 minutes, so the clock starts at ten times real time. A real colony's seed store lasts most of a year, so to see hunger or growth, run the clock at a day each second. Try licking up the patrollers early in the morning, or dropping a pile of seeds. <a href="https://toontalk.github.io/ant-playground/making-of.html" target="_blank" rel="noopener">How Ant Playground was made</a>.</p>
+      <p class="hint classic-only" style="grid-column: 1 / -1">Every ant is the same top-down drawing, turned to face where it walks. It steps through the walking frames as it moves and switches to the carrying frames when it picks up a crumb. Laden ants leave the golden scent trail that the others follow back to the food. Every crumb carried home goes in the pantry, and every ant eats from it. When there's food to spare the queen lays new ants, which crawl out of the nest, and each egg costs food, so the colony grows with plenty and shrinks when ants starve or are eaten. Move the Ants slider to call for more ants or wish some away. Open "The ants' rules" to change how the ants behave. Time speeds everything up or slows it down together; Walking speed changes only how fast the creatures walk, so faster walkers bring home more food than the colony eats. When the pantry runs dry the ants slow down, the queen stops laying, ants begin to starve, and Aunt Hillary asks you for help. <a href="https://toontalk.github.io/ant-playground/making-of.html" target="_blank" rel="noopener">How Ant Playground was made</a> · <a href="https://docs.google.com/document/d/1-DafFi7iC7ZQpgSSo-HtedDYJJZP8gCNbEev-PLMDt4/edit?usp=sharing" target="_blank" rel="noopener">Ken Kahn's post about it</a>.</p>
     </div>
   </section>
 
@@ -473,6 +525,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
     <div class="panel sci-setup">
       <h2>Set up an experiment</h2>
       <p class="hint">Run the same colony many times, changing one thing at a time, and see what difference it makes. Each run is a fresh colony on its own patch of ground, with the nest in the middle and the food in a ring around it. It runs fast and out of sight, and the ants follow the same rules as in the Colony.</p>
+      <p class="hint" id="s-grade">These are the playground's own ants. Their rules and numbers were made up to be simple, so every setting here is <b class="grade unchecked">unchecked</b>: none is a measurement of real ants.</p>
       <div class="field">
         <label for="s-a">1. What do you want to change?</label>
         <select id="s-a"></select>
@@ -768,25 +821,18 @@ const foodImg = new Image(); foodImg.src = FOOD_URI;
 const spiderImg = new Image(); spiderImg.src = SPIDER_URI;
 const anteaterImg = new Image(); anteaterImg.src = ANTEATER_URI;
 
+/*%%HARVESTER%%*/
+
 // ---------- COLONY ----------
 const world = document.getElementById("world");
 const wctx = world.getContext("2d");
 // One colony: its ground, ants, food, scent, pantry and tallies. The Science lab runs many colonies by
 // swapping what this holds, and a different engine can stand in here as long as it fills the same fields.
-let colony = {};
-colony.W = 0; colony.H = 0; let DPR = 1, ground = null, groundSeed = 7;
-colony.nest = { fx: 0.24, fy: 0.62 };
-colony.crumbs = [];
-colony.ants = [];
-colony.delivered = 0;
+let colony = null;                       // made by makeColony, below
+let DPR = 1, ground = null, groundSeed = 7;
 // population: the queen lays when there's food to spare; ants die of hunger, spiders and anteaters
 const MAX_ANTS = 160, LAY_FROM = 0.35;      // she lays freely once the pantry is over 35% full
-colony.hatchT = 0; colony.wantBorn = 0; colony.wantGone = 0; colony.sliderT = 0;   // wantBorn/wantGone: what the Ants slider asked for
-colony.bodies = [];                            // dead ants, fading where they fell
-colony.famineFrom = 0;                         // how many ants there were when the pantry ran dry
-colony.lifeLog = [];                           // births and deaths over the last two minutes
 function logLife(kind) { colony.lifeLog.push({ t: colony.simTime, kind }); colony.lifeLog = colony.lifeLog.filter(e => colony.simTime - e.t < 120); }
-colony.tally = { born: 0, starved: 0, wished: 0 };   // totals since this colony began (eaten: youEaten, spiderEaten)
 function hatch() { const a = makeAnt(); a.born = colony.simTime; colony.ants.push(a); logLife("born"); colony.tally.born++; }
 function dies(i, why) {                          // an ant dies where it stands and its body slowly fades
   const a = colony.ants[i]; colony.ants.splice(i, 1);
@@ -797,16 +843,11 @@ function dies(i, why) {                          // an ant dies where it stands 
 }
 // hunger: every crumb carried home goes in the pantry; every ant eats from it all the time
 const PANTRY_MAX = 100, EAT_PER_ANT = 0.022, EGG_COST = 2;
-colony.appetite = 1;      // how much each ant eats, times normal (the Science lab can change it)
-colony.pantry = 70; colony.starveT = 0; colony.starvingFor = 0; colony.starved = 0; colony.colonyDead = false;
 function hunger() {
   const f = colony.pantry / PANTRY_MAX;
   const word = colony.pantry <= 0 ? "starving" : f < 0.15 ? "hungry" : f < 0.35 ? "peckish" : f < 0.7 ? "content" : "well fed";
   return { f, word };
 }
-colony.spiders = []; colony.spiderEaten = 0; colony.youEaten = 0;
-colony.licks = [];                            // tongue flicks, for drawing
-colony.simTime = 0; colony.events = [];              // what happened, for Aunt Hillary
 function note(text) {
   colony.events.push({ t: colony.simTime, text });
   if (colony.events.length > 30) colony.events.shift();
@@ -815,17 +856,37 @@ let paused = reduceMotion;
 let tool = "crumb";
 let pointer = { x: 0, y: 0, down: false };
 let showTrails = true, showDebug = false;
-colony.speedMul = 1; colony.sizeMul = 1; let timeMul = 1;
+let timeMul = 1;
 const GRID = 6;
 // the ants' rules, which "The ants' rules" panel lets you change
 const RULE_DEFAULTS = { scent: true, halfLife: 11, smell: 2, spread: 0 };
-colony.rules = { ...RULE_DEFAULTS };
-colony.trail2 = new Float32Array(0); colony.spreadT = 0;   // a second grid, for letting scent spread
-colony.gw = 0; colony.gh = 0; colony.trail = new Float32Array(0);
 const trailCanvas = document.createElement("canvas");
 const tctx = trailCanvas.getContext("2d");
 let trailImg = null;
-colony.R = rng(1234);     // the Science lab swaps in its own seeded numbers for each run
+// A fresh colony. kind "classic": the playground's own made-up ants. kind "harvester": red harvester ants,
+// run by the engine in src/harvester.js (see makeHarvester). Both give drawing and Aunt Hillary the same fields.
+function makeColony(kind, seed) {
+  if (kind === "harvester") return makeHarvester(seed);
+  return {
+    kind: "classic",
+    W: 0, H: 0, nest: { fx: 0.24, fy: 0.62 }, crumbs: [], ants: [], delivered: 0,
+    hatchT: 0, wantBorn: 0, wantGone: 0, sliderT: 0,   // wantBorn/wantGone: what the Ants slider asked for
+    bodies: [],                                        // dead ants, fading where they fell
+    famineFrom: 0,                                     // how many ants there were when the pantry ran dry
+    lifeLog: [],                                       // births and deaths over the last two minutes
+    tally: { born: 0, starved: 0, wished: 0 },         // totals since this colony began (eaten: youEaten, spiderEaten)
+    appetite: 1,                                       // how much each ant eats, times normal (the Science lab can change it)
+    pantry: 70, starveT: 0, starvingFor: 0, starved: 0, dead: false,
+    spiders: [], spiderEaten: 0, youEaten: 0,
+    licks: [], ripples: [],                            // tongue flicks and stamps, for drawing
+    simTime: 0, events: [],                            // what happened, for Aunt Hillary
+    speedMul: 1, sizeMul: 1,
+    rules: { ...RULE_DEFAULTS },
+    trail: new Float32Array(0), trail2: new Float32Array(0), spreadT: 0, gw: 0, gh: 0,   // scent, and a second grid for letting it spread
+    R: rng(seed),                                      // every colony has its own seeded random numbers
+  };
+}
+colony = makeColony("classic", 1234);
 
 function nestXY() { return { x: colony.nest.fx * colony.W, y: colony.nest.fy * colony.H }; }
 
@@ -834,6 +895,12 @@ function resize() {
   const r = world.getBoundingClientRect();
   const nw = Math.round(r.width), nh = Math.round(r.height);
   if (!nw || !nh || (nw === colony.W && nh === colony.H)) return;
+  if (colony.kind === "harvester") {         // its ants and seeds live in metres, so only the picture changes
+    colony.W = nw; colony.H = nh; DPR = Math.min(2, window.devicePixelRatio || 1);
+    world.width = Math.round(colony.W * DPR); world.height = Math.round(colony.H * DPR);
+    reground(); hFit();
+    return;
+  }
   const sx = colony.W ? nw / colony.W : 1, sy = colony.H ? nh / colony.H : 1;
   for (const a of colony.ants) { a.x *= sx; a.y *= sy; }
   for (const list of [colony.crumbs, colony.spiders, colony.bodies, colony.ripples]) for (const c of list) { c.x *= sx; c.y *= sy; }
@@ -894,14 +961,15 @@ function pileStage(c) { const f = c.amount / c.max; return f > 0.62 ? 0 : f > 0.
 
 // where something is, in words, as seen from the nest (up the screen = north)
 function where(x, y) {
+  if (colony.kind === "harvester") return hWhere(x, y);
   const n = nestXY(), dx = x - n.x, dy = n.y - y, d = Math.hypot(dx, dy) / (ANT_LEN * colony.sizeMul);
   if (d < 1.5) return "right at the nest";
   const names = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"];
   const dir = names[Math.round(norm(Math.atan2(dy, dx) * 180 / Math.PI) / 45) % 8];
   return `${Math.round(d)} ant-lengths ${dir} of the nest`;
 }
-colony.ripples = [];
 function scatter(x, y) {
+  if (colony.kind === "harvester") return hScatter(x, y);
   const R0 = 210;
   colony.ripples.push({ x, y, t: 0 });
   // the disturbance wipes the scent, so they can't just follow it straight back
@@ -929,6 +997,7 @@ const MAX_SPIDERS = 1;
 // The Spider tool: a spider drops onto the ground where you tap, hunts, eats three ants and leaves.
 // One at a time: while it is out, the pointer is the ordinary arrow, to show there is none to drop.
 function dropSpider(x, y) {
+  if (colony.kind === "harvester") return hSpider(x, y);
   if (colony.spiders.length >= MAX_SPIDERS) { flashTip("One spider at a time. Wait for it to leave, or Scatter near it to frighten it off."); return; }
   colony.spiders.push({ x, y, dir: colony.R() * 360, walked: 0, mode: "hunt", rest: 0.5, meals: 0, pause: 0, burst: 2, drop: 1 });
   note(`The Anteater dropped a spider ${where(x, y)}.`);
@@ -1009,6 +1078,7 @@ world.addEventListener("pointerenter", e => { snout.over = e.pointerType === "mo
 world.addEventListener("pointerleave", () => { snout.over = false; });
 let lickBatch = null;
 function lick(x, y) {
+  if (colony.kind === "harvester") return hLick(x, y);
   const reach = 20 * colony.sizeMul + 6;
   colony.licks.push({ x, y, t: 0 });
   snout.lickAt = performance.now(); snout.until = snout.lickAt + 900;
@@ -1024,7 +1094,7 @@ function lick(x, y) {
 function endLick() {
   if (!lickBatch) return;
   const b = lickBatch; lickBatch = null;
-  note(b.n ? `The Anteater licked up ${b.n} of my ants ${where(b.x, b.y)}.` : `The Anteater's tongue flicked ${where(b.x, b.y)} and missed.`);
+  note(b.n ? `The Anteater licked up ${b.n} of my ants ${where(b.x, b.y)}.${b.patrollers ? ` ${b.patrollers} of them were patrollers.` : ""}` : `The Anteater's tongue flicked ${where(b.x, b.y)} and missed.`);
 }
 
 function spreadScent(D) {
@@ -1047,7 +1117,9 @@ function turnToward(a, target, maxStep) {
 const angTo = (ax, ay, bx, by) => norm(Math.atan2(-(by - ay), bx - ax) * 180 / Math.PI);
 const antScale = () => colony.sizeMul * SPRITE_K;
 
-function step(dt) {
+// one step of the colony's own time, whichever kind of colony it is
+function step(dt) { if (colony.kind === "harvester") stepHarvester(dt); else stepClassic(dt); }
+function stepClassic(dt) {
   const n = nestXY();
   const decay = Math.pow(0.5, dt / colony.rules.halfLife);
   for (let i = 0; i < colony.trail.length; i++) colony.trail[i] *= decay;
@@ -1060,7 +1132,7 @@ function step(dt) {
   const reach = 4 + TILE * antScale() * 0.2;   // mouth to crumb center
   colony.simTime += dt;
   colony.pantry = Math.max(0, colony.pantry - colony.ants.length * EAT_PER_ANT * colony.appetite * dt);
-  if (!colony.colonyDead) {
+  if (!colony.dead) {
     // the Ants slider: new ants pour out of the nest, or ants die where they are
     if (colony.wantBorn > 0 || colony.wantGone > 0) {
       colony.sliderT += dt;
@@ -1084,7 +1156,7 @@ function step(dt) {
   colony.bodies = colony.bodies.filter(b => b.t < 8);
   // An empty pantry costs ants: one every few seconds while the colony is big, slowing to one every
   // eight seconds from 30 ants down, so there is time to watch Aunt Hillary fade. With no help it dies.
-  if (colony.pantry <= 0 && colony.ants.length && !colony.colonyDead) {
+  if (colony.pantry <= 0 && colony.ants.length && !colony.dead) {
     if (colony.starvingFor === 0) colony.famineFrom = colony.ants.length;
     colony.starvingFor += dt; colony.starveT += dt;
     if (colony.starveT > Math.min(8, 240 / colony.ants.length)) {
@@ -1094,7 +1166,7 @@ function step(dt) {
       note(colony.ants.length ? `One of my ants starved (${colony.starved} so far).` : "My last ant starved.");
     }
   } else if (colony.pantry > 5) { colony.starveT = 0; colony.starvingFor = 0; }
-  if (!colony.colonyDead && !colony.ants.length && colony.pantry < EGG_COST) colonyDies();
+  if (!colony.dead && !colony.ants.length && colony.pantry < EGG_COST) colonyDies();
   const weak = colony.pantry <= 0 ? 0.8 : 1;                      // starving ants are sluggish
   for (const sp of colony.spiders) stepSpider(sp, dt);
   if (colony.spiders.some(sp => sp.gone)) { colony.spiders = colony.spiders.filter(sp => !sp.gone); setCursor(); }
@@ -1195,9 +1267,12 @@ function drawColony(g, gr, tc, tx, ti, trails) {
       d[i * 4] = 255; d[i * 4 + 1] = 196; d[i * 4 + 2] = 92; d[i * 4 + 3] = v * 120;
     }
     tx.putImageData(ti, 0, 0);
-    g.drawImage(tc, 0, 0, colony.gw * GRID, colony.gh * GRID);
+    if (colony.kind === "harvester") {       // its scent grid is in metres, with north up
+      g.save(); g.translate(0, colony.H / 2 + colony.world.h / 2 * colony.ppm); g.scale(1, -1);
+      g.drawImage(tc, 0, 0, colony.gw * colony.cell, colony.gh * colony.cell); g.restore();
+    } else g.drawImage(tc, 0, 0, colony.gw * GRID, colony.gh * GRID);
   }
-  for (const c of colony.crumbs) drawCrumb(g, c);
+  if (colony.kind === "harvester") drawSeeds(g); else for (const c of colony.crumbs) drawCrumb(g, c);
 
   const s = antScale();
   const stride = STRIDE * TILE * s;
@@ -1210,8 +1285,9 @@ function drawColony(g, gr, tc, tx, ti, trails) {
   }
   // newborns grow to full size as they leave the nest
   const grow = a => a.born === undefined ? 1 : Math.min(1, 0.35 + (colony.simTime - a.born) / 0.9);
-  for (const a of colony.ants) drawShadow(g, a.x, a.y, a.dir, s * grow(a));
+  for (const a of colony.ants) if (!a.hidden) drawShadow(g, a.x, a.y, a.dir, s * grow(a));
   for (const a of colony.ants) {
+    if (a.hidden) continue;              // inside the nest
     drawAnt(g, atlas, a.x, a.y, a.dir, Math.floor(a.walked / stride) % 8, s * grow(a), a.carrying);
     if (a.carrying) carrying++;
   }
@@ -1227,7 +1303,9 @@ function drawColony(g, gr, tc, tx, ti, trails) {
 function render() {
   const g = wctx;
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const carrying = drawColony(g, ground, trailCanvas, tctx, trailImg, showTrails);
+  const hv = colony.kind === "harvester";
+  const carrying = hv ? drawColony(g, ground, colony.tc, colony.tx, colony.ti, showTrails) : drawColony(g, ground, trailCanvas, tctx, trailImg, showTrails);
+  if (hv) renderHarvester(g);
   const s = antScale();
   if (tool === "spider" && snout.over && !pointer.down && !colony.spiders.length) {   // where the spider will land
     drawSpider(g, spiderImg, pointer.x, pointer.y, 90, 0, spiderScale(), 0.4);
@@ -1249,6 +1327,7 @@ function render() {
   if (showDebug) {
     g.font = "10px JetBrains Mono, monospace"; g.lineWidth = 1.5;
     for (const a of colony.ants) {
+      if (a.hidden) continue;
       const rad = a.dir * Math.PI / 180, L = TILE * s * 0.5;
       g.strokeStyle = "#7dff9a";
       g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.x + Math.cos(rad) * L, a.y - Math.sin(rad) * L); g.stroke();
@@ -1464,7 +1543,12 @@ const TOUCH_TIPS = {   // shorter, and they say how to scroll the page
   eat: "Tap or drag sideways to lick up ants. Swipe up or down to scroll.",
   spider: "Tap to drop a spider, one at a time. It eats three ants, then leaves. Swipe up or down to scroll.",
 };
-const tipFor = t => (COARSE && !isFull() ? TOUCH_TIPS : TIPS)[t];
+const H_TIPS = {
+  crumb: "Tap to drop a pile of seeds, or drag to sprinkle single ones",
+  scare: "Tap near ants to scare them; they bolt and drop their seeds",
+  eat: "You're the anteater: tap or drag to lick up ants. Try the patrollers, early in the morning.",
+};
+const tipFor = t => (colony.kind === "harvester" && H_TIPS[t]) || (COARSE && !isFull() ? TOUCH_TIPS : TIPS)[t];
 let tipTimer = 0;
 function flashTip(msg) {
   $("tip").textContent = msg; clearTimeout(tipTimer);
@@ -1536,6 +1620,7 @@ $("b-pause").textContent = paused ? "Play" : "Pause";
 $("b-pause").onclick = () => { paused = !paused; $("b-pause").textContent = paused ? "Play" : "Pause"; };
 $("b-clear").onclick = () => {
   groundSeed = (groundSeed * 48271) % 2147483647;
+  if (colony.kind === "harvester") { hRestart("The ground was swept clean and a new colony begun."); return; }
   colony.nest = { fx: 0.15 + colony.R() * 0.7, fy: 0.2 + colony.R() * 0.6 };
   colony.W = 0; resize(); colony.trail.fill(0); colony.crumbs = []; colony.delivered = 0; $("hud-home").textContent = "0";
   colony.spiders = []; colony.spiderEaten = colony.youEaten = 0; setCursor();
@@ -1585,6 +1670,7 @@ function press(p, e) {
 }
 let lastDrop = null;
 function dropAt(p, amount) {
+  if (colony.kind === "harvester") return hDrop(p, amount);
   const n = nestXY();
   if (Math.hypot(p.x - n.x, p.y - n.y) < 30) return;
   addCrumb(p.x, p.y, amount); lastDrop = p;
@@ -1613,6 +1699,7 @@ world.addEventListener("pointercancel", () => { pending = null; up(); });   // t
 // ---------- Aunt Hillary: an AI that speaks for the whole colony ----------
 // What the colony "feels": a plain-words summary of the simulation, sent with every question.
 function sense() {
+  if (colony.kind === "harvester") return hSense();
   const n = nestXY();
   let carriers = 0, followers = 0, scouts = 0, panicking = 0;
   for (const a of colony.ants) {
@@ -1667,7 +1754,7 @@ function sense() {
   return L.join("\n");
 }
 
-const hillaryPrompt = () => `You are Aunt Hillary, the talking ant colony from the dialogue "Prelude... Ant Fugue" in Douglas Hofstadter's book Gödel, Escher, Bach (1979). You live on a web page called Ant Playground, where a colony of drawn ants walks about, finds crumbs and carries them home to the nest.
+const classicPrompt = () => `You are Aunt Hillary, the talking ant colony from the dialogue "Prelude... Ant Fugue" in Douglas Hofstadter's book Gödel, Escher, Bach (1979). You live on a web page called Ant Playground, where a colony of drawn ants walks about, finds crumbs and carries them home to the nest.
 
 Who you are:
 - You are the colony as a whole: a superorganism. Speak as "I". Your ants are not you, any more than one nerve cell is a person. No single ant understands anything; each follows a few blind rules. Your thoughts live at a higher level, in how your ants are spread among teams and trails and how that pattern shifts.
@@ -1904,11 +1991,11 @@ function aiError(e) {
 function md(src) {
   const esc = t => t.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?!\w)/g, "$1<i>$2</i>");
-  return src.trim().split(/\n\s*\n/).map(block => {
+  return linkCites(src.trim().split(/\n\s*\n/).map(block => {
     const lines = block.split("\n");
     if (lines.every(l => /^\s*[-*•]\s+/.test(l))) return "<ul>" + lines.map(l => "<li>" + inline(l.replace(/^\s*[-*•]\s+/, "")) + "</li>").join("") + "</ul>";
     return "<p>" + lines.map(inline).join("<br>") + "</p>";
-  }).join("");
+  }).join(""));       // a source she names, such as (Gordon 2002), becomes a link to the paper
 }
 
 const chat = [];   // {who: "you" | "her", text}
@@ -1953,7 +2040,7 @@ let asking = false, aiWorked = false;   // aiWorked: an answer has come back, so
 // q: what the Anteater said, or null when she speaks up on her own (then `cue` says why)
 async function speak(q, cue, onDone) {
   if (asking) return null;
-  if (colony.colonyDead) {
+  if (colony.dead) {
     addNote("Aunt Hillary is gone: there are no ants left to hold her thoughts. Found a new colony to talk with her again.");
     onDone?.(null, false);
     return null;
@@ -2209,18 +2296,23 @@ function addNote(text) {     // the page speaking, not Aunt Hillary
   gLog.appendChild(el); toBottom();
 }
 function colonyDies() {
-  if (labBusy) { colony.colonyDead = true; return; }      // a Science lab colony dies quietly
-  colony.colonyDead = true; pleaded = false; hidePlea(); hush();
+  if (labBusy) { colony.dead = true; return; }      // a Science lab colony dies quietly
+  colony.dead = true; pleaded = false; hidePlea(); hush();
   note("The colony has died.");
   addNote("Aunt Hillary has fallen silent. Her last ant starved, and with it went the pattern that was her.");
   $("dead").style.display = "";
 }
 function refound() {
-  colony.colonyDead = false; colony.pantry = 50; colony.starved = 0; colony.starvingFor = 0; colony.starveT = 0;
+  colony.dead = false; colony.pantry = 50; colony.starved = 0; colony.starvingFor = 0; colony.starveT = 0;
   pleaded = false; lastLevel = 0; lastPlea = -1e9; hidePlea();
   $("dead").style.display = "none";
 }
 $("b-refound").onclick = () => {
+  if (colony.kind === "harvester") {
+    hRestart("A new colony was founded at the nest."); chat.length = 0;
+    addNote("A new colony has started at the nest. This Aunt Hillary is a new pattern, so she remembers nothing of the last one.");
+    return;
+  }
   refound(); setAntCount(40); chat.length = 0;
   colony.tally.born = colony.tally.starved = colony.tally.wished = 0; colony.spiderEaten = colony.youEaten = 0; colony.delivered = 0; $("hud-home").textContent = "0";
   note("A new colony was founded at the nest.");
@@ -2254,7 +2346,7 @@ function pleaFromAI(cue) {
   });
 }
 function checkHunger() {
-  if (colony.colonyDead || labBusy) return;
+  if (colony.dead || labBusy) return;
   if (voice.on && talking) return;   // let her finish one plea before the next
   const h = hunger();
   if (pleaded && h.f > 0.6) {          // she's been fed
@@ -2415,9 +2507,9 @@ addEventListener("keydown", e => {
 });
 
 // ---------- SCIENCE LAB: run many colonies out of sight, changing one thing at a time ----------
-// Each run borrows the colony's own variables (so it is the very same simulation), on a standard patch of
-// ground so that results don't depend on the size of anyone's screen. The colony on the Colony page is put
-// away first and put back afterwards.
+// Each run is a fresh colony from makeColony, stepped by the very same code as the one on the Colony page, on a
+// standard patch of ground so that results don't depend on the size of anyone's screen. The colony on the
+// Colony page is set aside first and put back afterwards.
 const LAB_W = 1200, LAB_H = 1200, LAB_DT = 1 / 30;
 const LAB_PARAMS = [
   { id: "halfLife", name: "Scent fades by half in (seconds)", short: "Scent half-life (s)", def: 11, values: "2, 5, 11, 25, 60", min: 1, max: 120 },
@@ -2441,25 +2533,22 @@ const LAB_MEASURES = [
   { id: "pantryEnd", name: "Pantry at the end (%)" },
   { id: "lasted", name: "Seconds the colony survived" },
 ];
+// Every setting says where its number comes from. These ten belong to the playground's own ants, whose rules were
+// made up to be simple, so none of them is a measurement of real ants. (The harvester ants' settings are in
+// Harvester.FACTS, each with its source.)
+for (const p of LAB_PARAMS) p.grade = "unchecked";
 const labParam = id => LAB_PARAMS.find(p => p.id === id);
 let labBusy = false, labStop = false, lab = null;   // lab: the last experiment { a, b, rows, guess, seconds, reps, fixed }
 
-function labSnapshot() {
-  return { ...colony, tally: { ...colony.tally }, rules: { ...colony.rules } };
-}
-function labRestore(s) {
-  const { tally, rules, ...rest } = s;
-  Object.assign(colony, rest); Object.assign(colony.tally, tally); Object.assign(colony.rules, rules);
-  $("hud-home").textContent = colony.delivered;
-}
+// The lab sets the live colony aside and puts it back afterwards.
+function labSnapshot() { return colony; }
+function labRestore(s) { colony = s; $("hud-home").textContent = colony.delivered; }
 // a fresh colony for one run: nest in the middle, pantry 70% full, the food in a ring around the nest
 function labSetup(c, seed) {
+  colony = makeColony("classic", seed);
   colony.W = LAB_W; colony.H = LAB_H; colony.gw = Math.ceil(colony.W / GRID); colony.gh = Math.ceil(colony.H / GRID);
   colony.trail = new Float32Array(colony.gw * colony.gh); colony.trail2 = new Float32Array(colony.gw * colony.gh);
-  colony.nest = { fx: 0.5, fy: 0.5 }; colony.R = rng(seed);
-  colony.ants = []; colony.crumbs = []; colony.bodies = []; colony.spiders = []; colony.ripples = []; colony.licks = []; colony.lifeLog = []; colony.events = [];
-  colony.pantry = 70; colony.starveT = colony.starvingFor = colony.starved = colony.hatchT = colony.wantBorn = colony.wantGone = colony.sliderT = colony.spreadT = colony.famineFrom = 0; colony.colonyDead = false;
-  colony.tally.born = colony.tally.starved = colony.tally.wished = 0; colony.delivered = colony.spiderEaten = colony.youEaten = 0; colony.simTime = 0;
+  colony.nest = { fx: 0.5, fy: 0.5 };
   Object.assign(colony.rules, { scent: c.scent === "on", halfLife: c.halfLife, smell: c.smell, spread: c.spread });
   colony.speedMul = c.walk; colony.sizeMul = 1; colony.appetite = c.appetite;
   for (let i = 0; i < c.ants; i++) colony.ants.push(makeAnt());
@@ -2478,7 +2567,7 @@ async function labRunOne(c, seed, seconds) {
   const total = c.piles * c.pile;
   const m = { home: 0, first: "", cleared: "", antsEnd: 0, antsMax: colony.ants.length, starved: 0, pantryEnd: 0, lasted: seconds, survived: "yes" };
   let t = 0, last = performance.now();
-  while (t < seconds && !colony.colonyDead && !labStop) {
+  while (t < seconds && !colony.dead && !labStop) {
     for (let i = 0; i < 30; i++) step(LAB_DT);
     t++;
     if (m.first === "" && colony.delivered > 0) m.first = t;
@@ -2486,7 +2575,7 @@ async function labRunOne(c, seed, seconds) {
     if (colony.ants.length > m.antsMax) m.antsMax = colony.ants.length;
     if (performance.now() - last > 40) { await labBreath(); last = performance.now(); }   // let the page breathe
   }
-  if (colony.colonyDead) { m.survived = "no"; m.lasted = t; }
+  if (colony.dead) { m.survived = "no"; m.lasted = t; }
   m.home = colony.delivered; m.antsEnd = colony.ants.length; m.starved = colony.tally.starved; m.pantryEnd = Math.round(colony.pantry);
   return m;
 }
@@ -2747,7 +2836,7 @@ function watchClose() {
   for (const tr of $("s-table").tBodies[0]?.rows || []) tr.classList.remove("watching");
 }
 // the run stopped where the experiment's did: at its last second, or at the end of the second the colony died in
-const watchOver = w => w.done >= w.total || (colony.colonyDead && w.done % 30 === 0);
+const watchOver = w => w.done >= w.total || (colony.dead && w.done % 30 === 0);
 function watchFrame(dt) {
   const w = watch;
   if (w.playing && !w.seeking && !w.ended) w.want = Math.min(w.total, w.want + dt * 30 * w.speed);
@@ -2776,7 +2865,7 @@ function watchDraw() {
   if (!w.seeking) $("w-time").value = Math.floor(secs);
   $("w-clock").textContent = w.seeking ? "Jumping to " + clock(w.want / 30) + "…" : `${clock(secs)} of ${clock(w.total / 30)}`;
   $("w-play").textContent = w.ended ? "Again" : w.playing ? "Pause" : "Play";
-  $("w-end").textContent = !w.ended ? "" : colony.colonyDead ? `The colony died ${clock(secs)} into the run. These are the numbers in row ${w.row.run} of the table.`
+  $("w-end").textContent = !w.ended ? "" : colony.dead ? `The colony died ${clock(secs)} into the run. These are the numbers in row ${w.row.run} of the table.`
     : `That is the end of the run. These are the numbers in row ${w.row.run} of the table.`;
 }
 $("w-play").onclick = () => {
@@ -2873,7 +2962,14 @@ $("s-form").addEventListener("submit", e => { e.preventDefault(); const q = $("s
 $("s-q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("s-form").requestSubmit(); } });
 labFill();
 
+/*%%HARVESTER_PAGE%%*/
+
 // ---------- routing ----------
+const subFor = v => v === "lab"
+    ? "Eight walking frames and eight carrying frames, drawn from above and turned to face any direction."
+    : v === "science" ? "Change one thing at a time, run many colonies, and see what the numbers say."
+    : engine === "harvester" ? "Red harvester ants, as field studies found them: patrollers first, then foragers, one seed a trip."
+    : "One top-down ant, turned to any heading. Drop crumbs and watch the colony carry them home.";
 function route() {
   const v = location.hash === "#lab" ? "lab" : location.hash === "#science" ? "science" : "colony";
   if (v !== "science" && watch) watchClose();           // leaving the Science lab ends a replay
@@ -2882,10 +2978,7 @@ function route() {
     $("view-" + name).hidden = v !== name;
     $("tab-" + name).setAttribute("aria-current", v === name ? "page" : "false");
   }
-  $("sub").textContent = v === "lab"
-    ? "Eight walking frames and eight carrying frames, drawn from above and turned to face any direction."
-    : v === "science" ? "Change one thing at a time, run many colonies, and see what the numbers say."
-    : "One top-down ant, turned to any heading. Drop crumbs and watch the colony carry them home.";
+  $("sub").textContent = subFor(v);
   requestAnimationFrame(() => { resize(); sizeSpecimen(); });
 }
 addEventListener("hashchange", route);
@@ -2909,7 +3002,8 @@ function frame(now) {
   if (!$("view-colony").hidden && !colony.W) resize();
   if (!$("view-colony").hidden && colony.W && !labBusy) {
     if (!seeded) seedWorld();
-    if (!paused) {   // small steps (at most 1/180 s) keep the ants steady however fast time runs
+    if (!paused && colony.kind === "harvester") hFrame(dt);
+    else if (!paused) {   // small steps (at most 1/180 s) keep the ants steady however fast time runs
       const t = dt * timeMul, sub = Math.max(1, Math.ceil(t * 180));
       for (let i = 0; i < sub; i++) step(t / sub);
     }
