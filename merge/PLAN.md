@@ -14,7 +14,7 @@ Users may be anywhere in the world and any age in the range.
 - Branch `harvester-engine`, in the clone at `C:\Users\toont\ant-playground-merge`. `main` and `C:\Users\toont\ant-sprite` are untouched and stay so.
 - **Step one, done.** The colony's 36 state variables live in one object, `colony`. No change in behavior. See `STEP1.md`.
 - **Fact sheet for foraging and patrolling, done.** See `FACTS-foraging.md`. It ends with ten things that must hold in the engine.
-- **Fact sheet for the tasks, done (22 November).** See `FACTS-tasks.md`: the four tasks seen outside, the work inside, refuse and the midden, how ants change task, and twelve things that must hold. Nothing in it is built yet.
+- **Fact sheet for the tasks, done (22 November).** See `FACTS-tasks.md`: the four tasks seen outside, the work inside, refuse and the midden, how ants change task, and fifteen things that must hold. Nothing in it is built yet.
 - **Step two, done.** The harvester engine is behind `colony`, switchable with the old one, with its ten tests, the table of facts, the two clocks, the entrance chamber picture, and the Science lab running either kind of ants. See `STEP2.md`.
 - **Step three, done.** "Be an ant": the harvester colony seen from the ground in 3D, at true size. Choose an ant on the map, follow it, look through its eyes, or steer it yourself. See `STEP3.md`. Since later on 21 November it works for the playground ants too (Ken asked why it didn't): one ant-length on their map is taken as one centimeter.
 - **Three views, 22 November.** A switch on the picture: Ground, Be an ant, Inside the nest. The small entrance chamber picture is gone; the nest is drawn full size, cut open, and stands in for the 3D picture while the ant you follow is underground. See "Views and tasks" below.
@@ -83,13 +83,13 @@ Brood and queen care, cleaning and the midden, guard duty, and how ants switch t
 Ken asked (22 November) whether Gordon's four tasks need a view each. My first answer was that they do not, because all four "are done outside". That reason was wrong, and Ken said so: there are ants that bring rubbish and the dead out from inside, and ants that care for the brood and the queen. The fact sheet (`FACTS-tasks.md`) settles it:
 
 - Gordon's four tasks are the tasks of the ants that are *seen* outside, about a quarter of the colony (a figure cited from a paper not yet read). The rest stay below and do brood care, food storage and upkeep of the nest.
-- Nest maintenance is mostly inside work, with trips of a few seconds to drop soil or refuse on the mound. Refuse is sorted in the entrance chamber and carried out at the end of the morning.
+- Nest maintenance is mostly inside work, with trips of a few seconds to drop soil or refuse on the mound. Refuse is piled by the entrance chamber and most of it is carried out at the end of the same morning.
 - Midden work is on the surface. The midden holds seed husks, dead ants and bits of rock and soil.
 
 So the answer is still not a view for each task, but the views matter differently:
 
 - **Ground**: where all four kinds of ant cross. It needs a way to tell them apart at a glance (today only patrollers carry a name): a mark for each task, and a key that can pick one task out. It also needs a midden and pebbles on the mound.
-- **Inside the nest**, today's view: must show nest maintenance workers with soil and refuse, the sorters, and the piles of seeds and rubbish beside the entrance chamber. Three things in it are wrong as built; the fact sheet lists them under "What this changes in our design".
+- **Inside the nest**, today's view: must show nest maintenance workers with soil and refuse, and the piles of seeds and rubbish beside the entrance chamber. Who does the piling ("sorters") is a guess, and the picture must say so. Three things in it are wrong as built; the fact sheet lists them under "What this changes in our design".
 - **A second view inside**, the deep nest: brood, the queen, the seed stores. It waits for the brood fact sheet.
 
 ## Open questions
@@ -100,7 +100,7 @@ So the answer is still not a view for each task, but the views matter differentl
 - Departures "25 to 30 a second" (Gordon 2025) against 30 a minute (Schafer et al. 2006). Read the passage in full.
 - How the 50 patrollers divide between the mound and the trails, and how a forager tells the two kinds apart.
 - Whether the colony forages again in the evening. The engine says no.
-- Das & Gordon 2025 on the timing of rubbish removal: not read (behind a login). Who carries dead ants up from deep in a field nest. The share of the colony that works outside (MacKay 1983, not read).
+- Who carries dead ants up from deep in a field nest (Das & Gordon 2025, which Ken supplied, is about food rubbish only). Who sorts husks from seeds. The share of the colony that works outside (MacKay 1983, not read).
 - What happened to the foragers removed in the stoppage experiments. Test 7 keeps them out, and most of its slow recovery comes from that.
 - How much a colony eats in a day, and brood timing. These wait for the brood fact sheet.
 

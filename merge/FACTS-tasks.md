@@ -1,7 +1,7 @@
 # Fact sheet: who does what in a red harvester ant colony
 
 Species: *Pogonomyrmex barbatus*, the colonies Deborah Gordon has followed near Rodeo, New Mexico since 1985.
-Written 22 November 2026, before building nest maintenance, midden work, or anything inside the nest beyond the entrance chamber.
+Written 22 November 2026, before building nest maintenance, midden work, or anything inside the nest beyond the entrance chamber. Das & Gordon 2025 was added later the same day.
 It follows `FACTS-foraging.md` and does not repeat it.
 
 Three grades, as before: **measured** (a number or an observation from a paper I read), **derived** (my arithmetic from measured numbers), **unchecked** (not found, or found only for another species, or cited from a paper I could not read; do not call it accurate).
@@ -16,7 +16,7 @@ Yes to both. What I wrote that day, that Gordon's four tasks "are all done outsi
 
 - **Gordon's four tasks are the tasks of the ants that are seen outside.** She calls them exterior workers. They are a minority: about a quarter of the colony. The rest, the interior workers, stay in the lower nest and do brood care, food storage and upkeep of the nest. (Gordon 1989)
 - **Nest maintenance is mostly inside work.** A nest maintenance worker repairs chambers, plasters walls with moist soil and piles discarded soil near the entrance, all inside, and comes out only briefly to drop its load. (Wagner et al. 1998)
-- **Rubbish does come out from inside.** Nest maintenance workers come up from the entrance chamber with soil and refuse, and at the end of the morning's foraging they clear refuse out and put it on the midden. (Gordon 2025)
+- **Rubbish does come out from inside.** Nest maintenance workers come up from the entrance chamber with soil and refuse, and at the end of the morning's foraging they clear refuse out and put it on the midden. (Gordon 2025) Most of a day's food rubbish is out the same day, about three hours after it came in. (Das & Gordon 2025)
 - **Dead ants are part of the midden.** A field midden holds dead ants, husks of the seeds the colony eats, and bits of rock and soil. (Gordon & Mehdiabadi 1999) Which ant carries a dead nestmate up from deep in a field nest, I did not find.
 - **Brood care is real work by younger ants.** Queen care as a task of its own I did not find described for this species.
 
@@ -29,7 +29,8 @@ Yes to both. What I wrote that day, that Gordon's four tasks "are all done outsi
 | Who is younger | callows and brood workers are the young group, foragers the old group; nest maintenance and patrolling are tied less tightly to age | measured, but age was inferred from task and from the pale color of new ants, not counted in days | Ingram et al. 2016 |
 | Brood care, as scored in the laboratory | standing over eggs, larvae or pupae and touching, licking, turning or moving them; feeding a larva | measured (laboratory) | Gordon et al. 2005 |
 | Reserves | ants that are inside and doing nothing, ready to be called out. Thought likely for this species; shown in others | **unchecked** for this species | Gordon 1989; Gordon 1986 |
-| Sorters | ants in the entrance chamber that pile food to go deeper and refuse to be taken out | measured (observed; no count given) | Gordon 2025 |
+| Sorters | a third group, neither foragers nor nest maintenance workers, that would pile husks and other refuse in the entrance chamber for carrying out, and may be the ants that take seeds down to be husked and stored. In laboratory colonies ants from inside do this | **unchecked**: the authors call it a speculative scenario; nobody knows how it is done in the field | Das & Gordon 2025; Gordon 2025 |
+| Oldest and youngest outside | foragers are the oldest exterior workers, nest maintenance workers the youngest | measured (stated) | Das & Gordon 2025 |
 | Queen care | not found as a named task | **unchecked** | |
 
 ## The four tasks seen outside
@@ -58,21 +59,29 @@ All measured.
 | What becomes of dead ants on it | scavengers of other species take them quickly | measured (stated) | Gordon & Mehdiabadi 1999 |
 | Pebbles | a layer of small pebbles covers the mound; midden workers bring them in. They carry the colony's own smell, strongest near the entrance, and foragers walk home faster for it | measured (the last from an abstract only) | Gordon 1986; Gordon 1987; Sturgis et al. 2011 |
 | Refuse waiting inside | chambers next to the entrance chamber often hold a pile of rubbish, such as seed husks, to go out, beside a pile of seeds to go down | measured | Gordon 2025 |
-| Who carries refuse out | nest maintenance workers, coming up from the entrance chamber | measured | Gordon 2025 |
+| Who carries refuse out | nest maintenance workers, coming up from the entrance chamber. They come and go quickly, in groups, as if all fetching from one pile just inside | measured | Gordon 2025; Das & Gordon 2025 |
+| What they carry | dry soil from the upkeep of the tunnels, and rubbish, mostly seed husks. Both go on the midden on the mound | measured | Das & Gordon 2025 |
+| Where husks come from | seeds are mostly grass seeds wrapped in layers of husk. Foragers bring in husks as well as seeds: about 8% of what they carry in is husk and other parts that can't be eaten. The rest of the husks come off inside, when the seeds are prepared | measured (the 8% is cited from Gordon 1993) | Das & Gordon 2025 |
 | When | at the end of the morning's foraging. On a day with no foraging, a few still come out and leave refuse on the mound | measured | Gordon 2025 |
-| Midden work and foraging | less foraging, fewer husks, less midden work | measured as a fall in midden work after ants were removed; the reason is Gordon's suggestion | Gordon 1986 |
+| How soon a day's food rubbish leaves, dry year | 63% the same day, within about 3 hours of coming in; 80% by the end of the second day; 81% by the third | measured: 50 oiled beads put out for foragers, 13 colonies, 2021 | Das & Gordon 2025 |
+| The same in a wet year | 32% the same day, 71% by the second, 72% by the third. Floods washed silt into the entrances, and clearing soil seems to have come first | measured: 29 colonies, 2022; the reason is the authors' suggestion | Das & Gordon 2025 |
+| What is left after two days | about a fifth to a quarter had not come out by the third day. What became of it is not said | measured | Das & Gordon 2025 |
+| Rubbish removal and foraging rate | no link found: a colony that foraged more that day did not clear a larger share | measured | Das & Gordon 2025 |
+| Rubbish removal and colony age | no difference among colonies of 1 to 2 years, 3 to 4, and 5 or more | measured | Das & Gordon 2025 |
+| Colony to colony | colonies differ from one another in how much they clear on the first day | measured | Das & Gordon 2025 |
+| Midden work and foraging | less foraging, fewer husks, less midden work | measured as a fall in midden work after ants were removed; the reason is Gordon's suggestion. Das & Gordon found no link between a day's foraging rate and the share of rubbish cleared, which is a different measure | Gordon 1986 |
 | Young colonies | many have no midden at all. As a colony grows it clears a wider mound, builds a larger midden and brings in more pebbles | measured | Gordon 1989; Gordon 1987 |
 | Carrying a dead ant, in the laboratory | scored as midden work. In laboratory colonies midden work is far more common than in the field, perhaps because nothing else takes the dead and the rubbish away | measured (laboratory) | Gordon & Mehdiabadi 1999; Gordon et al. 2005 |
 | Who carries a dead ant up from deep in a field nest | not found | **unchecked** | |
 | How ants know a nestmate is dead | not read. Wilson, Durlach & Roth 1958 and Gordon 1983 are on *P. badius* | **unchecked** | |
 
-A paper I could not get is about exactly this: Das & Gordon 2025, "The timing of rubbish removal in the red harvester ant". See "Not checked yet".
+Das & Gordon 2025 is about food rubbish only. It does not mention dead ants.
 
 ## Inside the nest
 
 All from Gordon 2025 unless marked, and all measured, by digging up nests and by a camera in the entrance chamber.
 
-- **Depth.** A grown colony's nest goes down about a meter, about as deep as its mound is wide, with a retreat tunnel below that to two meters or more.
+- **Depth.** A grown colony's nest goes down about a meter, about as deep as its mound is wide, with a retreat tunnel below that to two meters or more. Das & Gordon 2025 put it as up to 2 m, with seed stores and brood chambers deep inside.
 - **Shape.** Two or three tunnels drop nearly straight down from the entrance chamber. A dense cluster of chambers lies in the top 20 to 30 cm, sparser ones go down to about a meter, and beyond that are chains of chambers with few connections. Chambers are about 1 cm high.
 - **Where exterior workers sleep.** They spend the night in chambers just below the entrance chamber.
 - **Seeds.** Stored deep, in chambers with few connections, for at least 9 to 12 months. Interior workers carry food down from the entrance chamber quickly.
@@ -137,6 +146,7 @@ The rules that come out of it:
 | Mound | about a meter across. The cleared ground at the nest was 137 cm across in colonies of 5 to 10 years and 66 cm in colonies of about 2 (measured between the nearest bushes on either side) | measured | Gordon 2025; Gordon 1987 |
 | Foraging trail | 9.4 cm wide in the older colonies, 6.9 cm in the younger | measured | Gordon 1987 |
 | Entrance chamber | 3 to 8 cm below the surface, 2 to 3 cm high | measured | Gordon 2025 |
+| Colony size by age | about 1,000 workers at 2 years, growing fast at 3 to 4, about 10,000 at 5 and after. (The foraging sheet has 2,000 at 2 years, from Gordon 2025. The two papers differ.) | measured (cited from Gordon 1992) | Das & Gordon 2025 |
 | Share of each task among exterior workers | not found as a number | **unchecked** | |
 | How many loads of soil or refuse a day | not found | **unchecked** | |
 | Share of workers that are brood workers | not found | **unchecked** | |
@@ -146,21 +156,24 @@ The rules that come out of it:
 What I can say with a source:
 
 1. Patrolling peaks before foraging does, on undisturbed days and after every disturbance tried. (Gordon 1986)
-2. Nest maintenance and foraging go on at different times of day. Nest maintenance starts early in the morning. (Gordon 1989)
-3. There is a last burst of ordinary nest maintenance, carrying sand out, later in the day. (Gordon 1989)
-4. Refuse goes out to the midden at the end of the morning's foraging. (Gordon 2025)
+2. Nest maintenance comes in two bursts each day: one before foraging begins, and one at the end of the morning as foraging falls away. (Das & Gordon 2025, citing Gordon 1984; Gordon 1989 says the same in passing)
+3. The morning starts at sunrise with the patrollers, and foraging stops at about midday on a clear summer day. (Das & Gordon 2025)
+4. Refuse goes out to the midden at the end of the morning's foraging, counted at about 11 o'clock. (Gordon 2025; Das & Gordon 2025)
 5. Brood is brought up under the mound's edge in the morning and warms there late in the morning. (Gordon 2025)
 6. On some days nearly everything outside is nest maintenance, on others nearly everything is foraging. (Gordon 1986; Gordon 1987)
 
-The hour-by-hour curve for each activity is in Gordon 1984 (*Insectes Sociaux* 31: 74), which I have not read. **Unchecked** until then.
+The hour-by-hour curve for each activity, midden work and patrolling included, is in Gordon 1984 (*Insectes Sociaux* 31: 74), which I have not read. **Unchecked** until then.
 
 ## What this changes in our design
 
-- **The nest view carries more than I said.** Most of nest maintenance, all of sorting, and the whole of brood work happen where the Ground view cannot see. A second view inside, of the deep nest, is needed when brood comes, and the first one needs more in it now.
+- **The nest view carries more than I said.** Most of nest maintenance, the piling of seeds and rubbish, and the whole of brood work happen where the Ground view cannot see. A second view inside, of the deep nest, is needed when brood comes, and the first one needs more in it now.
 - **The nest picture as built on 22 November is wrong in three places.** (1) It puts resting foragers and patrollers in rooms "deeper in the nest"; exterior workers spend the night just below the entrance chamber. (2) It shows one seed store; there is a pile of seeds and a pile of rubbish beside the entrance chamber as well as the deep store. (3) It says nothing of brood under the edge of the mound.
 - **Still no view per task.** The four tasks are four kinds of ant crossing one surface, and the Ground view needs a way to tell them apart: a mark for each task and a key. That part of the earlier answer stands.
 - **Nest maintenance workers are the hinge.** They are the way ants enter outside work, the pool that foraging and patrolling draw from, and the carriers of rubbish. Build them next.
 - **A midden on the mound,** fed by husks, so that it grows with foraging; a pebble layer; and no midden for a young colony.
+- **Rubbish has a clock.** Husks pile up by the entrance chamber through the morning and most leave at its end, the same day. After rain, soil comes first and husks wait.
+- **A ready-made experiment for the Science lab.** Das and Gordon gave colonies colored beads coated in oil, which foragers carried in as food, and counted which color came out on which day. A child can do the same: drop beads of a new color each morning and watch the midden.
+- **Sorters are a guess,** even to the people who named them. If the nest view shows ants piling husks, it must say that nobody has yet seen who does this in a wild nest.
 - **Task switching is a one-way street** toward foraging, and the engine should make the reverse impossible.
 - **Colony age is a setting.** A two-year-old colony of 2,000 behaves differently from a five-year-old of 10,000: its nest maintenance workers forage.
 - **Patrollers, not foragers, should recruit to a dropped pile.** Today the engine has foragers lay the trail.
@@ -175,18 +188,23 @@ The hour-by-hour curve for each activity is in Gordon 1984 (*Insectes Sociaux* 3
 5. Put intruders on the mound: nest maintenance workers patrol and foragers do not; and more patrolling early brings less foraging later.
 6. In a young colony left alone, a nest maintenance worker is more likely to forage than to carry soil.
 7. No more than about 50 patrollers, 50 nest maintenance workers or 50 midden workers are outside at once, against hundreds of foragers.
-8. Rubbish goes out to the midden at the end of the morning's foraging, and a little goes out even on a day with no foraging.
+8. Rubbish goes out to the midden at the end of the morning's foraging, and a little goes out even on a day with no foraging. In a dry spell about 60% of a morning's rubbish is out the same day and about 80% by the end of the next.
 9. The midden grows with the seeds brought home.
 10. An ant is more likely to take up midden work the faster it is meeting midden workers.
 11. Marked nest maintenance workers last longer than marked foragers, and foragers longer than patrollers.
 12. Take away some nest maintenance workers or some foragers: the numbers in every outside activity fall.
+13. Wash soil into the entrance: soil is carried out first, and the share of rubbish cleared the same day falls to about a third.
+14. Nest maintenance outside comes in two bursts, before foraging starts and as it ends.
+15. A colony that forages more on a given day does not clear a larger share of its rubbish that day.
 
 Not a test yet, because the number is unchecked: about a quarter of the workers ever work outside.
 
 ## Not checked yet
 
-- **Das & Gordon 2025, "The timing of rubbish removal in the red harvester ant *Pogonomyrmex barbatus*"** (*Insectes Sociaux* 73: 137). Behind a login everywhere I tried. The lab's page gives a reading link, https://rdcu.be/ez9bx , and offers the PDF on request. It should say what the rubbish is, who takes it and when.
-- Who carries dead ants up from deep in a field nest, and how a dead nestmate is known.
+- Who carries dead ants up from deep in a field nest, and how a dead nestmate is known. Das & Gordon 2025 is on food rubbish and does not say.
+- Who sorts husks from seeds, and where the seeds are husked. Das & Gordon 2025 say it is not known for field colonies.
+- What becomes of the fifth of the rubbish that had not come out by the third day.
+- Gordon 1992 and Gordon 1993, cited by Das & Gordon for colony size and for the 8% of husks. Not read.
 - The share of the colony that works outside (MacKay 1983), and the shares of exterior workers in each task.
 - The hour-by-hour daily round (Gordon 1984, *Insectes Sociaux*).
 - Queen care. Where the queen is on an ordinary day.
@@ -201,6 +219,8 @@ Read in full by me, from the copy on Gordon's lab site:
 - Gordon 1989. Dynamics of task switching in harvester ants. *Animal Behaviour* 38: 194. https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf
 - Gordon, Chu, Lillie, Tissot & Pinter 2005. Variation in the transition from inside to outside work in the red harvester ant *Pogonomyrmex barbatus*. *Insectes Sociaux* 52: 212. https://web.stanford.edu/~dmgordon/previous/Gordon_etal2005.pdf (the page with the middle of the Methods did not come through whole)
 - Greene & Gordon 2003. Cuticular hydrocarbons inform task decisions. *Nature* 423: 32. https://web.stanford.edu/~dmgordon/previous/greeneandgordon2003.pdf
+
+- Das & Gordon 2025. The timing of rubbish removal in the red harvester ant *Pogonomyrmex barbatus*. *Insectes Sociaux* 73: 137. https://doi.org/10.1007/s00040-025-01055-9 (reading link: https://rdcu.be/ez9bx ). Read from screenshots of all seven pages that Ken sent on 22 November; the fetching helpers could not get past the publisher's login.
 
 Read in part by me (abstract, definitions, and the passages cited):
 
