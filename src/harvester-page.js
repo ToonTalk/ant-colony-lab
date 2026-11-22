@@ -136,6 +136,7 @@ function hRestart(words) {      // a new colony on new ground
 function reground() { ground = makeGround(colony.W, colony.H, groundSeed, false); drawNestOnGround(); }
 function setEngine(kind) {
   if (labBusy || kind === engine || (kind !== "classic" && kind !== "harvester")) return;
+  nestOn = false;
   if (ant3d.on || ant3d.choosing) a3Close();
   colonies[engine] = colony;
   if (!colonies[kind]) colonies[kind] = makeColony(kind, (Math.random() * 1e9) | 1);
@@ -157,7 +158,7 @@ function setEngine(kind) {
   world.setAttribute("aria-label", hv ? "Harvester ant colony. Tap to drop seeds; foragers carry them to the nest, one seed a trip." : "Ant colony. Tap to drop crumbs; ants carry them to the nest.");
   $("tool-crumb").title = hv ? "Tap the ground to drop a pile of seeds" : "Click the ground to drop a crumb";
   if (hv) { hShowSpeed(); hPanel(); hSaid = null; hNarrate(); }
-  setCursor(); showPopulation(); showClock();
+  setCursor(); showPopulation(); showClock(); showView();
 }
 function hShowSpeed() {
   $("n-htime").value = H_SPEEDS.indexOf(hSpeed);
@@ -184,17 +185,27 @@ function hNarrate() {
   hSaid = phase;
   if (hSpeed > H_ANT_TIME || labBusy || ant3d.on || !H_SAYS[phase]) return;     // in colony time whole days flash by
   $("tip").textContent = H_SAYS[phase]; clearTimeout(tipTimer);
-  tipTimer = setTimeout(() => { $("tip").textContent = tipFor(tool); }, 9000);
+  tipTimer = setTimeout(() => { $("tip").textContent = restTip(); }, 9000);
 }
-// the nest view can be put away
-let cutShut = false;
-$("b-cutaway").onclick = () => {
-  cutShut = !cutShut;
-  $("cutaway-box").classList.toggle("shut", cutShut);
-  $("b-cutaway").textContent = cutShut ? "Show" : "Hide"; $("b-cutaway").setAttribute("aria-expanded", String(!cutShut));
-  $("b-cutaway").title = cutShut ? "Show the look into the entrance chamber again" : "Put this picture away";
-};
-$("b-cutaway").title = "Put this picture away";
+// ---- what to look at: the ground from above, the ground beside one ant, or the nest cut open ----
+// The two colonies share the first two. Only the harvester ants' nest has an inside on this page.
+const viewNow = () => ant3d.on || ant3d.choosing ? "ant" : nestOn ? "nest" : "ground";
+function setView(v) {
+  if (labBusy) return;
+  if (v === "nest" && colony.kind !== "harvester") v = "ground";
+  nestOn = v === "nest";
+  if (v === "ant") { if (!ant3d.on && !ant3d.choosing) a3Choose(); else showView(); }
+  else if (ant3d.on || ant3d.choosing) a3Close();
+  else { showView(); setTool(tool); }
+}
+function showView() {
+  const v = viewNow();
+  $("view-colony").classList.toggle("nest-view", v === "nest");
+  for (const [id, k] of [["v-ground", "ground"], ["b-be", "ant"], ["v-nest", "nest"]]) $(id).setAttribute("aria-pressed", String(k === v));
+  nestFrame();
+}
+$("v-ground").onclick = () => setView("ground");
+$("v-nest").onclick = () => setView("nest");
 $("n-htime").oninput = e => { hSpeed = H_SPEEDS[+e.target.value]; hShowSpeed(); };
 $("e-classic").onclick = () => setEngine("classic");
 $("e-harvester").onclick = () => setEngine("harvester");
@@ -227,7 +238,6 @@ function renderHarvester(g) {
   if ($("pill-temp").title !== tip) $("pill-temp").title = tip;
   hLabels(g, w);
   hNarrate();
-  drawCutaway();
 }
 // Patrollers look like any other ant, so each one that is out carries its name.
 // Those standing close together share one name ("3 trail patrollers"), set below them so that it hides none.
@@ -254,52 +264,150 @@ function hLabels(g, w) {
   }
   g.textAlign = "left"; g.textBaseline = "alphabetic";
 }
-// A look into the entrance chamber, as if through a glass lid: who is waiting, who is putting down a seed, and how
-// stirred each waiting forager is by its meetings. Who is there and how stirred comes from the engine; where each
-// ant stands inside the chamber is only for show.
-const cut = $("cutaway"), cutG = cut.getContext("2d");
+// ---- inside the nest ----
+// The nest cut open from the side, like an ant farm behind glass. From the top: the ground with the mound and the
+// ants near it, the tunnel, the entrance chamber, and below a break the rest of the nest: foragers resting, the seed
+// store, patrollers. Who is in each room, how stirred each waiting forager is and how full the store is come from
+// the engine. Where each ant stands in a room, and how deep the lower rooms are drawn, is only for show.
+// The same picture stands in for the view beside one ant while that ant is underground.
+const nestC = $("nest"), nestG = nestC.getContext("2d");
 const hash01 = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
-function drawCutaway() {
-  const w = hWorld(), p = w.p, S = Harvester.S, now = w.time, g = cutG;
-  const cw = cut.clientWidth, ch = cut.clientHeight;
-  if (cutShut || !cw || !ch) return;
-  const d = Math.min(2, window.devicePixelRatio || 1);
-  if (cut.width !== Math.round(cw * d) || cut.height !== Math.round(ch * d)) { cut.width = Math.round(cw * d); cut.height = Math.round(ch * d); }
-  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cw, ch);
-  // the chamber measured 7.3 cm by 3.7 cm (Gordon 2025); one tunnel up to the mound, one down
-  const rw = Math.min(cw * 0.84, (ch - 46) * 7.3 / 3.7), rh = rw * 3.7 / 7.3, rx = (cw - rw) / 2, ry = (ch - rh) / 2, mid = cw / 2, downX = mid;
-  g.fillStyle = "#120c06";
-  g.beginPath(); g.roundRect(mid - 10, 0, 20, ry + 8, 8); g.fill();
-  g.beginPath(); g.roundRect(downX - 9, ry + rh - 8, 18, ch - ry - rh + 8, 8); g.fill();
-  g.beginPath(); g.roundRect(rx, ry, rw, rh, rh * 0.42); g.fill();
-  g.strokeStyle = "rgba(214, 184, 128, .28)"; g.lineWidth = 1; g.beginPath(); g.roundRect(rx, ry, rw, rh, rh * 0.42); g.stroke();
-  const sc = Math.min(0.13, rh / 420), colonyTime = w.clockKind === "colony";
-  let waiting = 0, busy = 0, deep = 0, shown = 0;
-  for (const a of w.ants) {
-    if (a.role !== "forager") continue;
-    let st = a.state;
-    if (st === S.DEEP) { deep++; continue; }
-    if (colonyTime && st === S.CHAMBER) st = a.readyAt > now ? S.UNLOAD : S.CHAMBER;
-    if (st !== S.CHAMBER && st !== S.LEAVING && st !== S.UNLOAD && st !== S.ENTER) continue;
-    const sx = rx + rw * (0.12 + 0.76 * hash01(a.id + 1)), sy = ry + rh * (0.22 + 0.56 * hash01(a.id * 3 + 7));
-    let x = sx + Math.sin(now * 0.4 + a.id) * 1.5, y = sy + Math.cos(now * 0.33 + a.id * 2) * 1.5, dir = 360 * hash01(a.id * 5 + 2), glow = 0, seed = false;
-    if (st === S.ENTER) { const k = 1 - Math.max(0, a.t) / p.tunnelTime; x = mid - 4; y = 4 + k * (ry + 4); dir = 270; seed = a.carrying; busy++; }
-    else if (st === S.UNLOAD) { seed = colonyTime ? a.readyAt - now > 15 : a.t > 15; busy++; }
-    else if (st === S.LEAVING) { glow = 1; waiting++; if (a.t < p.tunnelTime) { const k = 1 - Math.max(0, a.t) / p.tunnelTime; x = mid + 4; y = ry + 6 - k * (ry + 2); dir = 90; } }
-    else { glow = colonyTime ? 0 : Math.min(1, a.e / p.leaveAt); waiting++; }
-    if (shown++ > 40) continue;
-    if (glow > 0.05) { g.fillStyle = `rgba(255, 196, 92, ${0.55 * glow})`; g.beginPath(); g.arc(x, y, 3 + 7 * glow, 0, 7); g.fill(); }
-    if (a.id === ant3d.id) { g.strokeStyle = "#fff4d6"; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 11, 0, 7); g.stroke(); }     // the ant you are following
-    drawAnt(g, atlas, x, y, dir, Math.floor(now * 2 + a.id) % 8, sc, seed);
-  }
-  g.font = "10.5px JetBrains Mono, monospace"; g.fillStyle = "#e9dcc4"; g.textBaseline = "top";
-  const narrow = cw < 200;
-  g.textAlign = "left"; g.fillText(narrow ? "way out" : "up to the mound", mid + 15, 3);
-  g.fillText(`waiting ${waiting}`, 4, ch - 13);
-  g.textAlign = "right"; g.fillText(`${narrow ? "seeds" : "with seeds"} ${busy}`, mid - 15, 3);
-  g.fillText(`deeper ${deep}`, cw - 4, ch - 13);
-  cut.setAttribute("aria-label", `Inside the entrance chamber: ${waiting} foragers waiting, ${busy} putting down seeds, ${deep} deeper in the nest.`);
+let nestHits = [];               // where each ant was drawn, for taps
+function nestShown() {
+  if (colony.kind !== "harvester" || labBusy) return false;
+  if (nestOn) return true;
+  if (!ant3d.on) return false;
+  const a = a3Ant(); return !!a && !colony.world.isOut(a);
 }
+function nestFrame() {
+  const on = nestShown();
+  if ((nestC.style.display !== "none") !== on) nestC.style.display = on ? "" : "none";
+  if (on) drawNest();
+}
+function drawNest() {
+  const w = hWorld(), p = w.p, S = Harvester.S, now = w.time, g = nestG;
+  const W = nestC.clientWidth, H = nestC.clientHeight; if (!W || !H) return;
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  if (nestC.width !== Math.round(W * d) || nestC.height !== Math.round(H * d)) { nestC.width = Math.round(W * d); nestC.height = Math.round(H * d); }
+  g.setTransform(d, 0, 0, d, 0, 0);
+  const inAnt = ant3d.on, colonyTime = w.clockKind === "colony", light = hLight(w), cx = W / 2, hits = nestHits = [];
+  // the ground line sits under the readouts; the bar of words, or the tip, covers the bottom
+  const top = Math.min(H * 0.48, Math.max(H * 0.16, $("hud").offsetHeight + 36)), bottom = H - (inAnt ? $("antbar").offsetHeight + 24 : $("tip").offsetHeight + 24), U = Math.max(120, bottom - top);
+  const pxM = (W / 2 - 14) / 1, moundH = 15;                  // the ground is shown a meter to each side of the entrance
+  const groundY = x => top - moundH * a3Mound(Math.abs(x - cx) / pxM * 100) / 2.3;
+  // sky, by the time of day
+  const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join()})`;
+  g.fillStyle = mix([14, 18, 44], [168, 208, 236], light); g.fillRect(0, 0, W, top + 2);
+  // soil
+  const soil = g.createLinearGradient(0, top - moundH, 0, H); soil.addColorStop(0, "#8a6a43"); soil.addColorStop(0.25, "#6b4e2e"); soil.addColorStop(1, "#3f2c19");
+  g.fillStyle = soil; g.beginPath(); g.moveTo(0, H); g.lineTo(0, groundY(0));
+  for (let x = 0; x <= W; x += 4) g.lineTo(x, groundY(x));
+  g.lineTo(W, groundY(W)); g.lineTo(W, H); g.closePath(); g.fill();
+  for (let i = 0; i < 90; i++) {                             // grit in the soil
+    const x = hash01(i * 3 + 1) * W, y = top + 6 + hash01(i * 7 + 2) * (H - top - 8), r = 1.2 + 2.6 * hash01(i * 5 + 3);
+    g.fillStyle = hash01(i * 11) > 0.5 ? "rgba(214, 184, 128, .13)" : "rgba(20, 12, 4, .16)"; g.beginPath(); g.ellipse(x, y, r * 1.5, r, hash01(i) * 3, 0, 7); g.fill();
+  }
+  if (light < 1) { g.fillStyle = `rgba(14, 18, 44, ${0.35 * (1 - light)})`; g.fillRect(0, 0, W, H); }
+  // the rooms. The entrance chamber measured 7.3 cm by 3.7 cm (Gordon 2025), and is drawn to the ants' own scale.
+  const tw = Math.max(18, Math.min(30, W * 0.03));
+  const rh = Math.min(U * 0.4, (W - 40) * 3.7 / 7.3, 300), rw = rh * 7.3 / 3.7, rx = cx - rw / 2, ry = top + Math.max(34, U * 0.1);
+  const dy = ry + rh + Math.max(36, U * 0.13), dh = Math.max(40, bottom - 20 - dy), dW = Math.min(W - 24, 940), gap = Math.max(10, dW * 0.03), dw = (dW - 2 * gap) / 3, dx = cx - dW / 2;
+  const rooms = { rest: { x: dx, name: "foragers resting" }, store: { x: dx + dw + gap, name: "seed store" }, patrol: { x: dx + 2 * (dw + gap), name: "patrollers" } };
+  const holeY = groundY(cx);
+  g.fillStyle = "#120c06";
+  g.beginPath(); g.roundRect(cx - tw / 2, holeY - 2, tw, ry - holeY + 12, tw * 0.4); g.fill();                    // the tunnel from the mound
+  g.beginPath(); g.roundRect(cx - tw / 2, ry + rh - 10, tw, dy - ry - rh + 20, tw * 0.4); g.fill();               // and the way down
+  g.beginPath(); g.roundRect(rx, ry, rw, rh, rh * 0.42); g.fill();
+  g.fillRect(dx + dw - 4, dy + dh * 0.5 - tw * 0.35, gap + 8, tw * 0.7); g.fillRect(dx + 2 * dw + gap - 4, dy + dh * 0.5 - tw * 0.35, gap + 8, tw * 0.7);
+  for (const q of Object.values(rooms)) { g.beginPath(); g.roundRect(q.x, dy, dw, dh, Math.min(dh, dw) * 0.3); g.fill(); }
+  g.strokeStyle = "rgba(214, 184, 128, .28)"; g.lineWidth = 1; g.beginPath(); g.roundRect(rx, ry, rw, rh, rh * 0.42); g.stroke();
+  // a break in the way down: the lower rooms are much farther from the chamber than they are drawn
+  const by = (ry + rh + dy) / 2;
+  g.strokeStyle = "#6b4e2e"; g.lineWidth = 3;
+  for (const o of [-3, 3]) { g.beginPath(); g.moveTo(cx - tw, by + o + 3); g.lineTo(cx - tw / 3, by + o - 3); g.lineTo(cx + tw / 3, by + o + 3); g.lineTo(cx + tw, by + o - 3); g.stroke(); }
+
+  const L = Math.max(14, Math.min(64, rw / 7.3)), sc = L / ANT_LEN * SPRITE_K;             // an ant is about a centimeter long
+  const L2 = Math.max(13, Math.min(30, dh * 0.24, L)), sc2 = L2 / ANT_LEN * SPRITE_K;
+  const mine = a => inAnt && a.id === ant3d.id;
+  const put = (a, x, y, dir, len, scale, seed, glow) => {
+    if (glow > 0.05) { g.fillStyle = `rgba(255, 196, 92, ${0.55 * glow})`; g.beginPath(); g.arc(x, y, len * (0.2 + 0.36 * glow), 0, 7); g.fill(); }
+    if (mine(a)) { g.strokeStyle = "#fff4d6"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, len * 0.72, 0, 7); g.stroke(); }     // the ant you are following
+    drawAnt(g, atlas, x, y, dir, Math.floor(now * 2 + a.id) % 8, scale, seed);
+    hits.push({ id: a.id, x, y, r: Math.max(16, len * 0.6) });
+  };
+  const low = dh < 76, short = dw < 150;                    // a low room has its name at the left, and its ants to the right of it
+  const inRoom = (a, q, n) => {                              // a place of its own in a lower room, and a slow shuffle
+    if (n > 34 && !mine(a)) return;
+    const u = hash01(a.id + 1), v = hash01(a.id * 3 + 7);
+    const x = q.x + dw * (low ? 0.52 + 0.4 * u : 0.1 + 0.8 * u) + Math.sin(now * 0.3 + a.id) * 1.2, y = dy + dh * (low ? 0.28 + 0.44 * v : 0.36 + 0.5 * v) + Math.cos(now * 0.27 + a.id * 2) * 1.2;
+    put(a, x, y, 360 * hash01(a.id * 5 + 2), L2, sc2, false, 0);
+  };
+  let waiting = 0, busy = 0, deep = 0, resting = 0, shown = 0, outF = 0, outP = 0;
+  const Lt = Math.min(L, tw * 1.5), tunnel = (a, k, down) => put(a, cx + (down ? -1 : 1) * tw * 0.2, holeY + Lt * 0.55 + k * (ry + 6 - holeY - Lt * 0.55), down ? 270 : 90, Lt, Lt / ANT_LEN * SPRITE_K, down && a.carrying, 0);
+  for (const a of w.ants) {
+    const forager = a.role === "forager";
+    let st = a.state;
+    if (w.isOut(a)) {
+      if (forager) outF++; else outP++;
+      // near the entrance it shows on the ground above, walking to the hole or away from it
+      const r = Math.hypot(a.x, a.y);
+      if (colonyTime || r > 1) continue;
+      const x = cx + (a.x < 0 ? -1 : 1) * r * pxM, inward = Math.cos(a.h) * a.x + Math.sin(a.h) * a.y < 0, Ls = Math.max(13, Math.min(24, L * 0.5));
+      put(a, x, groundY(x) - Ls * 0.16, (x > cx) === inward ? 180 : 0, Ls, Ls / ANT_LEN * SPRITE_K, a.carrying, 0);
+      continue;
+    }
+    if (st === S.HELD) continue;
+    if (!forager) { if (st === S.ENTER) tunnel(a, 1 - Math.max(0, a.t) / p.tunnelTime, true); else inRoom(a, rooms.patrol, resting++); continue; }
+    if (st === S.DEEP) { inRoom(a, rooms.rest, deep++); continue; }
+    if (colonyTime && st === S.CHAMBER) st = a.readyAt > now ? S.UNLOAD : S.CHAMBER;
+    if (st === S.ENTER) { busy++; tunnel(a, 1 - Math.max(0, a.t) / p.tunnelTime, true); continue; }
+    if (st === S.LEAVING && a.t < p.tunnelTime) { waiting++; tunnel(a, Math.max(0, a.t) / p.tunnelTime, false); continue; }
+    let glow = 0, seed = false;
+    if (st === S.UNLOAD) { seed = colonyTime ? a.readyAt - now > 15 : a.t > 15; busy++; }
+    else if (st === S.LEAVING) { glow = 1; waiting++; }
+    else { glow = colonyTime ? 0 : Math.min(1, a.e / p.leaveAt); waiting++; }
+    if (shown++ > 44 && !mine(a)) continue;
+    const x = rx + rw * (0.12 + 0.76 * hash01(a.id + 1)) + Math.sin(now * 0.4 + a.id) * L * 0.05, y = ry + rh * (0.22 + 0.56 * hash01(a.id * 3 + 7)) + Math.cos(now * 0.33 + a.id * 2) * L * 0.05;
+    put(a, x, y, 360 * hash01(a.id * 5 + 2), L, sc, seed, glow);
+  }
+  // the seed store: a heap as high as the pantry is full
+  const full = Math.max(0, Math.min(1, w.pantry / w.pantryMax)), q = rooms.store;
+  g.fillStyle = "#d9a85b"; g.strokeStyle = "rgba(60, 40, 16, .7)"; g.lineWidth = 0.6;
+  for (let i = 0, n = Math.round(110 * full); i < n; i++) {
+    const u = hash01(i * 3 + 5), x = q.x + dw * (low ? 0.5 + 0.42 * u : 0.1 + 0.8 * u), heap = (dh - (low ? 14 : 34)) * Math.min(1, 0.25 + full) * (1 - 0.7 * (2 * u - 1) ** 2);
+    g.beginPath(); g.ellipse(x, dy + dh - 7 - hash01(i * 7 + 1) * heap, 3.6, 2.3, hash01(i * 5) * 3, 0, 7); g.fill(); g.stroke();
+  }
+  // the words
+  const narrow = W < 520, words = (t, x, y, align = "left", dim = false) => { g.textAlign = align; g.fillStyle = dim ? "#d9c9b0" : "#f3e7d3"; g.fillText(t, x, y); };
+  g.font = "600 10.5px JetBrains Mono, monospace"; g.textBaseline = "alphabetic"; g.shadowColor = "rgba(20, 12, 4, .8)"; g.shadowBlur = 3;
+  words(`${narrow ? "out" : "out on the ground"}: ${outF} ${outF === 1 ? "forager" : "foragers"}, ${outP} ${outP === 1 ? "patroller" : "patrollers"}` + (colonyTime && !narrow ? " (colony time: too fast to show them)" : ""), 10, top + 15);
+  words(narrow ? "ENTRANCE CHAMBER" : "ENTRANCE CHAMBER · about 7 cm long", rx + 4, ry - 7);
+  const tally = `waiting ${waiting} · putting down seeds ${busy}`, key = "glow: stirred by meeting foragers with seeds";
+  words(tally, rx + 4, ry + rh + 15);
+  if (!colonyTime && W - 10 - g.measureText(key).width > rx + 18 + g.measureText(tally).width) words(key, W - 10, ry + rh + 15, "right", true);
+  words(narrow ? "DEEPER · not to scale" : "DEEPER IN THE NEST · not to scale", dx + 4, dy - 7);
+  for (const [k, n, brief] of [["rest", deep, "resting"], ["store", Math.round(full * 100) + "%", "seeds"], ["patrol", resting, "patrol"]]) {
+    const t = `${short ? brief : rooms[k].name} ${n}${k === "store" && !short ? " full" : ""}`;
+    if (low) words(t, rooms[k].x + 10, dy + dh / 2 + 4); else words(t, rooms[k].x + dw / 2, dy + 16, "center");
+  }
+  words(narrow ? "The queen and the young are deeper still." : "The queen and the young are deeper still. This page does not show them yet.", cx, dy + dh + 14, "center", true);
+  g.shadowBlur = 0; g.textAlign = "left";
+  const label = `Inside the nest. In the entrance chamber, ${waiting} foragers are waiting and ${busy} are putting down seeds. Deeper, ${deep} foragers and ${resting} patrollers are resting, and the seed store is ${Math.round(full * 100)}% full. Out on the ground: ${outF} foragers and ${outP} patrollers.`;
+  if (nestC.getAttribute("aria-label") !== label) nestC.setAttribute("aria-label", label);
+}
+// a tap on an ant in the picture: follow that one
+let nestDown = null;
+nestC.addEventListener("pointerdown", e => { nestDown = { x: e.clientX, y: e.clientY }; });
+nestC.addEventListener("pointerup", e => {
+  const from = nestDown; nestDown = null;
+  if (!from || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8) return;
+  const r = nestC.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = null, bd = Infinity;
+  for (const h of nestHits) { const dd = Math.hypot(h.x - x, h.y - y); if (dd < h.r && dd < bd) { bd = dd; best = h; } }
+  if (!best || (ant3d.on && best.id === ant3d.id)) return;
+  nestOn = false;
+  if (ant3d.on) a3Follow(best.id); else a3Open(best.id);
+});
 
 // ---- what Aunt Hillary feels, and what she knows ----
 function hSense() {

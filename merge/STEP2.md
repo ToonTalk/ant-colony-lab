@@ -15,7 +15,7 @@ The harvester ants do this:
 5. Back in the entrance chamber it puts the seed down. Each forager waiting there counts its meetings with ants coming in with seeds, and leaves when it has had enough lately. If nobody comes in for 4 to 5 minutes, it goes deeper.
 6. When the ground passes 50 °C, about 11 o'clock, nobody else leaves, and those outside come home.
 
-The small picture on the ground, "Inside the entrance", shows the chamber: who is waiting, who is putting down a seed, and a glow on each waiting forager that grows with its meetings.
+The small picture on the ground, "Inside the entrance", showed the chamber: who is waiting, who is putting down a seed, and a glow on each waiting forager that grows with its meetings. Since 22 November it is a view of its own, **Inside the nest**, drawn full size (`drawNest` in `src/harvester-page.js`).
 
 ## Files
 

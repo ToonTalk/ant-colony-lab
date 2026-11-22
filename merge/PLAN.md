@@ -1,7 +1,7 @@
 # Merge plan: a harvester ant engine and a 3D "be an ant" view for the playground
 
 Kept up to date as the work goes. Written so that a session starting cold can pick it up.
-Last change: 21 November 2026, after step three.
+Last change: 22 November 2026, the three views.
 
 ## Aim
 
@@ -16,6 +16,7 @@ Users may be anywhere in the world and any age in the range.
 - **Fact sheet for foraging and patrolling, done.** See `FACTS-foraging.md`. It ends with ten things that must hold in the engine.
 - **Step two, done.** The harvester engine is behind `colony`, switchable with the old one, with its ten tests, the table of facts, the two clocks, the entrance chamber picture, and the Science lab running either kind of ants. See `STEP2.md`.
 - **Step three, done.** "Be an ant": the harvester colony seen from the ground in 3D, at true size. Choose an ant on the map, follow it, look through its eyes, or steer it yourself. See `STEP3.md`. Since later on 21 November it works for the playground ants too (Ken asked why it didn't): one ant-length on their map is taken as one centimeter.
+- **Three views, 22 November.** A switch on the picture: Ground, Be an ant, Inside the nest. The small entrance chamber picture is gone; the nest is drawn full size, cut open, and stands in for the 3D picture while the ant you follow is underground. See "Views and tasks" below.
 - **Asked a real AI.** Aunt Hillary named a source for every fact, called guesses guesses, and invented none. See `tests/hillary-harvester-transcript.md`.
 - **README and the making-of page** describe the harvester ants and Be an ant (21 November).
 - **Spelling is American** throughout, in the app's words and in these notes. Titles of papers are left as published.
@@ -76,6 +77,15 @@ Done: `src/harvester-3d.js`, on the harvester engine, with one ant steered by ha
 
 Brood and queen care, cleaning and the midden, guard duty, and how ants switch tasks. Each gets its fact sheet first, then rules, tests, a lab experiment, something Aunt Hillary feels, and a role to play.
 
+## Views and tasks
+
+Ken asked (22 November) whether Gordon's four tasks need a view each. They do not. Foraging, patrolling, nest maintenance and midden work are all done outside, on and round the mound, so all four belong to the Ground view, and an ant of any of them can be the one in Be an ant. What needs a view of its own is a place that cannot be seen from above, not a task:
+
+- **Inside the nest**, today: the entrance chamber, where the meetings decide who goes out, and a plain picture of the rest (foragers resting, patrollers, the seed store).
+- **A second view inside**, later: the deep nest, when brood and queen care get their fact sheet. The picture already says the queen and the young are deeper still and not shown.
+
+When nest maintenance and midden work are added, what the Ground view will need is a way to tell four kinds of ant apart at a glance (today only patrollers carry a name): a color or a mark for each task, and a key that can pick one task out. The nest picture will need the nest maintenance workers passing through the entrance chamber with soil, and the midden on the mound.
+
 ## Open questions
 
 - Walking speed, measured directly. The 3 cm/s in the fact sheet is arithmetic.
@@ -91,7 +101,7 @@ Brood and queen care, cleaning and the midden, guard duty, and how ants switch t
 
 - Build: `python3 tools/build.py` (`python` on Ken's Windows machine). It puts `src/harvester.js` and `src/harvester-page.js` into the page.
 - Engine tests: `node tests/harvester.mjs`. No page, about a minute. 18 checks pass.
-- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the three "be an ant" checks need to be online, for three.js). 33 checks pass on this branch.
+- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the three "be an ant" checks need to be online, for three.js). 34 checks pass on this branch.
 - A real AI: `node tests/hillary-harvester.mjs` (needs the key in `ANT-PLAYGROUND-ANTHROPIC-KEY`; 14 requests).
 - Is the playground engine still the same? Save an earlier build as `baseline.html` beside `index.html` and run `node merge/compare.mjs`.
 - Prototype tests: `node merge/prototype/test.js`.

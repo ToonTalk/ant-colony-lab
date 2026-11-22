@@ -64,7 +64,8 @@ Press **Harvester ants** above the colony. These are red harvester ants, *Pogono
 
 - **Patrollers first.** Soon after sunrise a few nest mound patrollers come out, then trail patrollers. Each patroller that is out carries its name on the map, and a line of words says what is happening as each part of the morning begins. Foragers go out only when patrollers come back safely. Lick up the patrollers early in the morning and nobody forages that day.
 - **One seed a trip, and no trails.** A forager walks out, searches until it finds one seed, carries it home, and goes back to about the same place next time. Seeds lie scattered singly. Only a pile you drop gets a scent trail. The Crumb tool becomes **Seeds** for these ants.
-- **Nobody in charge.** A forager waiting in the entrance chamber goes out again after meeting enough foragers coming in with seeds. More seeds means quicker trips, more ants coming back, and so more going out. A small picture, "Inside the entrance", shows who is waiting and how stirred each one is. Its **Hide** button puts it away.
+- **Nobody in charge.** A forager waiting in the entrance chamber goes out again after meeting enough foragers coming in with seeds. More seeds means quicker trips, more ants coming back, and so more going out. **Inside the nest** shows it happening (see "Three views" below).
+- **Three views.** A switch at the top of the picture chooses what to look at: **Ground** (the map), **Be an ant** (beside one ant, below), and **Inside the nest**. The last is the nest cut open like an ant farm: the ants near the mound, the tunnel, the entrance chamber with the foragers waiting in it and a glow on each that grows with its meetings, and below a break the rest of the nest, with the foragers and patrollers that are resting and a seed store as full as the pantry. Who is in each room comes from the colony; where each stands, and how deep the lower rooms are drawn, is only for show. Tap an ant there to follow it. The playground ants have the first two views only.
 - **The morning ends.** When the ground passes about 50 °C, foraging stops until the next sunrise.
 - **Scale.** Each ant on the map stands for five real foragers and is drawn about twenty times life size, on ground about twelve meters across. A real trip takes 13 minutes, so the clock starts at ten times real time.
 - **The Clock** runs from real time to a day each second. Pause and the clock's speed are also on the picture itself, so they can be reached in full screen. Up to a minute each second every ant walks. Faster than that, the comings and goings follow a rule fitted to real colonies (Prabhakar, Dektar and Gordon 2012), and you can watch the pantry and the colony over weeks.
@@ -140,7 +141,7 @@ python tools/build.py             # -> index.html (this site) and ant-playground
 ## Tests
 
 ```
-node tests/run.mjs                # 33 checks on the built page in headless Chrome; no AI is called
+node tests/run.mjs                # 34 checks on the built page in headless Chrome; no AI is called
 node tests/harvester.mjs          # 18 checks on the harvester ant engine, in Node alone
 node tests/hillary.mjs            # talks to Aunt Hillary with a real Claude key (costs a little)
 node tests/labguide.mjs           # a pretend student talks to the Science lab's guide (costs a little)

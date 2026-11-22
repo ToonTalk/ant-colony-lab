@@ -357,26 +357,27 @@ await test("harvester ants: the two colonies are kept apart, and switching back 
   return `an hour after sunrise ${s.later.out} ants out and ${s.later.delivered} seeds home`;
 });
 
-await test("harvester ants: patrollers first, then foragers; the entrance chamber is drawn; the clock goes to a day each second", async () => {
+await test("harvester ants: patrollers first, then foragers; the nest is drawn cut open; the clock goes to a day each second", async () => {
   const s = await run(`${HSTEP} setEngine("harvester"); const w = colony.world, phases = [];
     for (let i = 0; i < 80 && w.today.departures === 0; i++) { antTime(30); render(); const p = $("h-phase").textContent; if (phases.at(-1) !== p) phases.push(p); }
     const first = { patrollersBack: w.today.tpReturns, minutes: Math.round((w.time - 300) / 60) };
     antTime(2 * 3600); render();
-    const px = cutG.getImageData(0, 0, cut.width, cut.height).data; let inked = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 0) inked++;
-    const counts = w.counts(), label = cut.getAttribute("aria-label");
+    $("v-nest").click();
+    const px = nestG.getImageData(0, 0, nestC.width, nestC.height).data; let inked = 0; for (let i = 0; i < px.length; i += 4) if (px[i] < 40 && px[i + 1] < 30) inked++;     // the dark of the rooms
+    const counts = w.counts(), label = nestC.getAttribute("aria-label"), inRooms = nestHits.length;
     // colony time
     const sl = $("n-htime"); sl.value = sl.max; sl.dispatchEvent(new Event("input"));
     const day0 = w.day, pantry0 = w.pantry; for (let i = 0; i < 180; i++) hFrame(1 / 60);     // three seconds at a day each second
-    render();
-    const fast = { speed: hSpeed, words: $("o-htime").textContent, kind: $("o-hclock").textContent, days: w.day - day0, clock: w.clockKind, ants: ants.length, delivered };
+    render(); nestFrame();          // in colony time the nest is still drawn, with nobody shown outside
+    const fast = { speed: hSpeed, words: $("o-htime").textContent, kind: $("o-hclock").textContent, days: w.day - day0, clock: w.clockKind, ants: ants.length, delivered, label: nestC.getAttribute("aria-label") };
     sl.value = 3; sl.dispatchEvent(new Event("input")); hFrame(1 / 60);
     const slow = { speed: hSpeed, clock: w.clockKind, trips: w.ants.filter(a => a.state === Harvester.S.TRIP).length };
     setEngine("classic");
-    return { phases, first, inked, counts, label, fast, slow };`);
+    return { phases, first, inked, inRooms, counts, label, fast, slow };`);
   assert(s.phases.join(" > ").includes("nest mound patrollers are out > trail patrollers are out; foragers wait > foraging"), s.phases.join(" > "));
   assert(s.first.patrollersBack >= 1, "a forager left before a patroller came back");
-  assert(s.inked > 2000 && /foragers waiting/.test(s.label) && s.counts.out > 80, JSON.stringify({ inked: s.inked, label: s.label, out: s.counts.out }));
-  assert(s.fast.speed === 86400 && s.fast.words === "a day each second" && s.fast.kind === "colony time" && s.fast.clock === "colony" && s.fast.days >= 2 && s.fast.days <= 4, JSON.stringify(s.fast));
+  assert(s.inked > 20000 && s.inRooms > 10 && /foragers are waiting/.test(s.label) && s.label.includes(`Out on the ground: ${s.counts.out} foragers`) && s.counts.out > 80, JSON.stringify({ inked: s.inked, inRooms: s.inRooms, label: s.label, out: s.counts.out }));
+  assert(s.fast.speed === 86400 && s.fast.words === "a day each second" && s.fast.kind === "colony time" && s.fast.clock === "colony" && s.fast.days >= 2 && s.fast.days <= 4 && /seed store is \d+% full/.test(s.fast.label), JSON.stringify(s.fast));
   assert(s.slow.speed === 10 && s.slow.clock === "ant" && s.slow.trips === 0, JSON.stringify(s.slow));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `first forager ${s.first.minutes} minutes after sunrise; ${s.fast.days} days in three seconds of colony time`;
@@ -533,7 +534,7 @@ await test("Science lab, harvester ants: days by the rate rule, with chart, tabl
   return `30 days: pantry ${poor.pantryEnd}% with few seeds, ${rich.pantryEnd}% with many; both replays end on their rows`;
 });
 
-await test("harvester ants: a Seeds tool, the clock and Pause on the picture, the nest view put away, and no words from the other colony", async () => {
+await test("harvester ants: a Seeds tool, the clock and Pause on the picture, and no words from the other colony", async () => {
   const s = await run(`hSpeed = 10; setEngine("harvester"); const tip0 = $("tip").textContent; setTool("crumb"); render();
     const vis = el => getComputedStyle(el).display !== "none", shows = c => $("world").style.cursor.includes(c.slice(4, c.indexOf(")")));
     const said = { tip: tip0, known: Object.values(H_SAYS).includes(tip0) };
@@ -546,10 +547,8 @@ await test("harvester ants: a Seeds tool, the clock and Pause on the picture, th
     $("hb-slower").click(); $("hb-slower").click(); clock.down = [hSpeed, $("hb-speed").textContent, +$("n-htime").value];
     hSpeed = 86400; hShowSpeed(); clock.top = [$("hb-speed").textContent, $("hb-faster").disabled]; hSpeed = 10; hShowSpeed();
     const was = paused; $("hb-pause").click(); const p1 = [paused !== was, $("hb-pause").textContent === $("b-pause").textContent]; $("b-pause").click(); const p2 = [paused === was, $("hb-pause").textContent, $("b-pause").textContent];
-    $("b-cutaway").click(); const shut = { canvas: vis($("cutaway")), box: vis($("cutaway-box")), text: $("b-cutaway").textContent, open: $("b-cutaway").getAttribute("aria-expanded") };
-    $("b-cutaway").click(); const open = { canvas: vis($("cutaway")), text: $("b-cutaway").textContent };
     setEngine("classic");
-    const classic = { label: [...$("tool-crumb").querySelectorAll("span")].filter(vis).map(e => e.textContent).join(), cursor: shows(CURSORS.crumb), at: $("hb-speed").textContent, cut: vis($("cutaway-box")) };
+    const classic = { label: [...$("tool-crumb").querySelectorAll("span")].filter(vis).map(e => e.textContent).join(), cursor: shows(CURSORS.crumb), at: $("hb-speed").textContent };
     $("hb-faster").click(); classic.up = [timeMul, $("hb-speed").textContent, +$("n-time").value, $("o-time").textContent]; $("hb-slower").click(); classic.back = timeMul;
     // the playground colony asks for food; the Anteater changes to the harvester ants before the words arrive
     let arrive; const real = window.askAI; window.askAI = () => new Promise(r => { arrive = r; });
@@ -557,17 +556,54 @@ await test("harvester ants: a Seeds tool, the clock and Pause on the picture, th
     setEngine("harvester"); arrive("We are quite starved, you see."); await new Promise(r => setTimeout(r, 60));
     const stale = { asked, plea: vis($("plea")), chat: chat.length, asking };
     window.askAI = real; setEngine("classic");
-    return { said, seeds, choosing, after, clock, p1, p2, shut, open, classic, stale };`);
+    return { said, seeds, choosing, after, clock, p1, p2, classic, stale };`);
   assert(s.said.known, "switching should say what is happening: " + s.said.tip);
   assert(s.seeds.label === "Seeds" && s.seeds.icons === 1 && s.seeds.own && s.seeds.cursor && /seeds/.test(s.seeds.title), JSON.stringify(s.seeds));
   assert(s.choosing === "pointer" && s.after, "choosing an ant should not show the seeds pointer: " + s.choosing);
   assert(s.clock.onPicture && s.clock.at === "10×" && s.clock.up[0] === 20 && s.clock.up[1] === "20×" && /20 times/.test(s.clock.up[2]) && s.clock.down[0] === 5 && s.clock.down[2] === 2 && s.clock.top[0] === "1 day/s" && s.clock.top[1], JSON.stringify(s.clock));
   assert(s.p1[0] && s.p1[1] && s.p2[0] && s.p2[1] === s.p2[2], JSON.stringify([s.p1, s.p2]));
-  assert(!s.shut.canvas && s.shut.box && s.shut.text === "Show" && s.shut.open === "false" && s.open.canvas && s.open.text === "Hide", JSON.stringify([s.shut, s.open]));
-  assert(s.classic.label === "Crumb" && s.classic.cursor && s.classic.at === "1×" && !s.classic.cut && s.classic.up[0] === 2 && s.classic.up[1] === "2×" && s.classic.up[2] === 2 && s.classic.back === 1, JSON.stringify(s.classic));
+  assert(s.classic.label === "Crumb" && s.classic.cursor && s.classic.at === "1×" && s.classic.up[0] === 2 && s.classic.up[1] === "2×" && s.classic.up[2] === 2 && s.classic.back === 1, JSON.stringify(s.classic));
   assert(s.stale.asked && !s.stale.plea && s.stale.chat === 0 && !s.stale.asking, "a plea from the other colony should be dropped: " + JSON.stringify(s.stale));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `the clock steps 5×, 10×, 20×; a late plea from the other colony is dropped`;
+});
+
+await test("three views: the ground, one ant, and the nest cut open; the nest shows what the colony counts, and a tap on an ant in it follows that ant", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400); hSpeed = 10; hShowSpeed(); render(); nestFrame();
+    const vis = id => getComputedStyle($(id)).display !== "none", bar = () => getComputedStyle(document.querySelector(".toolbar")).display !== "none";
+    const pressed = () => ["v-ground", "b-be", "v-nest"].map(id => $(id).getAttribute("aria-pressed")[0]).join("");
+    const w = colony.world, S = Harvester.S, tip0 = $("tip").textContent;
+    const ground = { pressed: pressed(), nest: vis("nest"), bar: bar(), onPicture: document.querySelector(".stage").contains($("views")) && vis("views"), old: !!$("cutaway-box") };
+    $("v-nest").click();
+    const c = w.counts(), said = /(\\d+) foragers are waiting and (\\d+) are putting down seeds. Deeper, (\\d+) foragers and (\\d+) patrollers are resting, and the seed store is (\\d+)% full/.exec($("nest").getAttribute("aria-label")) || [];
+    const px = nestG.getImageData(0, 0, nestC.width, nestC.height).data, seen = new Set();
+    for (let i = 0; i < 4000; i++) { const k = ((i * 7919) % (px.length / 4)) * 4; seen.add((px[k] >> 4) << 8 | (px[k + 1] >> 4) << 4 | px[k + 2] >> 4); }
+    const nest = { pressed: pressed(), nest: vis("nest"), bar: bar(), tip: $("tip").textContent, said: said.slice(1).map(Number), want: [c.waiting, c.unloading, c.deep, w.ants.filter(a => a.role !== "forager" && !w.isOut(a) && a.state !== S.ENTER).length, Math.round(100 * w.pantry / w.pantryMax)],
+      hits: nestHits.length, ants: w.ants.length, shades: seen.size, talk: !gQ.disabled, speed: hSpeed };
+    // tap a forager that is underground
+    const me = w.ants.find(a => a.role === "forager" && !w.isOut(a) && nestHits.some(h => h.id === a.id)), h = nestHits.find(h => h.id === me.id), r = nestC.getBoundingClientRect(), seeds0 = w.seeds.length;
+    for (const t of ["pointerdown", "pointerup"]) nestC.dispatchEvent(new PointerEvent(t, { clientX: r.left + h.x, clientY: r.top + h.y, pointerType: "mouse", pointerId: 1, bubbles: true }));
+    a3Frame(0); nestFrame();
+    const inside = { on: ant3d.on, mine: ant3d.id === me.id, pressed: pressed(), nest: vis("nest"), antbar: vis("antbar"), story: $("a-story").textContent, hint: $("a-hint").textContent, speed: hSpeed, locked: gQ.disabled, noDrop: w.seeds.length === seeds0 };
+    // from beside an ant straight to the nest, and back to the ground
+    $("v-nest").click();
+    const back = { on: ant3d.on, pressed: pressed(), nest: vis("nest"), speed: hSpeed, talk: !gQ.disabled, antbar: vis("antbar") };
+    $("v-ground").click();
+    const out = { pressed: pressed(), nest: vis("nest"), bar: bar(), tip: $("tip").textContent === tipFor(tool) };
+    // the playground ants have a ground and an ant's view, and no nest to look into
+    $("v-nest").click(); setEngine("classic");
+    const classic = { pressed: pressed(), nest: vis("nest"), button: vis("v-nest"), be: vis("b-be"), bar: bar() };
+    return { ground, nest, inside, back, out, classic };`);
+  assert(s.ground.pressed === "tff" && !s.ground.nest && s.ground.bar && s.ground.onPicture && !s.ground.old, JSON.stringify(s.ground));
+  assert(s.nest.pressed === "fft" && s.nest.nest && !s.nest.bar && /ant farm/.test(s.nest.tip) && s.nest.talk && s.nest.speed === 10, JSON.stringify(s.nest));
+  assert(s.nest.said.length === 5 && s.nest.said.every((n, i) => n === s.nest.want[i]), "the nest should show what the colony counts: " + JSON.stringify([s.nest.said, s.nest.want]));
+  assert(s.nest.hits > 20 && s.nest.shades > 20, "the picture should have ants and rooms in it: " + JSON.stringify([s.nest.hits, s.nest.shades]));
+  assert(s.inside.on && s.inside.mine && s.inside.pressed === "ftf" && s.inside.nest && s.inside.antbar && /entrance chamber|tunnel|Deep in the nest/.test(s.inside.story) && /underground/.test(s.inside.hint) && s.inside.speed === 2 && s.inside.locked && s.inside.noDrop, JSON.stringify(s.inside));
+  assert(!s.back.on && s.back.pressed === "fft" && s.back.nest && s.back.speed === 10 && s.back.talk && !s.back.antbar, JSON.stringify(s.back));
+  assert(s.out.pressed === "tff" && !s.out.nest && s.out.bar && s.out.tip, JSON.stringify(s.out));
+  assert(s.classic.pressed === "tff" && !s.classic.nest && !s.classic.button && s.classic.be && s.classic.bar, JSON.stringify(s.classic));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `${s.nest.hits} ants in the picture: ${s.nest.said[0]} waiting, ${s.nest.said[1]} with seeds, ${s.nest.said[2]} resting deeper`;
 });
 
 // ---------- be an ant: the view from the ground, in 3D (needs to be online, for three.js, and WebGL) ----------
@@ -631,12 +667,13 @@ await test("be an ant: steer a forager to a seed and home, then wait in the entr
     drive(nearest, () => me.carrying, 6000);
     const seed = { carrying: me.carrying, story: $("a-story").textContent, needle: getComputedStyle($("a-home")).display, far: $("a-far").textContent, shown: colony.ants.filter(v => !v.hidden && v.carrying).length };
     const frames = drive(() => ({ x: 0, y: 0 }), () => !w.isOut(me), 20000);
-    const inNest = { out: w.isOut(me), story: $("a-story").textContent, needle: getComputedStyle($("a-home")).display, clock: hClockSpeed() };
+    nestFrame();
+    const inNest = { out: w.isOut(me), story: $("a-story").textContent, needle: getComputedStyle($("a-home")).display, clock: hClockSpeed(), nest: getComputedStyle($("nest")).display, drawn: nestHits.some(h => h.id === me.id), hint: $("a-hint").textContent, view: viewNow() };
     for (let i = 0; i < 400 && me.state !== S.UNLOAD && me.state !== S.CHAMBER; i++) hFrame(1 / 30);
     a3Frame(0); const unloading = $("a-story").textContent, mine = w.trips.filter(t => t.id === me.id).length - trips0;
     hSpeed = 60; for (let i = 0; i < 3000 && !w.isOut(me); i++) hFrame(1 / 30);       // waiting for meetings, with the clock run up
-    a3Frame(0);
-    const again = { out: w.isOut(me), manual: me.manual, near: Math.hypot(me.x, me.y), clock: hClockSpeed() };
+    a3Frame(0); nestFrame();
+    const again = { out: w.isOut(me), manual: me.manual, near: Math.hypot(me.x, me.y), clock: hClockSpeed(), nest: getComputedStyle($("nest")).display, hint: $("a-hint").textContent };
     $("a-map").click();
     const done = { manual: me.manual, on: ant3d.on, box: gQ.disabled };
     setEngine("classic");
@@ -647,8 +684,9 @@ await test("be an ant: steer a forager to a seed and home, then wait in the entr
   assert(s.turned > 0.25 && s.turned < 1.5, "the left arrow should turn it left, about 1.2 radians in half a second: " + s.turned);
   assert(s.seed.carrying && /You have a seed, and one is all you can carry/.test(s.seed.story) && s.seed.needle !== "none" && /about \d|right here/.test(s.seed.far), JSON.stringify(s.seed));
   assert(!s.inNest.out && /tunnel|putting your seed down|waiting in the entrance chamber/.test(s.inNest.story) && s.inNest.needle === "none", JSON.stringify(s.inNest));
+  assert(s.inNest.nest !== "none" && s.inNest.drawn && /underground/.test(s.inNest.hint) && s.inNest.view === "ant", "underground, the nest cut open should stand in for the 3D picture: " + JSON.stringify(s.inNest));
   assert(/putting your seed down|waiting in the entrance chamber/.test(s.unloading) && s.mine === 1, `in the nest: "${s.unloading}", trips counted ${s.mine}`);
-  assert(s.again.out && s.again.manual && s.again.near < 0.06 && s.again.clock === 4, "after its meetings it should come out, still in hand: " + JSON.stringify(s.again));
+  assert(s.again.out && s.again.manual && s.again.near < 0.06 && s.again.clock === 4 && s.again.nest === "none" && /W or the up arrow/.test(s.again.hint), "after its meetings it should come out, still in hand, and the 3D picture come back: " + JSON.stringify(s.again));
   assert(!s.done.manual && !s.done.on && !s.done.box, JSON.stringify(s.done));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `walked ${Math.round(s.walked.far * 100)} cm in two seconds at twice real time; home in ${Math.round(s.frames / 30)} s`;
@@ -659,15 +697,15 @@ await test("every button, every readout on the picture and the nest view say wha
     showClock(); const classic = bare(), pause0 = $("hb-pause").title;
     setEngine("harvester"); render(); $("b-be").click();
     const harvester = bare(), pills = [...document.querySelectorAll("#hud .pill")].filter(p => getComputedStyle(p).display !== "none" && !p.title && ![...p.children].every(c => c.title)).map(p => p.textContent.trim().slice(0, 20));
-    const cut = { words: $("cutaway-box").title, felt: getComputedStyle($("cutaway-box")).pointerEvents, pill: getComputedStyle($("hud-ants").closest(".pill")).pointerEvents };
+    const start = $("a-new").title; $("a-cancel").click(); $("v-nest").click();
+    const cut = { words: $("nest").title, felt: getComputedStyle($("nest")).pointerEvents, pill: getComputedStyle($("hud-ants").closest(".pill")).pointerEvents, views: ["v-ground", "b-be", "v-nest"].every(id => $(id).title.length > 20) };
     $("hb-pause").click(); const pause1 = $("hb-pause").title; $("hb-pause").click();
-    $("b-cutaway").click(); const hide = $("b-cutaway").title; $("b-cutaway").click();
-    const start = $("a-new").title; $("a-cancel").click(); setEngine("classic"); $("b-be").click(); const start2 = $("a-new").title; $("a-cancel").click();
-    return { classic, harvester, pills, cut, pause: [pause0, pause1], hide: [hide, $("b-cutaway").title], start: [start, start2] };`);
+    setEngine("classic"); $("b-be").click(); const start2 = $("a-new").title; $("a-cancel").click();
+    return { classic, harvester, pills, cut, pause: [pause0, pause1], start: [start, start2] };`);
   assert(!s.classic.length && !s.harvester.length, "buttons with no words: " + JSON.stringify([s.classic, s.harvester]));
   assert(!s.pills.length, "readouts with no words: " + JSON.stringify(s.pills));
-  assert(/entrance chamber/.test(s.cut.words) && s.cut.felt !== "none" && s.cut.pill !== "none", JSON.stringify(s.cut));
-  assert(s.pause[0] !== s.pause[1] && s.hide[0] !== s.hide[1] && s.start[0] !== s.start[1] && s.start.every(Boolean), JSON.stringify([s.pause, s.hide, s.start]));
+  assert(/entrance chamber/.test(s.cut.words) && s.cut.felt !== "none" && s.cut.pill !== "none" && s.cut.views, JSON.stringify(s.cut));
+  assert(s.pause[0] !== s.pause[1] && s.start[0] !== s.start[1] && s.start.every(Boolean), JSON.stringify([s.pause, s.start]));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
 });
 
@@ -685,7 +723,7 @@ await test("be an ant, playground ants: follow one from the ground, then steer i
     const picked = { on: ant3d.on, mine: a3Ant() === me, noDrop: crumbs.length === crumbs0, time: timeMul === time0 };
     await ant3d.loading;
     for (let i = 0; i < 20; i++) { STEP(); a3Frame(1 / 30); }
-    const view = { ready: ant3d.ready, look: ant3d.look(), scene: shown("scene3d"), bar: shown("antbar"), story: $("a-story").textContent, locked: gQ.disabled, cut: shown("cutaway-box") };
+    const view = { ready: ant3d.ready, look: ant3d.look(), scene: shown("scene3d"), bar: shown("antbar"), story: $("a-story").textContent, locked: gQ.disabled, cut: shown("v-nest") || shown("nest") };
     $("a-eyes").click(); for (let i = 0; i < 5; i++) a3Frame(1 / 30);
     const eyes = ant3d.look().colors; $("a-eyes").click();
     // steer it

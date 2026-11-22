@@ -379,7 +379,7 @@ function a3Build() {
 function a3Toast(msg) { const t = $("a-toast"); t.textContent = msg; t.classList.add("show"); ant3d.toastT = 3.5; }
 function a3Show() {
   const on = ant3d.on, row = $("view-colony");
-  row.classList.toggle("ant-view", on); row.classList.toggle("ant-choosing", ant3d.choosing); if (!on) row.classList.remove("ant-out");
+  row.classList.toggle("ant-view", on); row.classList.toggle("ant-choosing", ant3d.choosing);
   $("scene3d").style.display = on ? "" : "none";
   $("antbar").style.display = on ? "" : "none";
   $("a-choose").style.display = ant3d.choosing ? "" : "none";
@@ -387,11 +387,17 @@ function a3Show() {
   $("a-steer").setAttribute("aria-pressed", String(ant3d.steer)); $("a-steer").textContent = ant3d.steer ? "Let it go its own way" : "Steer it yourself";
   $("a-steer").title = ant3d.steer ? "Hand the ant back to its own rules" : "Walk this ant yourself, with the keys or the buttons";
   $("a-eyes").setAttribute("aria-pressed", String(ant3d.eyes));
-  $("a-hint").textContent = !on ? "" : ant3d.steer ? `W or the up arrow walks. A and D, or the side arrows, turn. While you walk, the clock runs no faster than ${A3.STEER_SPEED} times real time.`
-    : "Drag to look around. Scroll or pinch to come closer. Tap another ant to follow it instead.";
+  a3Hint();
   hillaryLock(on);
-  setCursor(); showClock();
+  setCursor(); showClock(); showView();
   if (on) requestAnimationFrame(a3Resize);
+}
+function a3Hint() {
+  const a = ant3d.on && a3Ant(), under = a && !a3K().out(a);
+  $("a-hint").textContent = !ant3d.on ? "" : under ? "Your ant is underground, so this is the nest cut open, like an ant farm. The ring marks your ant. Tap another ant to follow it instead."
+    : ant3d.steer ? `W or the up arrow walks. A and D, or the side arrows, turn. While you walk, the clock runs no faster than ${A3.STEER_SPEED} times real time.`
+    : "Drag to look around. Scroll or pinch to come closer. Tap another ant to follow it instead.";
+  ant3d.under = !!under;
 }
 // While you are an ant you cannot talk to Aunt Hillary: one ant knows nothing of the colony's thoughts.
 function hillaryLock(on) {
@@ -557,7 +563,7 @@ function a3Frame(dt) {
   }
   $("a-story").textContent = K.story(a);
   const out = K.out(a), needle = ant3d.steer && out;
-  $("view-colony").classList.toggle("ant-out", out);          // on a small screen the entrance chamber picture shows only while it is inside
+  if (ant3d.under === out) a3Hint();                        // it has gone in or come out
   $("a-home").style.display = needle ? "" : "none";
   if (needle) {
     const home = K.home(a);
@@ -565,7 +571,7 @@ function a3Frame(dt) {
     $("a-far").textContent = home.words;
     if ($("a-home-label").textContent !== home.label) { $("a-home-label").textContent = home.label; $("a-guess").style.display = home.guess ? "" : "none"; $("a-home").title = home.guess ? A3_GUESS : "The playground's ants are made up, and they always know the way home."; }
   }
-  if (!G) return;
+  if (!G || (hv && !out && !ant3d.looking)) return;         // underground, the nest cut open covers this picture
   // where the nest's mound lies, and how big it is
   const L = a3Lie = K.land();
   G.nest.position.set(L.x, 0, L.z); G.nest.scale.setScalar(L.s);
@@ -609,14 +615,14 @@ function a3Frame(dt) {
 // for the checks: draw now and say how varied the picture is
 ant3d.look = () => {
   const G = ant3d.gl; if (!G) return null;
-  a3Frame(0);
+  ant3d.looking = true; a3Frame(0); ant3d.looking = false;
   const gl = G.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4), seen = new Set();
   for (let i = 0; i < 400; i++) { gl.readPixels((i * 7919) % w, (i * 104729) % h, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); seen.add((px[0] >> 3) << 10 | (px[1] >> 3) << 5 | px[2] >> 3); }
   return { width: w, height: h, colors: seen.size, drawn: ant3d.drawn };
 };
 
 // ---- buttons and keys ----
-$("b-be").onclick = () => (ant3d.choosing ? a3Cancel() : a3Choose());
+$("b-be").onclick = () => setView("ant");
 $("a-new").onclick = a3Newcomer;
 $("a-cancel").onclick = a3Cancel;
 $("a-steer").onclick = () => a3Steer(!ant3d.steer);

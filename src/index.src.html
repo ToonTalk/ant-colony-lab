@@ -111,23 +111,19 @@ h1 em { font-style: normal; color: var(--ant); }
 .engine button { all: unset; cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 14px; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); }
 .engine button[aria-pressed="true"] { background: var(--fg); color: var(--loam); border-color: var(--fg); }
 .engine button:focus-visible { outline: 2px solid var(--ant); outline-offset: 2px; }
-.cutaway-box { position: absolute; left: 12px; bottom: 106px; width: 236px; background: rgba(58, 42, 26, .93); border: 1px solid rgba(214, 184, 128, .35); border-radius: 12px; padding: 6px 8px 4px; display: grid; gap: 2px; }
-.cutaway-box .cap { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #d9c9b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cutaway-box .cap-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
-.cutaway-box button { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 10.5px; color: #1a1511; background: #d9c9b0; padding: 2px 8px; border-radius: 999px; }
-.cutaway-box button:focus-visible, .hud-btn:focus-visible, .stepper button:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
-.cutaway-box.shut { width: auto; padding-bottom: 6px; } .cutaway-box.shut #cutaway { display: none; }
+.views { gap: 0; flex-wrap: nowrap; background: rgba(26, 21, 17, .78); border-radius: 999px; padding: 3px; pointer-events: auto; backdrop-filter: blur(4px); max-width: 100%; }
+.views button { all: unset; cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 13px; color: #f3e7d3; padding: 5px 13px; border-radius: 999px; white-space: nowrap; }
+.views button[aria-pressed="true"] { background: #f0b85a; color: #1a1511; }
+.views button:focus-visible, .hud-btn:focus-visible, .stepper button:focus-visible { outline: 2px solid #f3e7d3; outline-offset: 2px; }
+.nest { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; touch-action: pan-y; }
+.nest-view .toolbar { display: none !important; } .nest-view .tip { bottom: 14px; }
 .hud-btn { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 12px; background: #f3e7d3; color: #1a1511; padding: 5px 12px; border-radius: 999px; min-width: 3.4em; text-align: center; }
 .stepper { display: inline-flex; align-items: center; gap: 8px; padding: 2px 4px; pointer-events: auto; }
 .stepper button { all: unset; cursor: pointer; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: rgba(243, 231, 211, .16); color: #f3e7d3; font-size: 15px; line-height: 1; }
 .stepper button[disabled] { opacity: .35; cursor: default; }
 .stepper #hb-speed { min-width: 4.2em; text-align: center; color: #f0b85a; font-weight: 600; }
-#cutaway { width: 100%; height: 124px; display: block; }
 .scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
-.be-btn { all: unset; cursor: pointer; position: absolute; right: 12px; bottom: 56px; background: #f0b85a; color: #1a1511; font-family: var(--display); font-weight: 700; font-size: 14px; padding: 8px 14px; border-radius: 10px; box-shadow: 0 2px 8px rgba(20, 12, 4, .35); }
-.be-btn:focus-visible { outline: 2px solid #f3e7d3; outline-offset: 2px; }
-.ant-view .toolbar, .ant-view .tip, .ant-view .be-btn, .ant-view .plea, .ant-choosing .toolbar, .ant-choosing .tip { display: none !important; }
-.ant-view .cutaway-box { bottom: 212px; }
+.ant-view .toolbar, .ant-view .tip, .ant-view .plea, .ant-choosing .toolbar, .ant-choosing .tip { display: none !important; }
 .antbar, .a-choose { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(600px, calc(100% - 24px)); background: rgba(26, 21, 17, .86); color: #f3e7d3; border-radius: 14px; padding: 10px 12px 10px 14px; backdrop-filter: blur(6px); display: grid; gap: 8px; }
 .antbar p, .a-choose p { margin: 0; font-size: 15px; }
 .antbar .a-hint { font-size: 12.5px; color: #d9c9b0; }
@@ -141,9 +137,9 @@ h1 em { font-style: normal; color: var(--ant); }
 .a-home b { color: #f3e7d3; font-weight: 600; }
 .a-pad { position: absolute; right: 0; bottom: calc(100% + 8px); display: flex; gap: 8px; }     /* sits just above the bar, however tall the bar is */
 .a-pad button { all: unset; cursor: pointer; width: 54px; height: 54px; display: grid; place-items: center; font-size: 22px; border-radius: 50%; background: rgba(26, 21, 17, .8); color: #f3e7d3; touch-action: none; user-select: none; -webkit-user-select: none; }
-.a-toast { position: absolute; left: 50%; top: 116px; transform: translateX(-50%); background: #f3e7d3; color: #1a1511; border-radius: 999px; padding: 7px 16px; font-weight: 700; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: calc(100% - 24px); text-align: center; }
+.a-toast { position: absolute; left: 50%; top: 158px; transform: translateX(-50%); background: #f3e7d3; color: #1a1511; border-radius: 999px; padding: 7px 16px; font-weight: 700; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: calc(100% - 24px); text-align: center; }
 .a-toast.show { opacity: 1; }
-@media (max-width: 640px) { .be-btn { bottom: auto; top: 56px; } .ant-view .cutaway-box { bottom: auto; top: 172px; } .ant-view.ant-out .cutaway-box { display: none !important; } .antbar .a-hint, .a-home .a-guess { display: none; } .antbar p { font-size: 14px; } }
+@media (max-width: 640px) { .views button { padding: 5px 10px; font-size: 12.5px; } .antbar .a-hint, .a-home .a-guess { display: none; } .antbar p { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .a-toast { transition: none; } }
 .night-btn { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 12px; background: #f3e7d3; color: #1a1511; padding: 5px 10px; border-radius: 999px; }
 .night-btn:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
@@ -152,9 +148,6 @@ h1 em { font-style: normal; color: var(--ant); }
 .grade { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); font-weight: 600; white-space: nowrap; color: var(--fg); }
 .grade.unchecked { border-style: dashed; }
 a.cite { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-@media (max-width: 760px) {
-  .cutaway-box { width: 178px; bottom: 126px; } #cutaway { height: 96px; }
-}
 .rules summary { cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 15px; }
 .rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 28px; margin: 12px 0 6px; }
 .rules .notes { margin-top: 4px; }
@@ -363,7 +356,13 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
     <div class="stage">
       <canvas id="world" class="draw" aria-label="Ant colony. Tap to drop crumbs; ants carry them to the nest."></canvas>
       <canvas id="scene3d" class="scene3d" style="display:none" tabindex="0" aria-label="The colony seen from the ground, in 3D, beside the ant you are following"></canvas>
+      <canvas id="nest" class="nest" style="display:none" role="img" aria-label="Inside the nest"></canvas>
       <div class="hud" id="hud">
+        <div class="hud-row views" id="views" role="group" aria-label="What to look at">
+          <button id="v-ground" type="button" aria-pressed="true" title="The colony's ground, seen from above">Ground</button>
+          <button id="b-be" type="button" aria-pressed="false" title="Choose an ant and see the world from the ground beside it">Be an ant</button>
+          <button id="v-nest" class="harvester-only" type="button" aria-pressed="false" title="The nest cut open, like an ant farm: who is waiting inside, and why they go out">Inside the nest</button>
+        </div>
         <div class="hud-row">
           <span class="pill">ants <b id="hud-ants">40</b></span>
           <span class="pill">carrying <b id="hud-carry">0</b></span>
@@ -406,12 +405,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <div class="body"></div>
         <div class="plea-row"><button class="btn" id="plea-hear" type="button">Hear her</button><button class="linkish" id="plea-x" type="button">Close</button></div>
       </div>
-      <div class="cutaway-box harvester-only" id="cutaway-box">
-        <div class="cap-row"><span class="cap">Inside the entrance</span><button id="b-cutaway" type="button" aria-expanded="true" aria-controls="cutaway">Hide</button></div>
-        <canvas id="cutaway" role="img" aria-label="Inside the entrance chamber"></canvas>
-      </div>
       <div class="a-toast" id="a-toast" role="status"></div>
-      <button class="be-btn" id="b-be" type="button" title="Choose an ant and see the world from the ground beside it">Be an ant</button>
       <div class="a-choose" id="a-choose" style="display:none">
         <p>Tap a ringed ant on the map to go down beside it.</p>
         <div class="a-acts"><button id="a-new" type="button">Start in the nest as a forager</button><button id="a-cancel" type="button">Cancel</button></div>
@@ -1650,7 +1644,7 @@ function setTool(t) {
   tool = t;
   for (const k of ["crumb", "lead", "scare", "eat", "spider"]) $("tool-" + k).setAttribute("aria-pressed", String(k === t));
   world.classList.toggle("lead", t === "lead");
-  $("tip").textContent = tipFor(t);
+  $("tip").textContent = restTip();
   setCursor();
 }
 const COARSE = matchMedia("(pointer: coarse)").matches;   // a touch screen
@@ -1667,10 +1661,13 @@ const H_TIPS = {
   eat: "You're the anteater: tap or drag to lick up ants. Try the patrollers, early in the morning.",
 };
 const tipFor = t => (colony.kind === "harvester" && H_TIPS[t]) || (COARSE && !isFull() ? TOUCH_TIPS : TIPS)[t];
+let nestOn = false;                // looking inside the nest (see the harvester page code)
+const NEST_TIP = "The nest cut open, like an ant farm. Tap an ant to follow it.";
+const restTip = () => nestOn ? NEST_TIP : tipFor(tool);
 let tipTimer = 0;
 function flashTip(msg) {
   $("tip").textContent = msg; clearTimeout(tipTimer);
-  tipTimer = setTimeout(() => { $("tip").textContent = tipFor(tool); }, 2500);
+  tipTimer = setTimeout(() => { $("tip").textContent = restTip(); }, 2500);
 }
 const TIPS = {
   crumb: "Tap the ground to drop a crumb, or drag to sprinkle a line of them",
@@ -2641,7 +2638,7 @@ const HOVER = {
   "b-refound": "Start a new colony at the nest",
   "plea-hear": "Let Aunt Hillary say what she wants",
   "plea-x": "Put this message away",
-  "cutaway-box": "A look into the entrance chamber, the small room just under the mound, as if through a glass lid. Foragers wait here. The glow round one shows how stirred it is by meeting foragers that come in with seeds; when it has met enough, it goes out. Where each ant stands in the room is only for show.",
+  "nest": "The nest cut open, like an ant farm behind glass. The entrance chamber is the small room just under the mound, where foragers wait. The glow round one shows how stirred it is by meeting foragers that come in with seeds; when it has met enough, it goes out. Who is in each room comes from the colony itself. Where each ant stands, and how deep the rooms are drawn, is only for show.",
   "a-new": "Go down beside an ant by the nest and steer it yourself",
   "a-steer": "Walk this ant yourself, with the keys or the buttons",
   "a-cancel": "Go back to the map without choosing an ant",
@@ -2689,7 +2686,7 @@ function showFull() {
   $("b-full").setAttribute("aria-pressed", String(on));
   $("b-full-label").textContent = on ? "Exit full screen" : "Full screen";
   $("b-full").title = on ? "Exit full screen (Esc)" : "Full screen (F)";
-  $("tip").textContent = tipFor(tool);
+  $("tip").textContent = restTip();
   requestAnimationFrame(() => { resize(); toBottom(); });
 }
 function pageFull(on) { row.classList.toggle("full", on); document.documentElement.style.overflow = on ? "hidden" : ""; showFull(); }
@@ -3277,6 +3274,7 @@ function frame(now) {
     }
     render();
     if (ant3d.on) a3Frame(dt);           // the view from the ground, over the map
+    nestFrame();                         // or the nest cut open, over both
     fpsAcc += dt; fpsN++;
     if (fpsAcc > 0.5) { $("hud-fps").textContent = Math.round(fpsN / fpsAcc) + " fps"; fpsAcc = 0; fpsN = 0; }
   }
