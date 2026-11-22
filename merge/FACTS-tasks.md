@@ -1,0 +1,221 @@
+# Fact sheet: who does what in a red harvester ant colony
+
+Species: *Pogonomyrmex barbatus*, the colonies Deborah Gordon has followed near Rodeo, New Mexico since 1985.
+Written 22 November 2026, before building nest maintenance, midden work, or anything inside the nest beyond the entrance chamber.
+It follows `FACTS-foraging.md` and does not repeat it.
+
+Three grades, as before: **measured** (a number or an observation from a paper I read), **derived** (my arithmetic from measured numbers), **unchecked** (not found, or found only for another species, or cited from a paper I could not read; do not call it accurate).
+
+How each paper was read is given under Sources. Where a finding is from the laboratory, or from another species, the line says so.
+
+## The answer to two questions
+
+Ken asked, on 22 November: aren't there ants that take trash, dead ants included, to the midden from inside? And aren't there ants that care for eggs, larvae and the queen?
+
+Yes to both. What I wrote that day, that Gordon's four tasks "are all done outside", was wrong in a way that matters.
+
+- **Gordon's four tasks are the tasks of the ants that are seen outside.** She calls them exterior workers. They are a minority: about a quarter of the colony. The rest, the interior workers, stay in the lower nest and do brood care, food storage and upkeep of the nest. (Gordon 1989)
+- **Nest maintenance is mostly inside work.** A nest maintenance worker repairs chambers, plasters walls with moist soil and piles discarded soil near the entrance, all inside, and comes out only briefly to drop its load. (Wagner et al. 1998)
+- **Rubbish does come out from inside.** Nest maintenance workers come up from the entrance chamber with soil and refuse, and at the end of the morning's foraging they clear refuse out and put it on the midden. (Gordon 2025)
+- **Dead ants are part of the midden.** A field midden holds dead ants, husks of the seeds the colony eats, and bits of rock and soil. (Gordon & Mehdiabadi 1999) Which ant carries a dead nestmate up from deep in a field nest, I did not find.
+- **Brood care is real work by younger ants.** Queen care as a task of its own I did not find described for this species.
+
+## Two kinds of worker
+
+| Fact | Value | Grade | Source |
+|---|---|---|---|
+| Share of the colony that works outside | about 25% | **unchecked**: Gordon cites MacKay 1983, which I have not read and which is on other *Pogonomyrmex* species | Gordon 1989 |
+| What interior workers do | brood care, food storage, upkeep of the nest structure; they stay in the lower levels and rarely mix with exterior workers | measured (stated, citing earlier work) | Gordon 1989 |
+| Who is younger | callows and brood workers are the young group, foragers the old group; nest maintenance and patrolling are tied less tightly to age | measured, but age was inferred from task and from the pale color of new ants, not counted in days | Ingram et al. 2016 |
+| Brood care, as scored in the laboratory | standing over eggs, larvae or pupae and touching, licking, turning or moving them; feeding a larva | measured (laboratory) | Gordon et al. 2005 |
+| Reserves | ants that are inside and doing nothing, ready to be called out. Thought likely for this species; shown in others | **unchecked** for this species | Gordon 1989; Gordon 1986 |
+| Sorters | ants in the entrance chamber that pile food to go deeper and refuse to be taken out | measured (observed; no count given) | Gordon 2025 |
+| Queen care | not found as a named task | **unchecked** | |
+
+## The four tasks seen outside
+
+Each ant was classed by what it was doing when seen. These are the definitions used to mark ants in the field.
+
+| Task | What the ant is seen doing outside | What it carries, from where to where | How much of the job is inside | Source |
+|---|---|---|---|---|
+| **Foraging** | Walks straight out along a trail with nothing, and straight back, usually with a seed or a bit of insect | food, from the ground to the nest | little: one to two minutes in the entrance chamber between trips | Gordon 1986; Gordon 2025 |
+| **Patrolling** | Walks a zigzag on the mound with many stops, abdomen often tucked under, touching objects and other ants with its antennae. At a disturbance, patrollers gather and stand with jaws open | nothing | little | Gordon 1986; Gordon 1989 |
+| **Nest maintenance** | Comes out of the entrance carrying something, puts it down on the mound a few centimeters away, and goes straight back in. Also clips plants at the edge of the mound, and clears sand from the path at the entrance | soil and refuse, from inside the nest to the mound or the midden | most of it | Gordon 1986; Wagner et al. 1998; Gordon 2025 |
+| **Midden work** | Stands on the midden, repiles it or feels it with its antennae; moves things from one midden to another; brings small pebbles in from outside the mound and sets them down on it | refuse and pebbles, from place to place on the surface | none that I found | Gordon 1986 |
+
+All measured.
+
+- **A fifth activity, convening.** Ants mill round the entrance, touching antennae often. It is counted with the other four in the 1986 paper and dropped later. (Gordon 1986)
+- **Trips are short.** Except for foragers, most trips outside last under two minutes. (Gordon 1989)
+- **Patrollers find new food.** Recruitment to a new pile of food is done by patrollers, early, before the foragers are out on the trails. Foragers already on their way do not turn aside for food that appears later. (Gordon 1986; Gordon 1989) This fits with what the engine already does for a dropped pile, but the engine has foragers lay that trail, not patrollers.
+
+## Refuse, dead ants and the midden
+
+| Fact | Value | Grade | Source |
+|---|---|---|---|
+| Where the midden is | on the nest mound | measured | Gordon & Mehdiabadi 1999 |
+| What is in it | dead ants, seed husks, bits of rock and soil; also described as piles of seed husks and cleared bits of plants | measured | Gordon & Mehdiabadi 1999; Gordon 1987 |
+| What becomes of dead ants on it | scavengers of other species take them quickly | measured (stated) | Gordon & Mehdiabadi 1999 |
+| Pebbles | a layer of small pebbles covers the mound; midden workers bring them in. They carry the colony's own smell, strongest near the entrance, and foragers walk home faster for it | measured (the last from an abstract only) | Gordon 1986; Gordon 1987; Sturgis et al. 2011 |
+| Refuse waiting inside | chambers next to the entrance chamber often hold a pile of rubbish, such as seed husks, to go out, beside a pile of seeds to go down | measured | Gordon 2025 |
+| Who carries refuse out | nest maintenance workers, coming up from the entrance chamber | measured | Gordon 2025 |
+| When | at the end of the morning's foraging. On a day with no foraging, a few still come out and leave refuse on the mound | measured | Gordon 2025 |
+| Midden work and foraging | less foraging, fewer husks, less midden work | measured as a fall in midden work after ants were removed; the reason is Gordon's suggestion | Gordon 1986 |
+| Young colonies | many have no midden at all. As a colony grows it clears a wider mound, builds a larger midden and brings in more pebbles | measured | Gordon 1989; Gordon 1987 |
+| Carrying a dead ant, in the laboratory | scored as midden work. In laboratory colonies midden work is far more common than in the field, perhaps because nothing else takes the dead and the rubbish away | measured (laboratory) | Gordon & Mehdiabadi 1999; Gordon et al. 2005 |
+| Who carries a dead ant up from deep in a field nest | not found | **unchecked** | |
+| How ants know a nestmate is dead | not read. Wilson, Durlach & Roth 1958 and Gordon 1983 are on *P. badius* | **unchecked** | |
+
+A paper I could not get is about exactly this: Das & Gordon 2025, "The timing of rubbish removal in the red harvester ant". See "Not checked yet".
+
+## Inside the nest
+
+All from Gordon 2025 unless marked, and all measured, by digging up nests and by a camera in the entrance chamber.
+
+- **Depth.** A grown colony's nest goes down about a meter, about as deep as its mound is wide, with a retreat tunnel below that to two meters or more.
+- **Shape.** Two or three tunnels drop nearly straight down from the entrance chamber. A dense cluster of chambers lies in the top 20 to 30 cm, sparser ones go down to about a meter, and beyond that are chains of chambers with few connections. Chambers are about 1 cm high.
+- **Where exterior workers sleep.** They spend the night in chambers just below the entrance chamber.
+- **Seeds.** Stored deep, in chambers with few connections, for at least 9 to 12 months. Interior workers carry food down from the entrance chamber quickly.
+- **Brood.** In the morning brood is carried up to chambers at the edge of the mound, just under the surface, where it warms as the sun gets higher. On a sunny summer day those chambers fill with larvae and pupae. Open one and workers rush the brood down.
+- **The queen.** When a nest was dug up she was with the youngest brood, the eggs and tiny larvae, among new and older workers. Where she is on an ordinary day is not known. **Unchecked** beyond that.
+- **What nest maintenance workers do down there.** Repair and keep up the chambers, plaster the walls with moist soil that dries hard, and pile dry discarded soil near the entrance. When summer rain floods a nest, more ants do nest maintenance. (Wagner et al. 1998)
+
+For comparison only, another species: in the Florida harvester ant, *P. badius*, foragers are found only in the top 15 cm, seeds are stored 30 to 80 cm down, nearly all brood and its carers are in the deepest part, and a class of "transfer workers" carries seeds down and dug soil up, and later become foragers. (Tschinkel & Hanley 2017; Tschinkel 2004) Nobody has shown this layering in *P. barbatus*.
+
+## The order of tasks in an ant's life
+
+- **The usual account:** brood care first, without leaving the nest; then nest maintenance; then patrolling; then foraging; all within about a year. (Ingram et al. 2016, stated in its introduction)
+- **The evidence in the field is indirect.** Marked nest maintenance workers were seen for longer than marked foragers, and foragers for longer than patrollers, among 3,521 ants marked in 38 colonies. Some were seen up to about a month after marking. From that, and from the usual way of ants, Gordon and Hölldobler suggest nest maintenance workers are the youngest of the exterior workers, on their way from inside work to outside work. (Gordon & Hölldobler 1987) The paint may wear off, and a marked ant may be alive inside, so these are lower limits.
+- **In the laboratory the order is loose.** Among about 760 marked ants in three laboratory colonies, ants tended to be seen inside before they were seen outside, but with a great deal of variation, and in one set of observations the trend ran the other way. Ants did not stay put inside or outside from day to day. (Gordon et al. 2005)
+- **Midden work before death, in the laboratory.** In one colony, 315 of the 332 marked ants that died had done midden work in the week before. Gordon suggests these are ants that would have been foragers in the field, where there is far more foraging and far less midden work. (Gordon et al. 2005)
+- **So what an ant does depends on what the colony has lately needed,** and not only on its age. (Gordon et al. 2005)
+
+Grade: the order itself is **unchecked** as a rule about age. That nest maintenance workers become foragers and not the reverse is measured (next section).
+
+## How ants change task
+
+From about 7,500 ants marked in 44 field colonies, each marked by the task it was doing, then watched the next day, with and without a change made to the colony. (Gordon 1989) All measured.
+
+| What was done | What the marked ants did |
+|---|---|
+| Nothing, older colonies (5 years or more) | Each kept its task. Four distinct groups. (In one colony many nest maintenance workers patrolled; in one, midden workers patrolled.) |
+| Nothing, younger colonies (about 2 years) | Only foragers kept their task. Nest maintenance workers were more likely to forage than to do nest maintenance. Patrollers also foraged. |
+| Piles of seed put out early | Patrollers, nest maintenance workers and midden workers all turned to foraging. |
+| Foreign ants and strange objects put on the mound | Nest maintenance workers turned to patrolling. Some midden workers patrolled. Foragers did not. |
+| Toothpicks dumped by the entrance, older colonies | Nest maintenance workers cleared them to the edge of the mound within the hour. Nobody from another task joined in. The extra workers appear to have come up from inside the nest: unmarked ants finished the ordinary carrying of sand later in the day. |
+| Toothpicks dumped by the entrance, younger colonies | In three of six colonies the marked nest maintenance workers went foraging all the same. |
+
+The rules that come out of it:
+
+1. **Everything flows toward foraging.** Any other exterior worker may become a forager. A forager stays a forager.
+2. **Nest maintenance workers are the least settled.** They will forage or patrol when needed, and seldom go back.
+3. **Patrollers are in between.** They keep patrolling unless more foragers are wanted, and do not do nest maintenance.
+4. **New nest maintenance workers come from inside,** probably from younger ants. Once out, these newcomers will also patrol or forage if asked.
+5. **Gordon and Hölldobler 1987 say** that midden work and patrolling are done by one group of ants, making three groups, not four. The 1989 marking found four groups in older colonies, with some midden workers patrolling. I have left both here.
+
+## How the colony sets the numbers
+
+- **One task's trouble changes the others.** More nest maintenance work means less foraging. More patrolling early means less foraging later. Take away some nest maintenance workers or some foragers and the numbers in every outside activity fall. (Gordon 1986; Gordon 1987) Measured.
+- **But not by switching.** When nest maintenance was pushed up, no forager took it up. The foragers stayed inside, idle. So one group learns how another group's work is going. (Gordon 1989) Measured.
+- **Foraging comes first.** Hinder nest maintenance or foraging alone, and each rises as the other falls. Hinder both, and the colony forages. (Gordon 1986) Measured.
+- **Older colonies are steadier.** A colony of five years answers the same disturbance the same way each time, and cuts foraging less, than a colony of two. The ants themselves live about a year, so it cannot be what the ants have learned. Gordon and Mehdiabadi suggest it comes from the size of the colony, through how often ants meet. (Gordon 1987; Gordon & Mehdiabadi 1999) Measured; the reason is a suggestion.
+- **An ant can tell another's task by touch.** Foragers and patrollers have more of one kind of wax (straight-chain alkanes) on their skins than nest maintenance workers do, because they spend their time out in the heat and dry air. Foragers and patrollers do not differ. (Wagner et al. 1998; Greene & Gordon 2003) Measured.
+- **The rate of meetings is the signal.** Glass beads carrying a patroller's surface wax, dropped into the entrance one every ten seconds, started foraging in colonies whose patrollers had been taken away. Beads carrying a nest maintenance worker's wax were the comparison, and the paper calls the effect specific to the task. It also took the right place (just inside the entrance), the right time of day, and beads arriving one after another. (Greene & Gordon 2003) Measured, nine colonies.
+- **The same for midden work, in the laboratory.** The more midden workers an ant had met while away from the midden, the more time it spent on midden work; and an ant doing something else was more likely to start midden work when it was meeting midden workers at a high rate. (Gordon & Mehdiabadi 1999) Measured (laboratory). No threshold number is given.
+
+## Numbers
+
+| Fact | Value | Grade | Source |
+|---|---|---|---|
+| Patrollers, nest maintenance workers or midden workers outside at once | rarely more than 50 of each | measured | Gordon 1989 |
+| Foragers outside at once | up to about 800 in a large colony at the peak of a very active day | measured | Gordon 1989 |
+| Midden workers | fewer than in any other outside task | measured | Gordon 1989 |
+| Time outside per trip, other than foraging | under 2 minutes | measured | Gordon 1989 |
+| Where a nest maintenance worker drops soil | a few centimeters from the entrance | measured | Wagner et al. 1998 |
+| Toothpicks cleared from the mound | 100 to 300, moved to the mound's edge within about an hour, then ignored | measured | Gordon 1986 |
+| Longest a marked exterior worker was seen | about 30 days (33 for one nest maintenance worker) | measured, a lower limit | Gordon & Hölldobler 1987 |
+| Mound | about a meter across. The cleared ground at the nest was 137 cm across in colonies of 5 to 10 years and 66 cm in colonies of about 2 (measured between the nearest bushes on either side) | measured | Gordon 2025; Gordon 1987 |
+| Foraging trail | 9.4 cm wide in the older colonies, 6.9 cm in the younger | measured | Gordon 1987 |
+| Entrance chamber | 3 to 8 cm below the surface, 2 to 3 cm high | measured | Gordon 2025 |
+| Share of each task among exterior workers | not found as a number | **unchecked** | |
+| How many loads of soil or refuse a day | not found | **unchecked** | |
+| Share of workers that are brood workers | not found | **unchecked** | |
+
+## The daily round
+
+What I can say with a source:
+
+1. Patrolling peaks before foraging does, on undisturbed days and after every disturbance tried. (Gordon 1986)
+2. Nest maintenance and foraging go on at different times of day. Nest maintenance starts early in the morning. (Gordon 1989)
+3. There is a last burst of ordinary nest maintenance, carrying sand out, later in the day. (Gordon 1989)
+4. Refuse goes out to the midden at the end of the morning's foraging. (Gordon 2025)
+5. Brood is brought up under the mound's edge in the morning and warms there late in the morning. (Gordon 2025)
+6. On some days nearly everything outside is nest maintenance, on others nearly everything is foraging. (Gordon 1986; Gordon 1987)
+
+The hour-by-hour curve for each activity is in Gordon 1984 (*Insectes Sociaux* 31: 74), which I have not read. **Unchecked** until then.
+
+## What this changes in our design
+
+- **The nest view carries more than I said.** Most of nest maintenance, all of sorting, and the whole of brood work happen where the Ground view cannot see. A second view inside, of the deep nest, is needed when brood comes, and the first one needs more in it now.
+- **The nest picture as built on 22 November is wrong in three places.** (1) It puts resting foragers and patrollers in rooms "deeper in the nest"; exterior workers spend the night just below the entrance chamber. (2) It shows one seed store; there is a pile of seeds and a pile of rubbish beside the entrance chamber as well as the deep store. (3) It says nothing of brood under the edge of the mound.
+- **Still no view per task.** The four tasks are four kinds of ant crossing one surface, and the Ground view needs a way to tell them apart: a mark for each task and a key. That part of the earlier answer stands.
+- **Nest maintenance workers are the hinge.** They are the way ants enter outside work, the pool that foraging and patrolling draw from, and the carriers of rubbish. Build them next.
+- **A midden on the mound,** fed by husks, so that it grows with foraging; a pebble layer; and no midden for a young colony.
+- **Task switching is a one-way street** toward foraging, and the engine should make the reverse impossible.
+- **Colony age is a setting.** A two-year-old colony of 2,000 behaves differently from a five-year-old of 10,000: its nest maintenance workers forage.
+- **Patrollers, not foragers, should recruit to a dropped pile.** Today the engine has foragers lay the trail.
+- **For the child being an ant:** a nest maintenance worker's life is mostly underground with a load of soil, a few seconds of daylight, and back down. That is worth playing.
+
+## What must hold in the engine (each becomes a test)
+
+1. In an old colony left alone, an ant marked in one outside task is doing the same task the next day.
+2. Put out piles of seed early: patrollers, nest maintenance workers and midden workers become foragers.
+3. No forager ever becomes a nest maintenance worker, a patroller or a midden worker.
+4. Dump debris by the entrance: more ants do nest maintenance, the newcomers come from inside and none from another outside task, and foraging falls though no forager has switched.
+5. Put intruders on the mound: nest maintenance workers patrol and foragers do not; and more patrolling early brings less foraging later.
+6. In a young colony left alone, a nest maintenance worker is more likely to forage than to carry soil.
+7. No more than about 50 patrollers, 50 nest maintenance workers or 50 midden workers are outside at once, against hundreds of foragers.
+8. Rubbish goes out to the midden at the end of the morning's foraging, and a little goes out even on a day with no foraging.
+9. The midden grows with the seeds brought home.
+10. An ant is more likely to take up midden work the faster it is meeting midden workers.
+11. Marked nest maintenance workers last longer than marked foragers, and foragers longer than patrollers.
+12. Take away some nest maintenance workers or some foragers: the numbers in every outside activity fall.
+
+Not a test yet, because the number is unchecked: about a quarter of the workers ever work outside.
+
+## Not checked yet
+
+- **Das & Gordon 2025, "The timing of rubbish removal in the red harvester ant *Pogonomyrmex barbatus*"** (*Insectes Sociaux* 73: 137). Behind a login everywhere I tried. The lab's page gives a reading link, https://rdcu.be/ez9bx , and offers the PDF on request. It should say what the rubbish is, who takes it and when.
+- Who carries dead ants up from deep in a field nest, and how a dead nestmate is known.
+- The share of the colony that works outside (MacKay 1983), and the shares of exterior workers in each task.
+- The hour-by-hour daily round (Gordon 1984, *Insectes Sociaux*).
+- Queen care. Where the queen is on an ordinary day.
+- How many ants tend brood, how long an egg takes to become a worker, how much the brood eats. These belong to the brood fact sheet.
+- Whether workers are layered by age and depth in this species as they are in *P. badius*.
+- Ages in days for each task.
+
+## Sources
+
+Read in full by me, from the copy on Gordon's lab site:
+
+- Gordon 1989. Dynamics of task switching in harvester ants. *Animal Behaviour* 38: 194. https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf
+- Gordon, Chu, Lillie, Tissot & Pinter 2005. Variation in the transition from inside to outside work in the red harvester ant *Pogonomyrmex barbatus*. *Insectes Sociaux* 52: 212. https://web.stanford.edu/~dmgordon/previous/Gordon_etal2005.pdf (the page with the middle of the Methods did not come through whole)
+- Greene & Gordon 2003. Cuticular hydrocarbons inform task decisions. *Nature* 423: 32. https://web.stanford.edu/~dmgordon/previous/greeneandgordon2003.pdf
+
+Read in part by me (abstract, definitions, and the passages cited):
+
+- Gordon 1986. The dynamics of the daily round of the harvester ant colony. *Animal Behaviour* 34: 1402. https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf
+- Gordon 1987. Group-level dynamics in harvester ants: young colonies and the role of patrolling. *Animal Behaviour* 35: 833. https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf
+- Gordon & Mehdiabadi 1999. Encounter rate and task allocation in harvester ants. *Behavioral Ecology and Sociobiology* 45: 370. https://web.stanford.edu/~dmgordon/previous/GordonMehdiabadi1999.pdf
+- Wagner, Brown, Broun, Cuevas, Moses, Chao & Gordon 1998. Task-related differences in the cuticular hydrocarbon composition of harvester ants, *Pogonomyrmex barbatus*. *Journal of Chemical Ecology* 24: 2021. https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf
+
+Read for me by a helper that fetched the page and reported back; I have not checked these lines against the text myself:
+
+- Gordon 2025. Nest entrance architecture and the regulation of foraging activity in desert harvester ants. *Ecology and Evolution* 15: e72122. https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562 (full text)
+- Gordon & Hölldobler 1987. Worker longevity in harvester ants. *Psyche* 94: 341. https://groups.csail.mit.edu/mac/projects/psyche/94/94-341.html (full text; its figure and table did not come through)
+- Ingram, Gordon, Friedman, Greene, Kahler & Peteru 2016. Context-dependent expression of the foraging gene in field colonies of ants. *Proceedings of the Royal Society B* 283: 20160841. https://pmc.ncbi.nlm.nih.gov/articles/PMC5013789 (introduction, methods and the first results)
+- Sturgis, Greene & Gordon 2011. Hydrocarbons on harvester ant (*Pogonomyrmex barbatus*) middens guide foragers to the nest. *Journal of Chemical Ecology* 37: 514. https://doi.org/10.1007/s10886-011-9947-y (abstract only)
+- Tschinkel 2004. The nest architecture of the Florida harvester ant, *Pogonomyrmex badius*. *Journal of Insect Science* 4: 21. https://pmc.ncbi.nlm.nih.gov/articles/PMC528881 (another species; first half)
+- Tschinkel & Hanley 2017. Vertical organization of the division of labor within nests of the Florida harvester ant, *Pogonomyrmex badius*. *PLoS ONE* 12: e0188630. https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0188630 (another species; first half)
+
+Cited above through another paper, and not read: MacKay 1981 and 1983; Porter & Jorgensen 1981; Gordon 1984 (*Insectes Sociaux* 31: 74); Gordon 1984 (*Ecological Entomology* 9: 403, the midden of *P. badius*); Gordon 1983 (*Journal of Chemical Ecology* 9: 105, dead ants and oleic acid in *P. badius*); Wilson, Durlach & Roth 1958.
