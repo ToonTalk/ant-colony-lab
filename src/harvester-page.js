@@ -47,6 +47,7 @@ function hSync() {
     const a = w.ants[i], v = a.view || (a.view = { x: 0, y: 0, dir: 0, walked: 0, carrying: false, hidden: true, flee: 0, role: a.role });
     v.hidden = !w.isOut(a);
     if (!v.hidden) { v.x = hX(a.x); v.y = hY(a.y); v.dir = a.h * deg; v.walked = a.walked * k; v.carrying = a.carrying; v.flee = a.flee; }
+    v.load = a.load;
     c.ants[i] = v;
   }
   c.crumbs.length = w.seeds.length;
@@ -178,14 +179,19 @@ const H_SAYS = {
   "in for the day": "Everyone is in until the next sunrise.",
   "night": "It is night. Everyone is in until sunrise.",
 };
-let hSaid = null;
+const H_SAYS_MAINT = [null,
+  "Nest maintenance workers are carrying out loose soil. Each puts its load down a few centimeters away and goes straight back in.",
+  "Nest maintenance workers are carrying the morning's rubbish, mostly seed husks, out to the midden.",
+];
+let hSaid = null, hSaidMaint = "";
 function hNarrate() {
-  const phase = hWorld().phase();
+  const w = hWorld(), phase = w.phase(), quiet = hSpeed > H_ANT_TIME || labBusy || ant3d.on;     // in colony time whole days flash by
+  const say = words => { $("tip").textContent = words; clearTimeout(tipTimer); tipTimer = setTimeout(() => { $("tip").textContent = restTip(); }, 9000); };
+  const burst = w._burst, key = w.day + ":" + burst;
+  if (burst && key !== hSaidMaint && (w.today.maintSaid & burst)) { hSaidMaint = key; if (!quiet) { say(H_SAYS_MAINT[burst]); return; } }
   if (phase === hSaid) return;
   hSaid = phase;
-  if (hSpeed > H_ANT_TIME || labBusy || ant3d.on || !H_SAYS[phase]) return;     // in colony time whole days flash by
-  $("tip").textContent = H_SAYS[phase]; clearTimeout(tipTimer);
-  tipTimer = setTimeout(() => { $("tip").textContent = restTip(); }, 9000);
+  if (!quiet && H_SAYS[phase]) say(H_SAYS[phase]);
 }
 // ---- what to look at: the ground from above, the ground beside one ant, or the nest cut open ----
 // The two colonies share the first two. Only the harvester ants' nest has an inside on this page.
@@ -216,6 +222,35 @@ function drawSeeds(g) {          // hundreds of single seeds: plain pictures, no
   const FT = EXTRAS.food.tile, sizes = EXTRAS.food.singles.map(ext => (4 + 5 * colony.sizeMul) / ext);     // drawn tile size, for a seed about 6 px across
   for (const c of colony.crumbs) { const s = sizes[c.variant]; g.drawImage(foodImg, c.variant * FT, FT, FT, FT, c.x - s / 2, c.y - s / 2, s, s); }
 }
+// A nest maintenance worker's load, held in its jaws: a dark crumb of soil, or a pale flake of husk. len: the ant's length.
+function drawLoad(g, x, y, dir, len, kind) {
+  const r = dir * Math.PI / 180, lx = x + Math.cos(r) * len * 0.56, ly = y - Math.sin(r) * len * 0.56, k = Math.max(1, len / 17);
+  g.beginPath();
+  if (kind === "soil") { g.fillStyle = "#4a3824"; g.arc(lx, ly, 2.1 * k, 0, 7); }
+  else { g.fillStyle = "#e6d6ad"; g.ellipse(lx, ly, 3.4 * k, 1.6 * k, -r + 1.2, 0, 7); }
+  g.fill(); g.strokeStyle = "rgba(30, 20, 8, .7)"; g.lineWidth = 0.6; g.stroke();
+}
+// What they have put down: soil a few centimeters from the entrance, and husks on the midden. At the map's scale the
+// whole of it lies within an ant's length or two of the hole, so the midden is named.
+function drawLitter(g) {
+  const w = hWorld(); if (!w.litter.length) return;
+  for (const q of w.litter) {
+    const x = hX(q.x), y = hY(q.y);
+    g.beginPath();
+    if (q.kind === "soil") { g.fillStyle = "rgba(74, 56, 36, .85)"; g.arc(x, y, 1.3, 0, 7); }
+    else { g.fillStyle = "rgba(230, 214, 173, .9)"; g.ellipse(x, y, 2.2, 1, q.rot, 0, 7); }
+    g.fill();
+  }
+  hMiddenBox = null;
+  if (w.midden >= 12) {      // its name stands beyond it, away from the entrance, where no ant's name will be put over it
+    const far = Math.hypot(w.middenXY.x, w.middenXY.y), x = hX(w.middenXY.x) + w.middenXY.x / far * 34, y = hY(w.middenXY.y) - w.middenXY.y / far * 26;
+    g.font = "600 10px JetBrains Mono, monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "rgba(26, 21, 17, .7)"; g.beginPath(); g.roundRect(x - 23, y - 7, 46, 14, 7); g.fill();
+    g.fillStyle = "#f3e7d3"; g.fillText("midden", x, y + 0.5); g.textAlign = "left"; g.textBaseline = "alphabetic";
+    hMiddenBox = { x, y, wd: 46 };
+  }
+}
+let hMiddenBox = null;
 const H_PHASE = {
   "before sunrise": "waiting for sunrise", "sunrise": "sunrise: nobody is out yet", "mound patrollers out": "nest mound patrollers are out",
   "trail patrollers out": "trail patrollers are out; foragers wait", "foraging": "foraging", "coming in from the heat": "too hot: coming in",
@@ -239,7 +274,7 @@ function renderHarvester(g) {
   hLabels(g, w);
   hNarrate();
 }
-// Patrollers look like any other ant, so each one that is out carries its name.
+// Patrollers and nest maintenance workers look like any other ant, so each one that is out carries its name.
 // Those standing close together share one name ("3 trail patrollers"), set below them so that it hides none.
 function hLabels(g, w) {
   const groups = [], near = 46;
@@ -252,9 +287,9 @@ function hLabels(g, w) {
   }
   if (!groups.length) return;
   g.font = "600 10.5px JetBrains Mono, monospace"; g.textAlign = "center"; g.textBaseline = "middle";
-  const placed = [], h = 16;
+  const placed = hMiddenBox ? [hMiddenBox] : [], h = 16;
   for (const q of groups.sort((a, b) => a.low - b.low)) {
-    const kind = q.role === "mound" ? "mound patroller" : "trail patroller", words = q.n > 1 ? `${q.n} ${kind}s` : kind;
+    const kind = q.role === "mound" ? "mound patroller" : q.role === "maint" ? "nest maintenance worker" : "trail patroller", words = q.n > 1 ? `${q.n} ${kind}s` : kind;
     const wd = g.measureText(words).width + 12, x = Math.max(wd / 2 + 4, Math.min(colony.W - wd / 2 - 4, q.x / q.n));
     let y = q.low + 12 + 10 * colony.sizeMul;
     while (placed.some(r => Math.abs(r.x - x) < (r.wd + wd) / 2 && Math.abs(r.y - y) < h + 1)) y += h + 2;     // never one name over another
@@ -314,8 +349,8 @@ function drawNest() {
   // With little height (a phone, or the bar of words beside one ant) the deep store is left off.
   const tw = Math.max(18, Math.min(30, W * 0.03)), narrow = W < 520, showDeep = U >= 250;
   const gapTop = showDeep ? Math.max(44, U * 0.09) : narrow ? 38 : 32, gapA = showDeep ? 40 : 34, gapB = showDeep ? Math.max(32, U * 0.09) : 0, free = Math.max(60, U - gapTop - gapA - gapB - 20);
-  const sideW = narrow ? W * 0.24 : Math.min(170, W * 0.2);
-  const rh = Math.min(free * (showDeep ? 0.5 : 0.6), (W - 48 - 2 * sideW) * 3.7 / 7.3, 300), rw = rh * 7.3 / 3.7, rx = cx - rw / 2, ry = top + gapTop;
+  const sideW = narrow ? W * 0.25 : Math.min(230, W * 0.25), sideL = narrow ? W * 0.2 : Math.min(150, W * 0.17);
+  const rh = Math.min(free * (showDeep ? 0.5 : 0.6), (W - 44 - 2 * sideW) * 3.7 / 7.3, 300), rw = rh * 7.3 / 3.7, rx = cx - rw / 2, ry = top + gapTop;
   const restH = Math.max(26, (free - rh) * (showDeep ? 0.5 : 1)), restY = ry + rh + gapA, RW = Math.min(W - 24, 780), restW = (RW - tw) / 2 - 8;
   const deepH = showDeep ? Math.max(26, free - rh - restH) : 0, dy = restY + restH + gapB;
   const rooms = {
@@ -324,7 +359,10 @@ function drawNest() {
     store: { x: cx - RW / 2, y: dy, w: RW * 0.6, h: deepH, name: "seed store", brief: "seeds" },
   };
   const queen = { x: cx - RW / 2 + RW * 0.6 + 12, y: dy, w: RW * 0.4 - 12, h: deepH };
-  const side = { x: rx + rw + 14, y: ry + rh * 0.2, w: Math.min(sideW, W - 8 - (rx + rw + 14)), h: rh * 0.6 };
+  // beside the entrance chamber: the heap of rubbish and loose soil that the nest maintenance workers carry out (worked
+  // out by the engine), and on the other side the seeds waiting to be taken down (not worked out yet)
+  const side = { x: rx + rw + 14, y: ry + rh * 0.14, w: Math.min(sideW, W - 8 - (rx + rw + 14)), h: rh * 0.72 };
+  const larder = { w: Math.min(sideL, rx - 14 - 8), h: rh * 0.5, y: ry + rh * 0.25 }; larder.x = rx - 14 - larder.w;
   const bx = cx - (narrow ? 0.56 : 0.4) * pxM, bw = Math.max(34, Math.min(110, pxM * 0.2)), brood = { x: bx - bw / 2, y: groundY(bx) + 9, w: bw, h: 18 };
   const round = q => Math.min(q.h, q.w) * 0.3, holeY = groundY(cx), dark = "#120c06";
   g.fillStyle = dark;
@@ -332,7 +370,8 @@ function drawNest() {
   g.beginPath(); g.roundRect(cx - tw / 2, ry + rh - 10, tw, (showDeep ? dy + 10 : bottom + 2) - (ry + rh - 10), showDeep ? tw * 0.4 : [tw * 0.4, tw * 0.4, 0, 0]); g.fill();     // and the way down
   g.beginPath(); g.roundRect(rx, ry, rw, rh, rh * 0.42); g.fill();
   g.fillRect(cx - tw / 2 - 10, restY + restH / 2 - tw * 0.3, 12, tw * 0.6); g.fillRect(cx + tw / 2 - 2, restY + restH / 2 - tw * 0.3, 12, tw * 0.6);
-  g.fillRect(rx + rw - 4, side.y + side.h / 2 - tw * 0.25, 20, tw * 0.5);
+  g.fillRect(rx + rw - 4, side.y + side.h / 2 - tw * 0.25, 20, tw * 0.5); g.fillRect(rx - 16, larder.y + larder.h / 2 - tw * 0.25, 20, tw * 0.5);
+  g.beginPath(); g.roundRect(side.x, side.y, side.w, side.h, round(side)); g.fill();
   for (const q of showDeep ? Object.values(rooms) : [rooms.rest, rooms.patrol]) { g.beginPath(); g.roundRect(q.x, q.y, q.w, q.h, round(q)); g.fill(); }
   if (showDeep) g.fillRect(queen.x - 14, dy + deepH / 2 - tw * 0.25, 16, tw * 0.5);
   g.strokeStyle = "rgba(214, 184, 128, .28)"; g.lineWidth = 1; g.beginPath(); g.roundRect(rx, ry, rw, rh, rh * 0.42); g.stroke();
@@ -349,10 +388,12 @@ function drawNest() {
     }
   };
   g.globalAlpha = 0.8;
-  ghost(side); bits(side, 0.1, 0.44, 12, "#d9a85b", 3.6, 2.3, 11); bits(side, 0.56, 0.9, 14, "#b9a888", 4.2, 1.3, 23);     // seeds to go down, husks to go out
+  ghost(larder); bits(larder, 0.12, 0.88, 14, "#d9a85b", 3.6, 2.3, 11);                                                    // seeds to go down
   ghost(brood); bits(brood, 0.1, 0.9, 7, "#efe6d2", 4.6, 2.4, 31);
   if (showDeep) { ghost(queen); bits(queen, 0.62, 0.94, 12, "#efe6d2", 4.6, 2.4, 41); }
   g.globalAlpha = 1;
+  // the heap to go out: a flake for each load of rubbish and a crumb for each load of soil, as many as are waiting
+  bits(side, 0.06, 0.5, Math.min(90, w.rubbish), "#e6d6ad", 4.2, 1.5, 23); bits(side, 0.3, 0.56, Math.min(40, w.soil), "#5a4630", 2.4, 2.1, 37);
   // a break in the way down: the store is much farther below than it is drawn
   if (showDeep) {
     const by = restY + restH + gapB / 2;
@@ -380,21 +421,30 @@ function drawNest() {
     const x = q.x + q.w * (low(q) ? 0.52 + 0.4 * u : 0.1 + 0.8 * u) + Math.sin(now * 0.3 + a.id) * 1.2, y = q.y + q.h * (low(q) ? 0.28 + 0.44 * v : 0.36 + 0.5 * v) + Math.cos(now * 0.27 + a.id * 2) * 1.2;
     put(a, x, y, 360 * hash01(a.id * 5 + 2), L2, sc2, false, 0);
   };
-  let waiting = 0, busy = 0, deep = 0, resting = 0, shown = 0, outF = 0, outP = 0;
+  let waiting = 0, busy = 0, deep = 0, resting = 0, shown = 0, outF = 0, outP = 0, outM = 0, tidying = 0;
+  const loaded = (a, x, y, dir, len) => { if (a.load && !mine(a)) drawLoad(g, x, y, dir, len, a.load); };
   const Lt = Math.min(L, tw * 1.5), tunnel = (a, k, down) => put(a, cx + (down ? -1 : 1) * tw * 0.2, holeY + Lt * 0.55 + k * (ry + 6 - holeY - Lt * 0.55), down ? 270 : 90, Lt, Lt / ANT_LEN * SPRITE_K, down && a.carrying, 0);
   for (const a of w.ants) {
     const forager = a.role === "forager";
     let st = a.state;
     if (w.isOut(a)) {
-      if (forager) outF++; else outP++;
+      if (forager) outF++; else if (a.role === "maint") outM++; else outP++;
       // near the entrance it shows on the ground above, walking to the hole or away from it
       const r = Math.hypot(a.x, a.y);
       if (colonyTime || r > 1) continue;
       const x = cx + (a.x < 0 ? -1 : 1) * r * pxM, inward = Math.cos(a.h) * a.x + Math.sin(a.h) * a.y < 0, Ls = Math.max(13, Math.min(24, L * 0.5));
       put(a, x, groundY(x) - Ls * 0.16, (x > cx) === inward ? 180 : 0, Ls, Ls / ANT_LEN * SPRITE_K, a.carrying, 0);
+      loaded(a, x, groundY(x) - Ls * 0.16, (x > cx) === inward ? 180 : 0, Ls);
       continue;
     }
     if (st === S.HELD) continue;
+    if (a.role === "maint") {                                // with the heap, or in the tunnel with a load, or coming back down
+      if (st === S.UP) { const k = Math.max(0, a.t) / p.tunnelTime; tunnel(a, k, false); loaded(a, cx + tw * 0.2, holeY + Lt * 0.55 + k * (ry + 6 - holeY - Lt * 0.55), 90, Lt); }
+      else if (st === S.ENTER) tunnel(a, 1 - Math.max(0, a.t) / p.tunnelTime, true);
+      else { tidying++; const u = hash01(a.id + 1), v = hash01(a.id * 3 + 7);
+        put(a, side.x + side.w * (0.6 + 0.33 * u) + Math.sin(now * 0.3 + a.id) * 1.2, side.y + side.h * (0.3 + 0.45 * v) + Math.cos(now * 0.27 + a.id * 2) * 1.2, 360 * hash01(a.id * 5 + 2), L2, sc2, false, 0); }
+      continue;
+    }
     if (!forager) { if (st === S.ENTER) tunnel(a, 1 - Math.max(0, a.t) / p.tunnelTime, true); else inRoom(a, rooms.patrol, resting++); continue; }
     if (st === S.DEEP) { inRoom(a, rooms.rest, deep++); continue; }
     if (colonyTime && st === S.CHAMBER) st = a.readyAt > now ? S.UNLOAD : S.CHAMBER;
@@ -429,11 +479,13 @@ function drawNest() {
   // the words
   const words = (t, x, y, align = "left", dim = false) => { g.textAlign = align; g.fillStyle = dim ? "#d9c9b0" : "#f3e7d3"; g.fillText(t, x, y); };
   g.font = "600 10.5px JetBrains Mono, monospace"; g.textBaseline = "alphabetic"; g.shadowColor = "rgba(20, 12, 4, .8)"; g.shadowBlur = 3;
-  words(`${narrow ? "out" : "out on the ground"}: ${outF} ${outF === 1 ? "forager" : "foragers"}, ${outP} ${outP === 1 ? "patroller" : "patrollers"}` + (colonyTime && !narrow ? " (colony time: too fast to show them)" : ""), W - 10, top + 15, "right");
+  words(narrow ? `out: ${outF} foragers, ${outP + outM} others` : `outside: ${outF} ${outF === 1 ? "forager" : "foragers"}, ${outP} ${outP === 1 ? "patroller" : "patrollers"}, ${outM} nest maintenance` + (colonyTime ? " (colony time: not shown)" : ""), W - 10, top + 15, "right");
   words(narrow ? "brood" : "brood warms here", brood.x - 6, brood.y + 13, "right", true);
   words(narrow ? "ENTRANCE CHAMBER" : "ENTRANCE CHAMBER · about 7 cm long", rx + 4, ry - 7);
-  const beside = narrow ? "seeds · rubbish" : "seeds to go down · rubbish to go out";
-  words(beside, Math.min(side.x + 2, W - 6 - g.measureText(beside).width), side.y - 6, "left", true);
+  const beside = narrow ? `rubbish ${w.rubbish} · soil ${w.soil}` : `to go out: rubbish ${w.rubbish} · soil ${w.soil}`;
+  words(beside, Math.min(side.x + 2, W - 6 - g.measureText(beside).width), side.y - 6);
+  if (!narrow) words(`nest maintenance ${tidying}`, Math.min(side.x + 2, W - 6 - g.measureText(`nest maintenance ${tidying}`).width), side.y + side.h + 13, "left", true);
+  words(narrow ? "seeds" : "seeds to go down", larder.x + larder.w - 2, larder.y - 6, "right", true);
   const tally = `waiting ${waiting} · putting down seeds ${busy}`, key = "glow: stirred by meeting foragers with seeds";
   words(tally, rx + 4, ry + rh + 15);
   if (!colonyTime && W - 10 - g.measureText(key).width > rx + 18 + g.measureText(tally).width) words(key, W - 10, ry + rh + 15, "right", true);
@@ -452,7 +504,7 @@ function drawNest() {
     g.fillStyle = "#1a1511"; g.textAlign = "center"; g.fillText(t, x, y + 4);
   }
   g.textAlign = "left";
-  const label = `Inside the nest. In the entrance chamber, ${waiting} foragers are waiting and ${busy} are putting down seeds. Just below it, ${deep} foragers and ${resting} patrollers are resting. Deeper, the seed store is ${Math.round(full * 100)}% full. Out on the ground: ${outF} foragers and ${outP} patrollers.`;
+  const label = `Inside the nest. In the entrance chamber, ${waiting} foragers are waiting and ${busy} are putting down seeds. Just below it, ${deep} foragers and ${resting} patrollers are resting. Deeper, the seed store is ${Math.round(full * 100)}% full. Beside the entrance chamber, ${w.rubbish} loads of rubbish and ${w.soil} of soil wait to go out, with ${tidying} nest maintenance workers. Out on the ground: ${outF} foragers, ${outP} patrollers and ${outM} nest maintenance workers.`;
   if (nestC.getAttribute("aria-label") !== label) nestC.setAttribute("aria-label", label);
 }
 // a tap on an ant in the picture: follow that one
@@ -480,8 +532,9 @@ function hSense() {
     "foraging": "My foragers are out gathering seeds.", "coming in from the heat": "The ground has grown too hot and my foragers are coming in.",
     "in for the day": "It was too hot to stay out, so all my ants are in for the day.", "night": "It is night and all my ants are inside.", "dead": "",
   }[phase]}`);
-  L.push(`Ants: ${c.ants} on the page, and each stands for ${p.standIn} real ones, so think of me as about ${five(c.ants)} foragers and patrollers. ${c.foragers} are foragers and ${c.patrollers} are patrollers. Since I began, ${w.tally.born} joined, ${w.tally.starved} starved and ${w.tally.eaten} were eaten.`);
+  L.push(`Ants: ${c.ants} on the page, and each stands for ${p.standIn} real ones, so think of me as about ${five(c.ants)} of the ants that work outside. ${c.foragers} are foragers, ${c.patrollers} are patrollers and ${c.maint} are nest maintenance workers. Since I began, ${w.tally.born} joined, ${w.tally.starved} starved and ${w.tally.eaten} were eaten.`);
   L.push(`Teams right now: ${c.walkingOut} walking out, ${c.searching} searching for seeds, ${c.carrying} carrying a seed home, ${c.waiting} waiting in the entrance chamber, ${c.unloading} putting seeds down, ${c.deep} deeper in the nest. Patrollers out: ${c.moundOut} on the mound, ${c.trailOut} on the trails.` + (c.fleeing ? ` ${c.fleeing} are running in alarm.` : ""));
+  L.push(`Nest maintenance: ${c.maintOut ? c.maintOut + " are out carrying " + (w._burst === 1 ? "loose soil" : "rubbish to the midden") : "none are outside just now"}. Waiting inside to be carried out: ${w.rubbish} loads of rubbish (mostly seed husks) and ${w.soil} of loose soil. Carried out today: ${d.husksOut} loads of rubbish and ${d.soilOut} of soil. The midden on my mound holds ${w.midden} loads.`);
   if (phase === "foraging" || phase === "coming in from the heat")
     L.push(`Coming and going: about ${w.perMinute(w.retTimes).toFixed(1)} foragers a minute coming back and ${w.perMinute(w.depTimes).toFixed(1)} going out (${Math.round(five(w.perMinute(w.retTimes)))} and ${Math.round(five(w.perMinute(w.depTimes)))} in a real colony). The more come back with seeds, the more go out.`);
   L.push(`Seeds brought home: ${d.seeds} today, ${w.delivered} since I began.`);
@@ -520,6 +573,7 @@ How your ants work on this page. Describe these as your ants' habits:
 - Soon after sunrise a few nest mound patrollers come out and look round the entrance. When they come back, trail patrollers go out, first round the mound, then along a few directions. My foragers go out only after trail patrollers come back safely. If the patrollers don't come back, nobody forages that day.
 - A forager walks out to a place, searches there until it finds one seed, and carries it home. It goes back to about the same place next time. Seeds lie scattered singly, so there are no scent trails. Only a pile that the Anteater drops gets a trail.
 - Coming home, a forager goes down the tunnel into the entrance chamber, a room about 7 cm long just under the mound, and puts its seed down. Foragers waiting there touch antennae with each one that comes in with a seed. A waiting forager that has had enough meetings lately goes out. So the more foragers come back with seeds, the more go out; when food is scarce, trips are long, few come back, and few go out. If nobody comes back for four or five minutes, the waiting foragers go deeper into the nest. No ant decides any of this, and neither do you: it is how you think.
+- Nest maintenance workers keep the inside of the nest in repair, and twice a day they carry things out: loose soil soon after sunrise, before foraging begins, and the morning's rubbish (mostly seed husks) as the morning ends. Soil is put down a few centimeters from the entrance; rubbish goes to the midden, a heap on the mound. Each trip takes well under two minutes. The more there is waiting to be carried, the sooner an idle worker takes up a load, so a big heap draws out more workers. That last rule is this page's guess. On this page they never forage, though real ones may become foragers.
 - Late in the morning, when the ground passes about ${p.hotLimit} °C, foraging stops, and the colony stays in until the next sunrise.
 - Each ant on the page stands for ${p.standIn} real foragers. They are drawn about twenty times life size, on ground about twelve meters across.
 - The clock can run from real time up to a minute each second with every ant shown walking (ant time), or faster, up to a day each second (colony time), when single ants can't be followed and the comings and goings follow a rule that scientists fitted to real colonies.

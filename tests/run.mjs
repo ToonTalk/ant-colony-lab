@@ -349,7 +349,7 @@ await test("harvester ants: the two colonies are kept apart, and switching back 
     const back = { same: colony === classic, unchanged: snap() === before, engine: $("view-colony").dataset.engine, lead: getComputedStyle($("tool-lead")).display };
     $("e-harvester").click(); const kept = delivered === later.delivered; $("e-classic").click();
     return { h, later, back, kept };`);
-  assert(s.h.kind === "harvester" && s.h.engine === "harvester" && s.h.world && s.h.ants === 126 && s.h.hidden === 126 && s.h.seeds > 300, JSON.stringify(s.h));
+  assert(s.h.kind === "harvester" && s.h.engine === "harvester" && s.h.world && s.h.ants === 138 && s.h.hidden === 138 && s.h.seeds > 300, JSON.stringify(s.h));
   assert(s.h.lead === "none" && s.h.clock !== "none" && s.h.time === "none" && /harvester/.test(s.h.sub) && /stands for five/.test(s.h.note), JSON.stringify(s.h));
   assert(s.later.out > 60 && s.later.delivered > 50 && s.later.phase === "foraging" && /^day 1, 06:5/.test(s.later.clock) && s.later.home === String(s.later.delivered), JSON.stringify(s.later));
   assert(s.back.same && s.back.unchanged && s.back.engine === "classic" && s.back.lead !== "none" && s.kept, JSON.stringify(s.back) + " kept " + s.kept);
@@ -578,7 +578,7 @@ await test("three views: the ground, one ant, and the nest cut open; the nest sh
     const c = w.counts(), said = /(\\d+) foragers are waiting and (\\d+) are putting down seeds. Just below it, (\\d+) foragers and (\\d+) patrollers are resting. Deeper, the seed store is (\\d+)% full/.exec($("nest").getAttribute("aria-label")) || [];
     const px = nestG.getImageData(0, 0, nestC.width, nestC.height).data, seen = new Set();
     for (let i = 0; i < 4000; i++) { const k = ((i * 7919) % (px.length / 4)) * 4; seen.add((px[k] >> 4) << 8 | (px[k + 1] >> 4) << 4 | px[k + 2] >> 4); }
-    const nest = { pressed: pressed(), nest: vis("nest"), bar: bar(), tip: $("tip").textContent, said: said.slice(1).map(Number), want: [c.waiting, c.unloading, c.deep, w.ants.filter(a => a.role !== "forager" && !w.isOut(a) && a.state !== S.ENTER).length, Math.round(100 * w.pantry / w.pantryMax)],
+    const nest = { pressed: pressed(), nest: vis("nest"), bar: bar(), tip: $("tip").textContent, said: said.slice(1).map(Number), want: [c.waiting, c.unloading, c.deep, w.ants.filter(a => (a.role === "mound" || a.role === "trail") && !w.isOut(a) && a.state !== S.ENTER).length, Math.round(100 * w.pantry / w.pantryMax)],
       hits: nestHits.length, ants: w.ants.length, shades: seen.size, talk: !gQ.disabled, speed: hSpeed };
     // tap a forager that is underground
     const me = w.ants.find(a => a.role === "forager" && !w.isOut(a) && nestHits.some(h => h.id === a.id)), h = nestHits.find(h => h.id === me.id), r = nestC.getBoundingClientRect(), seeds0 = w.seeds.length;
@@ -604,6 +604,50 @@ await test("three views: the ground, one ant, and the nest cut open; the nest sh
   assert(s.classic.pressed === "tff" && !s.classic.nest && !s.classic.button && s.classic.be && s.classic.bar, JSON.stringify(s.classic));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `${s.nest.hits} ants in the picture: ${s.nest.said[0]} waiting, ${s.nest.said[1]} with seeds, ${s.nest.said[2]} resting just below`;
+});
+
+await test("harvester ants: nest maintenance workers carry soil out early and rubbish to the midden as the morning ends, and the page shows and says it", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); hSpeed = 10; hShowSpeed();
+    const w = colony.world, S = Harvester.S, vis = id => getComputedStyle($(id)).display !== "none";
+    const run = seconds => { for (let i = 0; i < seconds * 2; i++) stepHarvester(0.5); hSync(); render(); };
+    const start = { ants: w.ants.length, maint: w.counts().maint, soil: w.soil };
+    // the first burst: from ten minutes after sunrise
+    let guard = 0; while (!w.ants.some(a => a.role === "maint" && a.state === S.CARRY) && guard++ < 400) run(5);
+    hNarrate();
+    const early = { clock: w.clockText(), burst: w._burst, load: colony.ants.filter(v => !v.hidden && v.load).map(v => v.load).join(), carryingSeed: colony.ants.some(v => v.load && v.carrying), tip: $("tip").textContent,
+      story: a3Story(w.ants.find(a => a.role === "maint" && a.state === S.CARRY), w), departures: w.today.departures };
+    run(1500);
+    const afterFirst = { soilOut: w.today.soilOut, litter: w.litter.filter(q => q.kind === "soil").length, far: Math.max(...w.litter.map(q => Math.hypot(q.x, q.y))) };
+    // the middle of the morning: nobody carries anything out
+    antTime(2 * 3600); hSync(); render(); const trips0 = w.today.maintTrips; run(600);
+    const middle = { clock: w.clockText(), burst: w._burst, more: w.today.maintTrips - trips0, rubbish: w.rubbish, feels: hSense() };
+    // the second burst: as the morning ends
+    hSpeed = 60; guard = 0; while (!(w._burst === 2 && w.ants.some(a => a.role === "maint" && a.state === S.CARRY && a.load === "husk")) && guard++ < 2000) stepHarvester(5);
+    hSpeed = 10; hSync(); render(); hNarrate();
+    const me = w.ants.find(a => a.role === "maint" && a.state === S.CARRY && a.load === "husk");
+    const late = { clock: w.clockText(), tip: $("tip").textContent, story: a3Story(me, w), mine: (w.take(me), a3Story(me, w)), needle: A3_HARVESTER.home(me).label };
+    w.release(me);
+    $("v-nest").click();
+    const nest = { label: $("nest").getAttribute("aria-label"), drawn: w.ants.filter(a => a.role === "maint").every(a => nestHits.some(h => h.id === a.id)) };
+    $("v-ground").click();
+    while (!w.today.over || w.ants.some(a => w.isOut(a))) stepHarvester(5);
+    hSync(); render();
+    const end = { clock: w.clockText(), husksOut: w.today.husksOut, made: w.today.husksMade, midden: w.midden, onMidden: w.litter.filter(q => q.kind === "husk" && Math.hypot(q.x - w.middenXY.x, q.y - w.middenXY.y) < 0.4).length,
+      feels: hSense(), prompt: harvesterPrompt().includes("Nest maintenance workers keep the inside of the nest in repair"), known: hKnown().includes("Das & Gordon 2025") };
+    setEngine("classic");
+    return { start, early, afterFirst, middle, late, nest, end };`);
+  assert(s.start.ants === 138 && s.start.maint === 12 && s.start.soil > 10, JSON.stringify(s.start));
+  assert(s.early.burst === 1 && /soil/.test(s.early.load) && !s.early.carryingSeed && s.early.clock < "06:20", "soil should go out soon after sunrise: " + JSON.stringify(s.early));     // the page's colony is not seeded: a few foragers may be out already
+  assert(/carrying out loose soil/.test(s.early.tip) && /Carrying loose soil out of the nest/.test(s.early.story), s.early.tip + " / " + s.early.story);
+  assert(s.afterFirst.soilOut >= 10 && s.afterFirst.litter >= 10 && s.afterFirst.far < 0.2, "soil should lie a few centimeters from the entrance: " + JSON.stringify(s.afterFirst));
+  assert(s.middle.burst === 0 && s.middle.more === 0 && s.middle.rubbish > 20, "nothing should be carried out in the middle of the morning: " + JSON.stringify({ ...s.middle, feels: 0 }));
+  assert(/Nest maintenance: none are outside just now\. Waiting inside to be carried out: \d+ loads of rubbish/.test(s.middle.feels) && /12 are nest maintenance workers/.test(s.middle.feels), s.middle.feels);
+  assert(/rubbish, mostly seed husks, out to the midden/.test(s.late.tip) && /Carrying seed husks to the midden/.test(s.late.story) && /You have a load of seed husks/.test(s.late.mine) && s.late.needle === "The way to the midden", JSON.stringify(s.late));
+  assert(/(\d+) loads of rubbish and \d+ of soil wait to go out, with \d+ nest maintenance workers/.test(s.nest.label) && s.nest.drawn, JSON.stringify(s.nest));
+  assert(s.end.husksOut > 0.45 * s.end.made && s.end.midden === s.end.husksOut && s.end.onMidden > 0.9 * Math.min(s.end.midden, 650), "most of the morning's rubbish should be on the midden: " + JSON.stringify({ ...s.end, feels: 0 }));
+  assert(new RegExp("Carried out today: " + s.end.husksOut + " loads of rubbish").test(s.end.feels) && s.end.prompt && s.end.known, "Aunt Hillary should be told: " + s.end.feels.slice(0, 600));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `soil from ${s.early.clock}; ${s.end.husksOut} of the morning's ${s.end.made} loads of rubbish on the midden by ${s.end.clock}`;
 });
 
 // ---------- be an ant: the view from the ground, in 3D (needs to be online, for three.js, and WebGL) ----------

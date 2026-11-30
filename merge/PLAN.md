@@ -1,7 +1,7 @@
 # Merge plan: a harvester ant engine and a 3D "be an ant" view for the playground
 
 Kept up to date as the work goes. Written so that a session starting cold can pick it up.
-Last change: 30 November 2026, the nest picture corrected.
+Last change: 30 November 2026, step four: nest maintenance workers.
 
 ## Aim
 
@@ -19,6 +19,7 @@ Users may be anywhere in the world and any age in the range.
 - **Step three, done.** "Be an ant": the harvester colony seen from the ground in 3D, at true size. Choose an ant on the map, follow it, look through its eyes, or steer it yourself. See `STEP3.md`. Since later on 21 November it works for the playground ants too (Ken asked why it didn't): one ant-length on their map is taken as one centimeter.
 - **Three views, 22 November.** A switch on the picture: Ground, Be an ant, Inside the nest. The small entrance chamber picture is gone; the nest is drawn full size, cut open, and stands in for the 3D picture while the ant you follow is underground. See "Views and tasks" below.
 - **The nest picture corrected, 30 November.** It now follows `FACTS-tasks.md`: outside workers rest just below the entrance chamber; rooms the engine does not work out (seeds and rubbish beside the chamber, brood under the mound's edge, the queen) are drawn with a dashed edge and say so. Ken tried being an ant underground and found nothing to see or do: now the ant is ringed and named, the arrows and Ant's eyes are off there and say why, and **Skip the wait** runs the clock at a minute each second until the ant goes out.
+- **Step four, done (30 November).** Nest maintenance workers: a third kind of ant in the engine, with rubbish, loose soil and a midden. See `STEP4.md`. Ants do not change task yet.
 - **Asked a real AI.** Aunt Hillary named a source for every fact, called guesses guesses, and invented none. See `tests/hillary-harvester-transcript.md`.
 - **README and the making-of page** describe the harvester ants and Be an ant (21 November).
 - **Spelling is American** throughout, in the app's words and in these notes. Titles of papers are left as published.
@@ -77,7 +78,18 @@ Done: `src/harvester-3d.js`, on the harvester engine, with one ant steered by ha
 
 ## Later behaviors
 
-Brood and queen care, cleaning and the midden, guard duty, and how ants switch tasks. Each gets its fact sheet first, then rules, tests, a lab experiment, something Aunt Hillary feels, and a role to play. `FACTS-tasks.md` now covers nest maintenance, the midden and task switching, and says to build nest maintenance workers first. Brood still needs its own sheet.
+Brood and queen care, midden work, guard duty, and how ants switch tasks. Each gets its fact sheet first, then rules, tests, a lab experiment, something Aunt Hillary feels, and a role to play. `FACTS-tasks.md` covers nest maintenance (built, step four), the midden and task switching (not built). Brood still needs its own sheet.
+
+Next, in the order the fact sheet suggests:
+
+1. **Task switching.** Nest maintenance workers become foragers when food is plentiful and patrollers when the mound is disturbed, and never the reverse; new ones come up from inside; a young colony's nest maintenance workers forage. Fact sheet tests 1 to 6.
+2. **Things to disturb it with.** Debris by the entrance (the toothpick experiment), intruders on the mound, a flood that washes soil in. Tests 4, 5 and 13.
+3. **A Science lab experiment with colored beads**, as Das and Gordon did.
+4. **Midden workers**, the fourth task seen outside.
+
+## An idea of Ken's, for after the current work (30 November)
+
+Let school students try different rules for how ants are assigned to tasks, and see what each rule does to the colony. How tasks are allocated is full of open questions, and the share of ants on each task changes with many things, so this is a place where a student's rule is not simply wrong. It asks for the task rules to be separate, named pieces that can be swapped. The first of them is already written that way: `_maintChance` in `src/harvester.js` is the whole of "when does an idle nest maintenance worker take up a load", marked THE RULE, and nothing else decides it.
 
 ## Views and tasks
 
@@ -108,8 +120,8 @@ So the answer is still not a view for each task, but the views matter differentl
 ## Working notes
 
 - Build: `python3 tools/build.py` (`python` on Ken's Windows machine). It puts `src/harvester.js` and `src/harvester-page.js` into the page.
-- Engine tests: `node tests/harvester.mjs`. No page, about a minute. 18 checks pass.
-- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the four "be an ant" checks need to be online, for three.js). 35 checks pass on this branch.
+- Engine tests: `node tests/harvester.mjs`. No page, about two minutes. 23 checks pass.
+- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the four "be an ant" checks need to be online, for three.js). 36 checks pass on this branch.
 - A real AI: `node tests/hillary-harvester.mjs` (needs the key in `ANT-PLAYGROUND-ANTHROPIC-KEY`; 14 requests).
 - Is the playground engine still the same? Save an earlier build as `baseline.html` beside `index.html` and run `node merge/compare.mjs`.
 - Prototype tests: `node merge/prototype/test.js`.

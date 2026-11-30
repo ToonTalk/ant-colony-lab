@@ -164,6 +164,10 @@ What I can say with a source:
 
 The hour-by-hour curve for each activity, midden work and patrolling included, is in Gordon 1984 (*Insectes Sociaux* 31: 74), which I have not read. **Unchecked** until then.
 
+## What is built (30 November)
+
+Nest maintenance workers, rubbish, loose soil and the midden: `STEP4.md`. Tests 7, 8, 9, 14 and 15 below are in `tests/harvester.mjs`. Tests 1 to 6 and 10 to 13 wait for task switching, disturbances and midden workers.
+
 ## What this changes in our design
 
 - **The nest view carries more than I said.** Most of nest maintenance, the piling of seeds and rubbish, and the whole of brood work happen where the Ground view cannot see. A second view inside, of the deep nest, is needed when brood comes, and the first one needs more in it now.

@@ -27,7 +27,17 @@ const A3_HARVESTER = {
   item: "seed",
   pick: a => a.state === Harvester.S.PICK ? Math.max(0, 1 - a.t / colony.world.p.pickTime) : -1,       // 0 to 1 as a seed is lifted; -1 when not
   busy: a => a.state === Harvester.S.SEARCH || a.state === Harvester.S.PICK || a.state === Harvester.S.PATROL,
-  food(put) { for (const q of colony.world.seeds) { const x = q.x * 100, z = -q.y * 100; put(x, a3Ground(x, z) + 0.051, z, q.rot, 0, q.variant, "seed"); } },
+  food(put) {
+    const w = colony.world;
+    for (const q of w.seeds) { const x = q.x * 100, z = -q.y * 100; put(x, a3Ground(x, z) + 0.051, z, q.rot, 0, q.variant, "seed"); }
+    // what the nest maintenance workers have put down: soil by the entrance, husks heaped on the midden
+    // (a load here stands for five real ones, so a load of husks is shown as three flakes)
+    for (let i = 0; i < w.litter.length; i++) {
+      const q = w.litter[i], x = q.x * 100, z = -q.y * 100;
+      if (q.kind === "soil") { put(x, a3Ground(x, z) + 0.04, z, q.rot, 0, i, "soil"); continue; }
+      for (let k = 0; k < 3; k++) { const fx = x + (hash01(i * 3 + k) - 0.5) * 1.6, fz = z + (hash01(i * 7 + k * 5) - 0.5) * 1.6; put(fx, a3Ground(fx, fz) + 0.03 + ((i + k) % 6) * 0.03, fz, q.rot + k * 2.1, (k - 1) * 0.35, i + k, "husk"); }
+    }
+  },
   spiders: () => colony.world.spiders.map(sp => ({ x: sp.x * 100, z: -sp.y * 100, h: sp.h, drop: sp.drop, walked: sp.walked, r: 2.2 })),
   scent() { const w = colony.world, W = w.sw * Harvester.SCENT * 100, D = w.sh * Harvester.SCENT * 100; return { grid: w.scent, gw: w.sw, gh: w.sh, x0: -w.w * 50, z0: w.h * 50, w: W, d: -D, on: w.scentTotal > 0.3, every: 0.4, amber: false }; },
   light() { const w = colony.world; return { light: hLight(w), sun: Math.PI * Math.max(0.04, Math.min(0.96, (w.clock - w.p.sunrise) / (w.p.dusk - w.p.sunrise))) }; },
@@ -35,7 +45,10 @@ const A3_HARVESTER = {
   take: a => colony.world.take(a), release: a => colony.world.release(a),
   input(a, k) { a.inFwd = k.w ? 1 : 0; a.inTurn = ((k.a ? 1 : 0) - (k.d ? 1 : 0)) * A3.TURN / hClockSpeed(); },     // a turn takes the same time on the screen whatever the clock
   story: a => a3Story(a, colony.world),
-  home(a) { const w = colony.world, far = Math.hypot(a.hx, a.hy); return { rel: Math.atan2(a.hy, a.hx) - a.h, words: Math.hypot(a.x, a.y) < w.p.nestCue ? "the mound is right here" : far < 1 ? `about ${Math.round(far * 100)} cm` : `about ${far.toFixed(1)} m`, label: "Your sense of the way home", guess: true }; },
+  home(a) { const w = colony.world, far = Math.hypot(a.hx, a.hy);
+    if (a.role === "maint" && a.load === "husk") { const dx = w.middenXY.x - a.x, dy = w.middenXY.y - a.y, d = Math.hypot(dx, dy);
+      return { rel: Math.atan2(dy, dx) - a.h, words: d < 0.1 ? "right here" : `about ${Math.round(d * 100)} cm`, label: "The way to the midden", guess: false, why: "The midden is the heap of husks on the mound. Where on the mound it lies is this page's guess." }; }
+    return { rel: Math.atan2(a.hy, a.hx) - a.h, words: Math.hypot(a.x, a.y) < w.p.nestCue ? "the mound is right here" : far < 1 ? `about ${Math.round(far * 100)} cm` : `about ${far.toFixed(1)} m`, label: "Your sense of the way home", guess: true }; },
   gone: () => colony.world.dead ? "The colony has died." : "That ant is gone: eaten, starved or wished away.",
   newcomer() {            // a forager waiting in the nest, or one brought up to wait
     const w = colony.world, S = Harvester.S;
@@ -214,7 +227,9 @@ function a3Build() {
 
   // seeds for the harvester ants, crumbs for the playground's ants: half-lengths in centimeters, and shades
   const SEED_W = 0.06, ITEMS = { seed: { l: 0.14, h: 0.06, w: 0.069, shades: [C(0xf0dea6), C(0xe2c988), C(0xf6e9c0), C(0xd6ba74)] },
-    crumb: { l: 0.12, h: 0.085, w: 0.1, shades: [C(0xd9a85b), C(0xc48f44), C(0xe6bf7c), C(0xb47c36)] } };
+    crumb: { l: 0.12, h: 0.085, w: 0.1, shades: [C(0xd9a85b), C(0xc48f44), C(0xe6bf7c), C(0xb47c36)] },
+    husk: { l: 0.2, h: 0.025, w: 0.09, shades: [C(0xe9dcb8), C(0xdccb9c), C(0xf1e7c9), C(0xcdb98a)] },       // a papery flake
+    soil: { l: 0.075, h: 0.06, w: 0.07, shades: [C(0x5a4630), C(0x4a3824), C(0x6b543a), C(0x3f2f1e)] } };
   const seeds = G.seeds = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), A3.MAXSEED);
   seeds.castShadow = seeds.receiveShadow = true; seeds.frustumCulled = false; scene.add(seeds);
   let ns = 0;
@@ -284,6 +299,7 @@ function a3Build() {
     if (!own) for (const side of [-1, 1]) putBody(x + fx * 1.66 * m + lx * 0.4 * side * m, by + 0.12 * m - dip, z + fz * 1.66 * m + lz * 0.4 * side * m, 0.1 * m, 0.1 * m, 0.08 * m, COL_EYE);
     // the one seed or crumb it can carry, held in its jaws
     if (a.carrying) putSeed(x + fx * (own ? 2.75 : 2.6) * m, by - (own ? (K.item === "crumb" ? 1.0 : 0.72) : 0.15) * m, z + fz * (own ? 2.75 : 2.6) * m, h + Math.PI / 2, 0.1, id, K.item);
+    else if (a.load) putSeed(x + fx * (own ? 2.75 : 2.6) * m, by - (own ? 0.72 : 0.15) * m, z + fz * (own ? 2.75 : 2.6) * m, h + Math.PI / 2, 0.1, id, a.load);
     else if (pick >= 0) putSeed(x + fx * 2.6 * m, g + SEED_W * 0.85 + (0.8 * m - SEED_W * 0.85) * pick, z + fz * 2.6 * m, h + Math.PI / 2, 0.1, id, K.item);
     const phase = K.walked(a) / (STRIDE * m);
     for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
@@ -492,7 +508,31 @@ function a3Resize() {
 addEventListener("resize", () => { if (ant3d.on) a3Resize(); });
 
 // what the ant is doing, in words. "You" when you are steering it.
+function a3MaintStory(a, w) {
+  const S = Harvester.S, d = w.today, what = a.load === "soil" ? "loose soil" : "seed husks", far = Math.round(w.p.middenAt * 100);
+  if (a.manual) {
+    switch (a.state) {
+      case S.IDLE: return d.over ? "The day's work outside is over. You stay below until the next sunrise."
+        : w._burst ? "You are a nest maintenance worker, by the heap just inside the entrance. When you come upon a load you carry it out. The bigger the heap, the sooner."
+        : "You are a nest maintenance worker. Most of your work is inside the nest. Carrying out comes in two bursts: soon after sunrise, and as the morning ends.";
+      case S.UP: return `Up the tunnel with a load of ${what}.`;
+      case S.ENTER: return "Down the tunnel. There may be more to carry.";
+      case S.CARRY: return a.load === "soil" ? "You have a load of loose soil. Walk a few centimeters from the entrance and you put it down."
+        : `You have a load of seed husks. Carry it to the midden, the pale heap on the mound about ${far} cm from the entrance. The needle shows the way.`;
+    }
+    return a.atEdge ? "This is as far as the ground on this page goes. Turn round." : "Your load is down. Go back to the entrance and down it: you are not a forager, and seeds are not your work.";
+  }
+  if (a.flee > 0) return "Running from danger.";
+  switch (a.state) {
+    case S.IDLE: return w._burst && !d.over ? "A nest maintenance worker, by the heap just inside the entrance. It will carry out the next load it comes upon." : "A nest maintenance worker, at work inside the nest. It carries things out only twice a day.";
+    case S.UP: return `A nest maintenance worker, coming up the tunnel with a load of ${what}.`;
+    case S.ENTER: return "A nest maintenance worker, going straight back down.";
+    case S.CARRY: return a.load === "soil" ? "Carrying loose soil out of the nest. It will put it down a few centimeters from the entrance." : "Carrying seed husks to the midden, the heap of rubbish on the mound.";
+  }
+  return "Its load is down. It is going straight back in.";
+}
 function a3Story(a, w) {
+  if (a.role === "maint") return a3MaintStory(a, w);
   const S = Harvester.S, p = w.p, d = w.today, you = a.manual, forager = a.role === "forager";
   const met = `${Math.min(p.leaveAt, Math.floor(a.e))} of the ${p.leaveAt}`;
   if (you) {
@@ -590,7 +630,7 @@ function a3Frame(dt) {
     const home = K.home(a);
     $("a-needle").style.transform = `rotate(${-home.rel}rad)`;
     $("a-far").textContent = home.words;
-    if ($("a-home-label").textContent !== home.label) { $("a-home-label").textContent = home.label; $("a-guess").style.display = home.guess ? "" : "none"; $("a-home").title = home.guess ? A3_GUESS : "The playground's ants are made up, and they always know the way home."; }
+    if ($("a-home-label").textContent !== home.label) { $("a-home-label").textContent = home.label; $("a-guess").style.display = home.guess ? "" : "none"; $("a-home").title = home.why || (home.guess ? A3_GUESS : "The playground's ants are made up, and they always know the way home."); }
   }
   if (!G || (hv && !out && !ant3d.looking)) return;         // underground, the nest cut open covers this picture
   // where the nest's mound lies, and how big it is

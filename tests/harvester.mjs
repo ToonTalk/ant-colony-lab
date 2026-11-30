@@ -1,5 +1,6 @@
 // Checks on the harvester ant engine (src/harvester.js), run in Node with no page:  node tests/harvester.mjs
 // The first ten are the lines under "What must hold in the engine" in merge/FACTS-foraging.md, in the same order.
+// Those headed "tasks" are lines from the same list in merge/FACTS-tasks.md, with its numbers: the ones built so far.
 // Every colony is seeded, so each check gives the same numbers every time.
 import fs from "node:fs";
 import path from "node:path";
@@ -120,7 +121,8 @@ test("7. stop the returns for 3 minutes and departures fall and recover; stop th
     const early = perMin(t1, t1 + 180) / base, atLarge = (w.count("forager") - boxed) / w.count("forager");
     return { base, during, lastMinute, boxed, early, fair: early / atLarge };
   };
-  const short = SEEDS.map(s => trial(s, 3)), long = SEEDS.map(s => trial(s, 10));
+  // eight colonies, not three: recovery varies a good deal from one colony to the next, and three gave an answer that turned on which three
+  const MORE = [...SEEDS, 12, 21, 33, 40, 41], short = MORE.map(s => trial(s, 3)), long = MORE.map(s => trial(s, 10));
   const avg = (rows, k) => mean(rows.map(r => r[k]));
   assert(avg(short, "during") < 0.5 * avg(short, "base"), `departures a minute fell only from ${avg(short, "base").toFixed(1)} to ${avg(short, "during").toFixed(1)} in minutes 2 and 3`);
   assert(avg(long, "lastMinute") < 0.15 * avg(long, "base"), `after 10 minutes without returns, still ${avg(long, "lastMinute").toFixed(1)} a minute`);
@@ -262,6 +264,113 @@ test("the lab's experiment: patrollers taken away every morning, in both kinds o
   }
   const w = new World(9); w.advance(3 * H.DAY, "colony");
   assert(w.day === 3 && w.tally.departures > 3000, "left alone, the same colony forages every day: " + w.tally.departures);
+});
+
+// ---------- nest maintenance (merge/FACTS-tasks.md) ----------
+const maintOut = w => { let n = 0; for (const a of w.ants) if (a.role === "maint" && w.isOut(a)) n++; return n; };
+const wholeDay = (w, kind = "ant", each) => {        // to the end of the day's work outside
+  let guard = 0;
+  while (!(w.day > 0 && w.today.over && !w.ants.some(a => w.isOut(a))) && guard++ < 300000) { if (kind === "ant") w.step(0.5); else w.stepColony(5); if (each) each(); }
+};
+const nextDawn = (w, kind = "ant") => {
+  if (kind === "ant") w.skipNight(); else w.stepColony((w.p.sunrise - 300 - w.clock + H.DAY) % H.DAY);
+  const d = w.day; let guard = 0; while (w.day === d && guard++ < 5000) { if (kind === "ant") w.step(0.5); else w.stepColony(5); }
+};
+// For each day after the first: the share of that day's rubbish that is out the same day, and by the end of the next.
+// (The first day has no rubbish left over from the day before, so it is left out, as the field counts would leave it.)
+const rubbishShares = (seed, days, options, kind) => {
+  const w = new World(seed, options), same = [], byNext = []; let most = 0, seeds = 0;
+  for (let d = 1; d <= days; d++) {
+    wholeDay(w, kind, () => { most = Math.max(most, maintOut(w)); });
+    const today = w.husks.at(-1), yesterday = w.husks.at(-2);
+    if (d > 1) { same.push(1 - today.left / today.made); seeds += w.today.seeds; }
+    if (d > 2) byNext.push(1 - yesterday.left / yesterday.made);
+    if (d < days) nextDawn(w, kind);
+  }
+  return { w, same: mean(same), byNext: mean(byNext), most, seeds: seeds / (days - 1) };
+};
+const pct = x => Math.round(x * 100) + "%";
+let usual = null;                                // seed 3, four days, as the colony comes: used by several checks
+
+test("tasks 7 and 14. nest maintenance outside comes in two bursts, in trips under two minutes, with never more than 50 workers out", () => {
+  const w = new World(3); wholeDay(w); nextDawn(w);
+  const p = w.p, starts = [], S2 = S; let most = 0, busy = 0;
+  const t0 = w.time, n0 = w.maintTimes.length;
+  wholeDay(w, "ant", () => { most = Math.max(most, maintOut(w)); for (const a of w.ants) if (a.role === "maint" && a.state !== S2.IDLE) busy += 0.5; });
+  for (const t of w.maintTimes.slice(n0)) starts.push(t - w.today.start);          // seconds after sunrise
+  const firstEnd = p.maintDawn + p.maintDawnFor, first = starts.filter(t => t < firstEnd + 1).length, last = starts.filter(t => t > 4 * HOUR).length;
+  const between = starts.filter(t => t > firstEnd + 1 && t <= 4 * HOUR).length, secondFrom = Math.min(...starts.filter(t => t > 4 * HOUR));
+  assert(first >= 20 && last >= 60, `there should be work in both bursts: ${first} loads early, ${last} late`);
+  assert(between === 0, `${between} loads were carried out in the middle of the morning`);
+  assert(starts.every(t => t >= p.maintDawn), "nobody should start before the first burst");
+  assert(w.today.over && secondFrom > 4 * HOUR && secondFrom < 5.2 * HOUR, "the second burst should come as the morning ends: it began " + (secondFrom / HOUR).toFixed(2) + " h after sunrise");
+  const trip = busy / starts.length;
+  assert(trip < p.shortTrips || trip < 120, `a trip should last under two minutes: ${trip.toFixed(0)} s`);
+  assert(most >= 3 && most * p.standIn <= 50, `at most ${most} out at once, standing for ${most * p.standIn}`);
+  assert(w.ants.filter(a => a.role === "maint").every(a => !a.carrying && a.tripsToday === 0), "a nest maintenance worker never forages or carries a seed");
+  return `${first} loads before foraging and ${last} as it ends, none between; ${trip.toFixed(0)} s a trip; at most ${most} out at once (${most * p.standIn} real)`;
+});
+
+test("tasks 8. most rubbish is out the day it comes in and four fifths by the end of the next; what is left stays below", () => {
+  const got = [];
+  for (const seed of [3, 5]) {
+    const r = rubbishShares(seed, 4); if (seed === 3) usual = r;
+    assert(r.same > 0.53 && r.same < 0.75, `seed ${seed}: ${pct(r.same)} out the same day (measured 63%)`);
+    assert(r.byNext > 0.72 && r.byNext < 0.88, `seed ${seed}: ${pct(r.byNext)} out by the end of the next day (measured 80%)`);
+    assert(r.w.buried > 0 && r.w.husks.length <= r.w.p.rubbishDays, "rubbish older than that should be left below, and counted");
+    const made = r.w.husks.reduce((s, c) => s + c.made, 0) + r.w.buried + 0, out = r.w.midden;
+    assert(out > 400 && r.w.litter.filter(q => q.kind === "husk").length > 300, "the rubbish should be on the midden: " + out);
+    got.push(`${pct(r.same)} and ${pct(r.byNext)}`);
+  }
+  // a day with no foraging: a little still goes out
+  const quiet = new World(3, { takeAway: "both" }); wholeDay(quiet); nextDawn(quiet); wholeDay(quiet);
+  assert(quiet.today.departures === 0 && quiet.today.soilOut >= 5 && quiet.today.maintTrips <= 60 && quiet.today.husksOut === 0, `with no foraging: ${quiet.today.soilOut} loads of soil, ${quiet.today.husksOut} of rubbish`);
+  return `same day and by the next: ${got.join("; ")} (measured 63% and 80%); with no foraging, ${quiet.today.soilOut} loads of soil still go out`;
+});
+
+test("tasks 9 and 15. the midden grows with the seeds brought home, but more foraging does not clear a larger share", () => {
+  const few = rubbishShares(3, 4, { seedDensity: 2 }), many = rubbishShares(3, 4, { seedDensity: 10 });
+  assert(few.seeds < usual.seeds * 0.8 && many.seeds > usual.seeds * 1.1, "the three colonies should bring home different amounts");
+  assert(few.w.midden < usual.w.midden * 0.8 && many.w.midden > usual.w.midden * 1.05, `the midden should grow with the seeds: ${few.w.midden}, ${usual.w.midden}, ${many.w.midden}`);
+  assert(many.same < usual.same + 0.08 && Math.abs(many.same - few.same) < 0.2, `share out the same day: ${pct(few.same)} with few seeds, ${pct(usual.same)}, ${pct(many.same)} with many`);
+  assert(many.most * 5 <= 60, "even with many seeds no more than about 50 should be out at once: " + many.most * 5);
+  return `seeds a day ${Math.round(few.seeds)}, ${Math.round(usual.seeds)}, ${Math.round(many.seeds)}: midden ${few.w.midden}, ${usual.w.midden}, ${many.w.midden} loads; share out the same day ${pct(few.same)}, ${pct(usual.same)}, ${pct(many.same)}`;
+});
+
+test("nest maintenance: colony time carries out about the same share as ant time, and changing clocks loses no load", () => {
+  const c = rubbishShares(3, 4, {}, "colony");
+  assert(Math.abs(c.same - usual.same) < 0.1 && Math.abs(c.byNext - usual.byNext) < 0.1, `colony time ${pct(c.same)} and ${pct(c.byNext)}; ant time ${pct(usual.same)} and ${pct(usual.byNext)}`);
+  // change clocks in the middle of the second burst
+  const w = new World(8); until(w, 10.75); const book = () => w.soil + w.rubbish + w.midden + w.moundSoil + w.buried + w.ants.filter(a => a.load).length;
+  const carrying = w.ants.filter(a => a.load).length, before = book();
+  w.stepColony(60);
+  assert(carrying > 0 && w.ants.every(a => !a.load && (a.role !== "maint" || a.state === S.IDLE)), "going to colony time, loads in hand should be put down");
+  w.run(120);
+  assert(book() >= before && w.ants.some(a => a.role === "maint" && a.state !== S.IDLE), "and back in ant time the work should go on");
+  return `colony time ${pct(c.same)} and ${pct(c.byNext)}; ant time ${pct(usual.same)} and ${pct(usual.byNext)}`;
+});
+
+test("a nest maintenance worker taken in hand carries its load to the midden, puts it down there, and goes home", () => {
+  const w = new World(12); until(w, 10.8);
+  let a = null, guard = 0; while (!a && guard++ < 4000) { w.step(0.5); a = w.ants.find(a => a.role === "maint" && a.state === S.CARRY && a.load === "husk") || null; }
+  assert(a, "no nest maintenance worker came out with rubbish");
+  w.take(a); const x0 = a.x, y0 = a.y, midden0 = w.midden; w.run(10);
+  assert(a.manual && a.load === "husk" && a.x === x0 && a.y === y0, "with nothing pressed it should stand still with its load");
+  const steer = (goal, done) => { let n = 0; while (!done() && n++ < 20000) { const g = goal(), d = Math.atan2(Math.sin(Math.atan2(g.y - a.y, g.x - a.x) - a.h), Math.cos(Math.atan2(g.y - a.y, g.x - a.x) - a.h)); a.inTurn = Math.max(-2, Math.min(2, d * 4)); a.inFwd = Math.abs(d) < 0.5 ? 1 : 0; w.step(0.1); } a.inFwd = a.inTurn = 0; return n; };
+  steer(() => w.middenXY, () => !a.load);
+  assert(!a.load && a.state === S.HOME && Math.hypot(a.x - w.middenXY.x, a.y - w.middenXY.y) < 0.1, "at the midden it should put its load down");
+  w.run(5); assert(w.isOut(a) && a.manual, "then it should wait to be steered home");
+  const walk = steer(() => ({ x: 0, y: 0 }), () => !w.isOut(a));
+  assert(!w.isOut(a), "at the entrance it should go down"); w.run(10);
+  assert(a.state === S.IDLE || a.state === S.UP || w.isOut(a), "and be a nest maintenance worker like any other again");
+  w.release(a);
+  // soil is put down a few centimeters out
+  const v = new World(12); v.run(START + v.p.maintDawn); let b = null; guard = 0; while (!b && guard++ < 4000) { v.step(0.5); b = v.ants.find(a => a.role === "maint" && a.state === S.CARRY && a.load === "soil") || null; }
+  assert(b, "no nest maintenance worker came out with soil");
+  v.take(b); b.inFwd = 1; let n = 0; while (b.load && n++ < 600) v.step(0.1);
+  const far = Math.hypot(b.x, b.y);
+  assert(!b.load && far > 0.05 && far < 0.15, "soil should be put down a few centimeters from the entrance: " + far.toFixed(3) + " m");
+  return `the midden is ${Math.round(100 * Math.hypot(w.middenXY.x, w.middenXY.y))} cm out; home in ${Math.round(walk / 10)} s; soil put down ${Math.round(far * 100)} cm out`;
 });
 
 test("FACTS: every setting says where it comes from, or says it is unchecked", () => {
