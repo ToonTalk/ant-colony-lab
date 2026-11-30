@@ -796,7 +796,7 @@ await test("harvester ants: meetings are drawn on the map and in the nest, a tou
   return `${s.on.met} meetings by 6:54, ${s.on.inside} of the latest ${s.on.inside + s.on.outside} in the entrance chamber`;
 });
 
-await test("harvester ants: Every ant shows the whole outside workforce, which forages by the measured rate rule; the lab can set the size and the rule", async () => {
+await test("harvester ants: Every ant shows the whole outside workforce, which forages by the same meetings rule; the lab can set the size and the rule", async () => {
   const s = await run(`${HSTEP} setEngine("harvester"); hSpeed = 10; hShowSpeed();
     const pressed = () => $("z-five").getAttribute("aria-pressed") + "/" + $("z-all").getAttribute("aria-pressed");
     const before = { ants: colony.world.ants.length, pressed: pressed(), rule: colony.world.p.leaveRule };
@@ -807,9 +807,12 @@ await test("harvester ants: Every ant shows the whole outside workforce, which f
     hSync(); render();
     const seeds0 = w.seeds.length; hDrop({ x: colony.W / 2 + 160, y: colony.H / 2 }, 45);
     const run1 = { clock: w.clockText(), departures: w.today.departures, out: w.ants.filter(a => w.isOut(a)).length, drawn: colony.ants.filter(v => !v.hidden).length, pile: w.seeds.length - seeds0,
-      feels: hSense().split("\\n").find(l => l.startsWith("Ants:")), prompt: /leave by the rule measured in the field/.test(harvesterPrompt()) && /every ant that works outside is shown/.test(harvesterPrompt()),
+      feels: hSense().split("\\n").find(l => l.startsWith("Ants:")), prompt: !/leave by the rule measured in the field/.test(harvesterPrompt()) && /every ant that works outside is shown/.test(harvesterPrompt()),
       story: a3Story(w.ants.find(a => a.role === "forager" && a.state === Harvester.S.CHAMBER) || { role: "forager", state: Harvester.S.CHAMBER, e: 0 }, w) };
-    $("b-clear").click(); const kept = { ants: colony.world.ants.length, standIn: colony.world.p.standIn };
+    // the rate rule is no longer what Every ant starts with, but a colony given it still says so
+    colony = colonies.harvester = makeHarvester(7, { standIn: 1, leaveRule: "rate" });
+    const byRate = { prompt: /leave by the rule measured in the field/.test(harvesterPrompt()), story: a3Story({ role: "forager", state: Harvester.S.CHAMBER, e: 0 }, colony.world) };
+    $("b-clear").click(); const kept = { ants: colony.world.ants.length, standIn: colony.world.p.standIn, rule: colony.world.p.leaveRule };
     $("z-five").click(); showPopulation(); const back = { ants: colony.world.ants.length, pressed: pressed(), slider: $("n-ants").max, rule: colony.world.p.leaveRule };
     // the lab: a starter question that holds two settings at other than the usual
     location.hash = "#science"; await new Promise(r => setTimeout(r, 100)); $("sk-harvester").click();
@@ -817,13 +820,14 @@ await test("harvester ants: Every ant shows the whole outside workforce, which f
     const lab = { a: $("s-a").value, av: $("s-a-values").value, standIn: $("f-standIn").value, rule: $("f-leaveRule").value, reps: $("s-reps").value, measure: $("s-measure").value };
     $("sk-classic").click(); location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
     setEngine("classic"); showPopulation();
-    return { before, big, run1, kept, back, lab, classicSlider: $("n-ants").max };`);
+    return { before, big, run1, byRate, kept, back, lab, classicSlider: $("n-ants").max };`);
   assert(s.before.ants === 138 && s.before.pressed === "true/false" && s.before.rule === "meetings", JSON.stringify(s.before));
-  assert(s.big.ants === 690 && s.big.foragers === 600 && s.big.standIn === 1 && s.big.rule === "rate" && s.big.pressed === "false/true" && s.big.slider === "800" && s.big.shown === "690" && s.big.maxa >= 700, JSON.stringify(s.big));
+  assert(s.big.ants === 690 && s.big.foragers === 600 && s.big.standIn === 1 && s.big.rule === "meetings" && s.big.pressed === "false/true" && s.big.slider === "800" && s.big.shown === "690" && s.big.maxa >= 700, JSON.stringify(s.big));
   assert(/every ant that works outside shown: about 700/.test(s.big.tip), s.big.tip);
   assert(s.run1.departures > 150 && s.run1.out > 100 && s.run1.drawn === s.run1.out && s.run1.pile === 225, "it should be foraging by 6:45, and a pile should be five times as many seeds: " + JSON.stringify({ ...s.run1, feels: 0, story: 0 }));
-  assert(/which is every one of my ants that works outside/.test(s.run1.feels) && s.run1.prompt && /the likelier it is to be the next to go/.test(s.run1.story), s.run1.feels + " / " + s.run1.story);
-  assert(s.kept.ants === 690 && s.kept.standIn === 1, "New ground should keep the size chosen: " + JSON.stringify(s.kept));
+  assert(/which is every one of my ants that works outside/.test(s.run1.feels) && s.run1.prompt && /It goes out when it has met 2 ants coming in from outside/.test(s.run1.story), s.run1.feels + " / " + s.run1.story);
+  assert(s.byRate.prompt && /the likelier it is to be the next to go/.test(s.byRate.story), "a colony given the rate rule should say so: " + JSON.stringify(s.byRate));
+  assert(s.kept.ants === 690 && s.kept.standIn === 1 && s.kept.rule === "meetings", "New ground should keep the size chosen: " + JSON.stringify(s.kept));
   assert(s.back.ants === 138 && s.back.pressed === "true/false" && s.back.slider === "160" && s.back.rule === "meetings" && s.classicSlider === "160", JSON.stringify(s.back));
   assert(s.lab.a === "foragers" && s.lab.standIn === "1" && s.lab.rule === "meetings" && s.lab.reps === "6" && s.lab.measure === "tripsReal", JSON.stringify(s.lab));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));

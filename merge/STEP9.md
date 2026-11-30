@@ -105,7 +105,7 @@ Why the per-ant rule does not help: once foraging is under way, a forager back f
 
 ## Where it is
 
-- **Every ant** still starts with the rate rule, as Ken decided on 30 November. The mended rule can be chosen for it in the lab. Whether Every ant should now use it too is Ken's call.
+- **Every ant** now starts with the mended rule too (Ken, 30 November, after this step was reported), so the two buttons under the picture differ only in scale. The rate rule is still a choice in the lab, and still runs the fast clock.
 - The lab's starter "Is a bigger colony steadier?" now uses the meetings rule, with six repeats (the lab's limit). Six is too few to settle it.
 - `src/harvester.js`: `_meet`, `_meetOne`, `_behindIt`, `_comeBehind`, `_meetMaintOne`, `dropBead`, and the entrance chamber case in `_stepAnt`.
 - The table of facts has 128 entries: 52 measured, 22 derived, 54 unchecked. Two new sources (Greene and Gordon 2007b; Davidson and others 2016) and two new facts.

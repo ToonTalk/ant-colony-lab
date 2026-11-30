@@ -10,10 +10,10 @@ const colonies = {};                       // one of each kind, kept while the o
 const hWorld = () => colony.world;
 
 // The colony shown: one ant for five real ones (about 140 ants), or every ant that works outside (about 700). The
-// larger one uses the leaving rule that was fitted to counts in the field (Ken's choice, 30 November). Since step nine
-// the rule about one ant's meetings works at either scale too (merge/STEP9.md), and the lab can set it for both.
+// two differ only in scale: since step nine the rule about one ant's meetings works at either (merge/STEP9.md), and
+// both start with it (Ken's choice, 30 November). The rule fitted to counts in the field is a choice in the lab.
 let hScale = 5;
-const hColonyOptions = () => hScale === 1 ? { standIn: 1, leaveRule: "rate" } : {};
+const hColonyOptions = () => hScale === 1 ? { standIn: 1 } : {};
 function hShowScale() { for (const [id, n] of [["z-five", 5], ["z-all", 1]]) { $(id).setAttribute("aria-pressed", String(hScale === n)); $(id).classList.toggle("ghost", hScale !== n); } }      // the one chosen is filled in
 function hSetScale(n) {
   if (labBusy || n === hScale || colony.kind !== "harvester") return;
