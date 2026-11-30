@@ -17,6 +17,7 @@ const Harvester = (() => {
   const SOURCES = {
     das2025: { cite: "Das & Gordon 2025", title: "The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137", link: "https://doi.org/10.1007/s00040-025-01055-9" },
     gordon1986: { cite: "Gordon 1986", title: "The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" },
+    gordonTalk2003: { cite: "Gordon 2003, TED talk", title: "The emergent genius of ant colonies. A talk given at TED in 2003", link: "https://www.ted.com/talks/deborah_gordon_the_emergent_genius_of_ant_colonies" },
     gordon1989: { cite: "Gordon 1989", title: "Dynamics of task switching in harvester ants. Animal Behaviour 38: 194", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" },
     gordonMehdiabadi1999: { cite: "Gordon & Mehdiabadi 1999", title: "Encounter rate and task allocation in harvester ants. Behavioral Ecology and Sociobiology 45: 370", link: "https://web.stanford.edu/~dmgordon/previous/GordonMehdiabadi1999.pdf" },
     wagner1998: { cite: "Wagner et al. 1998", title: "Task-related differences in the cuticular hydrocarbon composition of harvester ants, Pogonomyrmex barbatus. Journal of Chemical Ecology 24: 2021", link: "https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf" },
@@ -67,7 +68,12 @@ const Harvester = (() => {
     { id: "rubbishWhat", value: true, unit: "", grade: M, says: "The rubbish is mostly seed husks. Nest maintenance workers put it on the midden, a refuse pile on the nest mound, which also holds dead ants and bits of rock and soil.", sources: ["das2025", "gordonMehdiabadi1999"] },
     { id: "rubbishFast", value: [0.63, 0.8], unit: "share", grade: M, says: "Most food rubbish leaves the nest the day it comes in: 63% the same day and 80% by the end of the next, in a dry year. About a fifth was not seen to come out at all.", sources: ["das2025"] },
     { id: "shortTrips", value: 120, unit: "s", grade: M, says: "Except for foragers, most trips outside the nest last under two minutes.", sources: ["gordon1989"] },
-    { id: "towardForaging", value: true, unit: "", grade: M, says: "Nest maintenance workers are the youngest of the ants that work outside, and foragers the oldest. A nest maintenance worker may become a forager or a patroller when more are needed; a forager does not go back. This page does not show ants changing task yet.", sources: ["das2025", "gordon1989"] },
+    { id: "towardForaging", value: true, unit: "", grade: M, says: "Nest maintenance workers are the youngest of the ants that work outside, and foragers the oldest. A nest maintenance worker may become a forager or a patroller when more are needed; a forager does not go back.", sources: ["das2025", "gordon1989"] },
+    { id: "switchFood", value: true, unit: "", grade: M, says: "When piles of seed were put out early in the morning and kept topped up, ants that had been patrolling, doing nest maintenance or working on the midden joined in carrying the food home. Ants marked as foragers were not seen to take up any other task.", sources: ["gordon1989"] },
+    { id: "sinkAndSource", value: true, unit: "", grade: M, says: "Gordon's own summary: foraging acts as a sink and the ants inside the nest as a source. When more nest maintenance is needed nobody switches back to it; the extra workers come up from inside.", sources: ["gordon1989", "gordonTalk2003"] },
+    { id: "newFromInside", value: true, unit: "", grade: M, says: "New nest maintenance workers come up from among the ants inside the nest, probably younger ones. Once out, they too will patrol or forage if more are wanted.", sources: ["gordon1989"] },
+    { id: "youngColonies", value: true, unit: "", grade: M, says: "In colonies about two years old, nest maintenance workers were more likely to be seen foraging than doing nest maintenance, even with nothing changed. This page shows only a grown colony.", sources: ["gordon1989"] },
+    { id: "meetingsAreTheSignal", value: true, unit: "", grade: M, says: "An ant can tell another's task by touch, from the wax on its skin, and how often it meets ants of one task changes what it does. Nobody has measured how many meetings it takes.", sources: ["wagner1998", "gordonMehdiabadi1999"] },
 
     // ---- settings the engine uses ----
     { id: "foragers", value: 120, unit: "ants", grade: D, set: true, lab: { min: 20, max: 160, whole: true, name: "Foragers at the start", short: "Foragers", values: "30, 60, 120, 160" },
@@ -130,6 +136,12 @@ const Harvester = (() => {
     { id: "newestFirst", value: true, unit: "", grade: D, set: true, says: "The newest rubbish goes out first, and loose soil before any rubbish. The first is how the authors read their counts; the second is their suggestion for a year of floods.", sources: ["das2025"] },
     { id: "soilDrop", value: [0.05, 0.12], unit: "m", grade: M, set: true, says: "Soil is put down a few centimeters from the entrance.", sources: ["wagner1998"] },
     { id: "middenAt", value: 0.35, unit: "m", grade: U, set: true, says: "The midden is put 35 cm from the entrance here. It is on the nest mound; where on the mound was not found.", sources: ["gordonMehdiabadi1999"] },
+    // changing task
+    { id: "drawMaint", value: [6, 30], unit: "meetings", grade: U, set: true, says: "How many meetings, close together, with foragers coming in along a pile's scent trail it takes to send an idle nest maintenance worker out as a forager. Each worker has its own number in this range. The rule and the numbers are this page's guess: the paper counted sightings of marked ants, not ants, and about two thirds of the sightings of marked nest maintenance workers were of foraging.", sources: ["gordon1989"] },
+    { id: "drawPatrol", value: [14, 40], unit: "meetings", grade: U, set: true, says: "The same for a resting patroller, which takes more: patrollers turned to foraging in some colonies and kept patrolling in others. A guess.", sources: ["gordon1989"] },
+    { id: "fillFromMaint", value: true, unit: "", grade: U, set: true, says: "At sunrise a lost patroller's place is taken by the nest maintenance worker longest at its task, and that worker's place by an ant from inside. Who really takes a lost patroller's place was not found; nest maintenance workers are the ones seen to turn to patrolling.", sources: ["gordon1989"] },
+    { id: "startInMaint", value: true, unit: "", grade: U, set: true, says: "When the colony shown grows by an ant, the new one starts in nest maintenance and the worker longest at that task goes on to foraging. That is the usual account of the order of tasks. It has not been measured by age.", sources: ["das2025", "gordon1989"] },
+    { id: "maxShown", value: 200, unit: "ants", grade: U, set: true, says: "The page never shows more than this many ants. When it is full no ant turns to foraging for a pile, because the place it left would be filled from inside. A limit of the page: no ant here dies of age yet." },
     // colony time: the published rate rule
     { id: "rateQ", value: 0.05, unit: "per forager leaving", grade: M, set: true, says: "The rate rule: each forager that leaves lowers the leaving rate by 0.05.", sources: ["prabhakar2012"] },
     { id: "rateC", value: 0.15, unit: "per forager returning", grade: M, set: true, says: "The rate rule: each forager that returns with food raises the leaving rate. Fitted for each trial between 0.01 and 0.25.", sources: ["prabhakar2012"] },
@@ -163,6 +175,9 @@ const Harvester = (() => {
     IDLE: 13, UP: 14, CARRY: 15 };       // a nest maintenance worker: inside with nothing to carry, coming up the tunnel with a load, outside with it
   const OUTSIDE = new Set([S.OUT, S.SEARCH, S.PICK, S.HOME, S.PATROL, S.TRIP, S.CARRY]);
   const DAY = 86400, CELL = 0.25, SCENT = 0.1;
+  // Which way an ant may change task (measured: Gordon 1989). An ant comes up from inside as a nest maintenance
+  // worker, may go on to patrol, and may end as a forager. Never back.
+  const NEXT = { maint: ["mound", "trail", "forager"], mound: ["forager"], trail: ["forager"], forager: [] };
 
   function makeRng(seed) {
     let a = seed >>> 0;
@@ -185,7 +200,8 @@ const Harvester = (() => {
       this.seeds = []; this.bodies = []; this.spiders = []; this.events = []; this.trips = [];
       this.depTimes = []; this.retTimes = []; this.held = [];
       this.holdReturns = false; this._pileId = 0;
-      this.delivered = 0; this.tally = { born: 0, starved: 0, wished: 0, eaten: 0, promoted: 0, departures: 0, emptyTrips: 0 };
+      this.delivered = 0; this.tally = { born: 0, starved: 0, wished: 0, eaten: 0, promoted: 0, departures: 0, emptyTrips: 0, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0 };
+      this.changes = [];                                   // every change of task: { t, day, id, from, to, why }
       this.dead = false; this.appetite = 1;
       this.alpha = 0; this._slotAcc = 0; this._lastD = 0;
       this._setArena(p.arenaW, p.arenaH);
@@ -316,21 +332,18 @@ const Harvester = (() => {
         wakeAt: Infinity, seen: 0, need: 1, tripsToday: 0, plan: "", dir: -1, ring: 0,     // patrollers
         tA: 0, tF: 0, tE: 0, willCarry: false, readyAt: 0, sx: 0, sy: 0,                    // colony time
         manual: false, inFwd: 0, inTurn: 0, atEdge: false,                                   // steered by hand (see take)
+        since: this.day, was: null, why: "", changed: 0,                                     // the day it took up its task, and the task it had before
       };
       this.ants.push(a);
       return a;
     }
     count(role) { let n = 0; for (const a of this.ants) if (a.role === role) n++; return n; }
     isOut(a) { return OUTSIDE.has(a.state); }
-    _blankDay() { return { maintTrips: 0, soilOut: 0, husksOut: 0, husksMade: 0, maintSaid: 0, seeds: 0, departures: 0, nmpOut: false, nmpReturns: 0, tpReturns: 0, opened: false, openDirs: [], over: false, firstForager: null, start: this.time }; }
+    _blankDay() { return { maintToForager: 0, patrolToForager: 0, maintToPatrol: 0, cameUp: 0, drawSaid: false, maintTrips: 0, soilOut: 0, husksOut: 0, husksMade: 0, maintSaid: 0, seeds: 0, departures: 0, nmpOut: false, nmpReturns: 0, tpReturns: 0, opened: false, openDirs: [], over: false, firstForager: null, start: this.time }; }
     _newDay() {
       const p = this.p;
       this.day++; this.today = this._blankDay(); this.alpha = 0; this._lastD = 0;
-      // patrollers lost yesterday are replaced from inside the nest (how ants change task comes with a later fact sheet)
-      for (const [role, want] of [["mound", p.moundPatrollers], ["trail", p.trailPatrollers]])
-        for (let n = this.count(role); n < want && this.count("forager") > 0; n++) { this._newAnt(role); this.tally.promoted++; }
-      // lost nest maintenance workers are made up from the ants inside, which this page does not show
-      for (let n = this.count("maint"); n < p.maintWorkers && this.count("forager") > 0; n++) { this._newAnt("maint"); this.tally.promoted++; }
+      this._fillPlaces();
       // rubbish: today's gets a heap of its own, and what was not carried out by the end of the next day stays below
       while (this.husks.length && this.husks[0].day <= this.day - p.rubbishDays) { const old = this.husks.shift(); this.buried += old.left; this.rubbish -= old.left; }
       this.husks.push({ day: this.day, made: 0, left: 0 });
@@ -370,6 +383,56 @@ const Harvester = (() => {
       if (this._soilAcc >= 1) { const n = Math.floor(this._soilAcc); this._soilAcc -= n; this.soil += n; }
       this._burst = this.maintBurst();
       this._economy(dt);
+    }
+
+    // ---------- changing task (merge/FACTS-tasks.md, merge/STEP5.md) ----------
+    // An ant changes task only while it is inside with nothing in hand, and only the way NEXT allows.
+    canChange(a, to) { return NEXT[a.role].includes(to) && (a.state === S.IDLE || a.state === S.REST); }
+    changeTask(a, to, why) {
+      if (!this.canChange(a, to)) return false;
+      const from = a.role, key = (from === "maint" ? "maint" : "patrol") + (to === "forager" ? "ToForager" : "ToPatrol");
+      a.was = from; a.role = to; a.since = this.day; a.changed = this.time; a.why = why; a.load = null;
+      a.wentDown = false; a.tripsToday = 0; a.seen = 0; a.e = 0; a.mem = null; a.dir = -1; a.plan = "";
+      if (to === "forager") { a.state = S.DEEP; a.readyAt = this.time; }
+      else { a.state = S.REST; a.need = 1 + ((this.rand() * 2) | 0); a.wakeAt = to === "mound" ? this.time + this.rand() * 480 : Infinity; }
+      this.tally[key]++; this.today[key]++;
+      this.changes.push({ t: this.time, day: this.day, id: a.id, from, to, why }); if (this.changes.length > 600) this.changes.splice(0, 200);
+      return true;
+    }
+    // the nest maintenance worker longest at its task, among those idle inside and not in anyone's hand
+    _eldestMaint(not) {
+      let best = null;
+      for (const a of this.ants) if (a !== not && a.role === "maint" && a.state === S.IDLE && !a.manual && (!best || a.since < best.since || (a.since === best.since && a.id < best.id))) best = a;
+      return best;
+    }
+    // THE RULE at sunrise (a guess, see fillFromMaint): empty places are filled from the task before. A lost patroller's
+    // place goes to a nest maintenance worker; a nest maintenance worker's place goes to an ant from inside the nest,
+    // where most of the colony is and where this page does not look. A colony with no forager left fills nothing.
+    _fillPlaces() {
+      const p = this.p;
+      if (this.count("forager") === 0) return;
+      for (const [role, want] of [["mound", p.moundPatrollers], ["trail", p.trailPatrollers]])
+        for (let n = this.count(role); n < want; n++) {
+          const a = p.fillFromMaint ? this._eldestMaint() : null;
+          if (!a || !this.changeTask(a, role, "place")) { this._newAnt(role); this.tally.promoted++; this.today.cameUp++; }
+        }
+      for (let n = this.count("maint"); n < p.maintWorkers; n++) { this._newAnt("maint"); this.tally.promoted++; this.today.cameUp++; }
+    }
+    // THE RULE for a find of food (a guess, see drawMaint): meetings with foragers coming in along a pile's scent trail
+    // stir an idle nest maintenance worker or a resting patroller, as meetings stir a waiting forager. Each has its own
+    // number of meetings, close together, that sends it out as a forager. Its number is fixed by which ant it is.
+    _bar(a) { const r = a.role === "maint" ? this.p.drawMaint : this.p.drawPatrol; return r[0] + (r[1] - r[0]) * ((a.id * 0.6180339887) % 1); }
+    _drawToFood() {
+      const p = this.p, d = this.today, chance = Math.min(1, p.meetChance * p.humidity), full = this.ants.length >= p.maxShown;
+      for (const b of this.ants) {
+        if (b.role === "forager" || (b.state !== S.IDLE && b.state !== S.REST)) continue;
+        b.e += this._binomial(p.standIn, chance);
+        if (full || d.over || b.e < this._bar(b)) continue;
+        const from = b.role;
+        if (!this.changeTask(b, "forager", "food")) continue;
+        this._wait(b); b.recruited = true; b.e = p.leaveAt * 1.5;      // it goes out with the next of them, along the trail
+        if (!d.drawSaid) { d.drawSaid = true; this.note(from === "maint" ? "A nest maintenance worker has gone out as a forager, to the pile of seeds." : "A patroller has gone out as a forager, to the pile of seeds."); }
+      }
     }
 
     // ---------- nest maintenance: soil and rubbish carried out (merge/FACTS-tasks.md) ----------
@@ -413,6 +476,7 @@ const Harvester = (() => {
       if (!(d.maintSaid & this._burst)) { d.maintSaid |= this._burst; this.note(this._burst === 1 ? "Nest maintenance workers are carrying soil out." : "Nest maintenance workers are clearing the morning's rubbish to the midden."); }
     }
     _restMaint(a, dt) {
+      if (a.e) a.e = a.e < 0.01 ? 0 : a.e * this._decay;
       if (this.rand() >= this._maintChance(dt)) return;
       const kind = this._takeLoad(); if (!kind) return;
       a.load = kind; a.state = S.UP; a.t = this.p.tunnelTime;
@@ -462,7 +526,16 @@ const Harvester = (() => {
       } else if (this.pantry > this.pantryMax * 0.05) { this.starveAcc = 0; this.starvingFor = 0; }
       if (!this.ants.length && this.pantry < p.eggCost) { this.dead = true; this.note("The colony has died."); }
     }
-    hatch() { const a = this._newAnt("forager"); a.born = this.time; this.tally.born++; return a; }
+    // The colony shown grows by one. THE RULE (a guess, see startInMaint): the new ant comes up from inside as a nest
+    // maintenance worker, and the one longest at that task goes on to foraging. Returns the new forager.
+    hatch() {
+      this.tally.born++;
+      if (!this.p.startInMaint) { const a = this._newAnt("forager"); a.born = this.time; return a; }
+      const old = this._eldestMaint(), a = this._newAnt("maint"); a.born = this.time;
+      const mover = old || a;
+      this.changeTask(mover, "forager", "grown");
+      return mover;
+    }
     _dies(i, why) {
       const a = this.ants[i]; this.ants.splice(i, 1);
       if (this.isOut(a)) { this.bodies.push({ x: a.x, y: a.y, h: a.h, walked: a.walked, carrying: a.carrying, t: 0 }); if (a.carrying) this._addSeed(a.x, a.y, 0); }
@@ -555,6 +628,7 @@ const Harvester = (() => {
       if (a.carrying) {
         a.carrying = false; this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1); this._husk();
         this._meet(a.lays);
+        if (a.lays) this._drawToFood();
         a.lays = false; a.state = S.UNLOAD; a.t = p.unloadTime * (0.7 + 0.6 * this.rand());
       } else { this.tally.emptyTrips++; this._wait(a); }
     }
@@ -718,6 +792,7 @@ const Harvester = (() => {
     // ---------- patrollers ----------
     _restPatroller(a) {
       const p = this.p, d = this.today;
+      if (a.e) a.e = a.e < 0.01 ? 0 : a.e * this._decay;
       if (!this.patrolling || this.day === 0) return;
       if (a.role === "mound") {
         if (this.time < a.wakeAt) return;
@@ -1054,5 +1129,5 @@ const Harvester = (() => {
     }
   }
 
-  return { World, S, FACTS, SOURCES, DEFAULTS, fact, cite, describe, DAY, SCENT };
+  return { World, S, FACTS, SOURCES, DEFAULTS, NEXT, fact, cite, describe, DAY, SCENT };
 })();

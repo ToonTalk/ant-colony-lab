@@ -373,6 +373,99 @@ test("a nest maintenance worker taken in hand carries its load to the midden, pu
   return `the midden is ${Math.round(100 * Math.hypot(w.middenXY.x, w.middenXY.y))} cm out; home in ${Math.round(walk / 10)} s; soil put down ${Math.round(far * 100)} cm out`;
 });
 
+// ---------- changing task (merge/FACTS-tasks.md, merge/STEP5.md) ----------
+const patroller = r => r === "mound" || r === "trail";
+// Gordon 1989's way of making more foraging: seed put out early where it will be found, and kept topped up until 8:30.
+// Run on the colony's second morning, with every ant marked by its task at sunrise. Colonies were watched every ten
+// minutes, and each marked ant seen outside was counted by what it was then doing: those sightings are kept too.
+const foodMorning = (seed, keepUp, options = {}) => {
+  const w = new World(seed, { layPerDay: 0, ...options }); wholeDay(w); nextDawn(w);
+  const mark = new Map(w.ants.map(a => [a.id, a.role])), seen = { maint: { maint: 0, forager: 0 }, patrol: { patrol: 0, forager: 0 } };
+  let spot = null, piles = 0, look = 0, at830 = null;
+  while (!(w.today.over && !w.ants.some(a => w.isOut(a)))) {
+    w.step(0.5);
+    if (!spot && w.today.firstForager !== null) {       // where a forager is searching, near the nest
+      const a = w.ants.filter(a => a.state === S.SEARCH && Math.hypot(a.x, a.y) < 2 && Math.hypot(a.x, a.y) > 1).sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y))[0];
+      if (a) spot = { x: a.x, y: a.y };
+    }
+    if (spot && (keepUp ? w.clock < 8.5 * HOUR : piles === 0) && w.piles().reduce((s, q) => s + q.n, 0) < 15) { w.addPile(spot.x, spot.y, 45); piles++; }
+    if (!at830 && w.clock >= 8.5 * HOUR) at830 = { maint: w.today.maintToForager, patrol: w.today.patrolToForager };
+    if (w.time >= look) { look = w.time + 600; for (const a of w.ants) { const was = mark.get(a.id); if (was && was !== "forager" && w.isOut(a)) seen[patroller(was) ? "patrol" : "maint"][patroller(a.role) ? "patrol" : a.role]++; } }
+  }
+  return { w, mark, piles, at830, seen };
+};
+
+test("tasks 1 and 3. left alone, every ant has the same task the next day; and no ant can go back from foraging", () => {
+  const w = new World(3, { layPerDay: 0 }); wholeDay(w); nextDawn(w);
+  const mark = new Map(w.ants.map(a => [a.id, a.role]));
+  wholeDay(w); nextDawn(w); wholeDay(w);
+  assert(w.changes.length === 0 && w.ants.length === 138 && w.ants.every(a => mark.get(a.id) === a.role), "left alone, " + w.changes.length + " ants changed task");
+  // the only way through: nest maintenance, then perhaps patrolling, then foraging
+  const f = w.ants.find(a => a.role === "forager"), t = w.ants.find(a => a.role === "trail"), m = w.ants.find(a => a.role === "maint");
+  for (const to of ["maint", "trail", "mound"]) assert(!w.changeTask(f, to, "test") && f.role === "forager", "a forager became a " + to);
+  assert(!w.changeTask(t, "maint", "test") && t.role === "trail", "a patroller went back to nest maintenance");
+  assert(w.canChange(m, "trail") && w.canChange(m, "forager") && w.canChange(t, "forager") && !w.canChange(m, "maint"), "the ways that should be open");
+  const v = new World(3); v.run(START + v.p.maintDawn); let out = null, guard = 0; while (!out && guard++ < 4000) { v.step(0.5); out = v.ants.find(a => a.role === "maint" && a.state === S.CARRY) || null; }
+  assert(out && !v.changeTask(out, "forager", "test") && out.role === "maint" && out.load, "an ant should change task only when it is inside with nothing in hand");
+  // as the colony grows, each new ant starts in nest maintenance and the one longest at it goes on to foraging
+  const g = new World(3); wholeDay(g); nextDawn(g); wholeDay(g); nextDawn(g); wholeDay(g);
+  assert(g.tally.born >= 2 && g.changes.length === g.tally.born && g.changes.every(c => c.from === "maint" && c.to === "forager" && c.why === "grown"), "growth: " + JSON.stringify(g.changes.slice(0, 3)));
+  assert(g.count("maint") === 12 && g.count("forager") === 120 + g.tally.born && g.ants.length === 138 + g.tally.born, "nest maintenance should stay at 12: " + g.count("maint"));
+  const grown = g.ants.find(a => a.was === "maint"), young = g.ants[g.ants.length - 1];
+  assert(grown.id >= 126 && grown.id < 138 && young.role === "maint" && young.born > 0, "the new ant should be the nest maintenance worker");
+  const direct = new World(3, { startInMaint: false }); const d1 = direct.hatch();
+  assert(d1.role === "forager" && d1.was === null && direct.changes.length === 0, "with the rule off, a new ant is a forager at once");
+  return `three days left alone: no ant changed task; growing, ${g.tally.born} went from nest maintenance to foraging as ${g.tally.born} came up`;
+});
+
+test("tasks 2. seed put out early and kept up until 8:30: nest maintenance workers and patrollers become foragers, and stay foragers", () => {
+  const got = [], few = [];
+  let first = null;
+  for (const seed of SEEDS) {
+    const r = foodMorning(seed, true), w = r.w; if (!first) first = r;
+    assert(w.changes.length && w.changes.every(c => c.to === "forager" && c.from !== "forager" && c.why === "food" && r.mark.get(c.id) === c.from), `seed ${seed}: ${JSON.stringify(w.changes.slice(0, 2))}`);
+    assert(w.ants.every(a => r.mark.get(a.id) !== "forager" || a.role === "forager"), "an ant marked as a forager took up another task");
+    const turned = w.ants.filter(a => a.was && a.why === "food");
+    assert(turned.every(a => a.role === "forager" && a.tripsToday >= 1) && w.trips.some(t => t.seed && turned.some(a => a.id === t.id)), "those that turned to foraging should go out and bring seeds home");
+    got.push(r.at830);
+    const one = foodMorning(seed, false).w.today; few.push(one.maintToForager + one.patrolToForager);
+  }
+  const nm = mean(got.map(g => g.maint)) / 12, pt = mean(got.map(g => g.patrol)) / 6, all = got.map(g => g.maint + g.patrol);
+  assert(nm > 0.4 && nm < 0.9, "share of nest maintenance workers that turned to foraging: " + got.map(g => g.maint + " of 12").join(", "));
+  assert(pt > 0.15 && pt < 0.85 && pt < nm, "share of patrollers that turned to foraging: " + got.map(g => g.patrol + " of 6").join(", "));
+  assert(few.every((n, i) => n < all[i]) && mean(few) >= 1, `one pile should draw fewer than piles kept up: ${few.join(", ")} against ${all.join(", ")}`);
+  // the next day: they are still foragers, their places are filled from the task before, and the colony shown is larger
+  const w = first.w, turned = w.ants.filter(a => a.was && a.why === "food"), gone = { maint: turned.filter(a => a.was === "maint").length, patrol: turned.filter(a => a.was !== "maint").length };
+  const sm = first.seen.maint;
+  nextDawn(w);
+  assert(w.count("mound") === 2 && w.count("trail") === 4 && w.count("maint") === 12, "every place should be filled at sunrise");
+  assert(w.today.maintToPatrol === gone.patrol && w.today.cameUp === gone.maint + gone.patrol && w.ants.length === 138 + gone.maint + gone.patrol, `${w.today.maintToPatrol} nest maintenance workers took patrollers' places and ${w.today.cameUp} ants came up, for ${gone.patrol} and ${gone.maint + gone.patrol} places`);
+  assert(w.changes.filter(c => c.why === "place").every(c => c.from === "maint" && patroller(c.to)), "a patroller's place should go to a nest maintenance worker");
+  wholeDay(w);
+  assert(turned.every(a => a.role === "forager") && turned.filter(a => a.tripsToday > 0).length >= turned.length * 0.7 && w.today.maintToForager + w.today.patrolToForager === 0, "the day after, with no pile, they should still forage and nobody else should change");
+  return `by 8:30, ${got.map(g => g.maint).join(", ")} of 12 nest maintenance workers and ${got.map(g => g.patrol).join(", ")} of 6 patrollers were foragers; one pile drew ${few.join(", ")} ants in all; ${pct(sm.forager / (sm.forager + sm.maint))} of the sightings of marked nest maintenance workers were of foraging (the paper's bars: about two thirds)`;
+});
+
+test("changing task: lost patrollers are replaced from nest maintenance and those from inside; a full page changes nobody", () => {
+  const w = new World(5, { layPerDay: 0 }); w.run(START + 60); const lost = w.remove("trail");
+  wholeDay(w); const before = new Set(w.ants.map(a => a.id)); nextDawn(w);
+  const now = w.ants.filter(a => a.role === "trail"), fresh = w.ants.filter(a => !before.has(a.id));
+  assert(lost === 4 && now.length === 4 && now.every(a => a.was === "maint" && a.why === "place" && a.since === w.day), "the new trail patrollers should be yesterday's nest maintenance workers");
+  assert(fresh.length === 4 && fresh.every(a => a.role === "maint" && a.since === w.day) && w.count("maint") === 12 && w.ants.length === 138 && w.tally.promoted === 4, "four ants should have come up from inside into nest maintenance");
+  assert(now.map(a => a.id).sort((x, y) => x - y).join() === "126,127,128,129", "the ones longest at the task should go: " + now.map(a => a.id).join());
+  wholeDay(w); assert(w.today.departures > 300, "and with patrollers again the colony forages: " + w.today.departures);
+  // with the rule off, patrollers come straight from inside, as they did before
+  const o = new World(5, { layPerDay: 0, fillFromMaint: false }); o.run(START + 60); o.remove("mound"); wholeDay(o); nextDawn(o);
+  assert(o.count("mound") === 2 && o.changes.length === 0 && o.ants.filter(a => a.role === "mound").every(a => a.id >= 138), "with the rule off, new patrollers come from inside");
+  // a colony with no forager left fills nothing
+  const dead = new World(5, { layPerDay: 0 }); dead.run(START + 60); dead.remove("forager"); dead.remove("mound"); wholeDay(dead); nextDawn(dead);
+  assert(dead.count("mound") === 0 && dead.ants.length === 16, "with no foragers nothing should be filled");
+  // the page is full: ants are stirred by the pile, but none changes task
+  const full = foodMorning(3, true, { maxShown: 138 });
+  assert(full.w.changes.length === 0 && full.piles >= 3, "at the page's limit nobody should change task: " + full.w.changes.length);
+  return `4 trail patrollers lost: 4 nest maintenance workers took their places and 4 ants came up from inside; with the page full, ${full.piles} piles changed nobody`;
+});
+
 test("FACTS: every setting says where it comes from, or says it is unchecked", () => {
   const ids = new Set();
   for (const f of FACTS) {

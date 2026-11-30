@@ -520,7 +520,7 @@ function a3MaintStory(a, w) {
       case S.CARRY: return a.load === "soil" ? "You have a load of loose soil. Walk a few centimeters from the entrance and you put it down."
         : `You have a load of seed husks. Carry it to the midden, the pale heap on the mound about ${far} cm from the entrance. The needle shows the way.`;
     }
-    return a.atEdge ? "This is as far as the ground on this page goes. Turn round." : "Your load is down. Go back to the entrance and down it: you are not a forager, and seeds are not your work.";
+    return a.atEdge ? "This is as far as the ground on this page goes. Turn round." : "Your load is down. Go back to the entrance and down it: you are not a forager yet, and seeds are not your work.";
   }
   if (a.flee > 0) return "Running from danger.";
   switch (a.state) {
@@ -531,7 +531,19 @@ function a3MaintStory(a, w) {
   }
   return "Its load is down. It is going straight back in.";
 }
+// An ant that has changed task: one more sentence, saying what it was and why it changed.
+const A3_WAS = { maint: "a nest maintenance worker", mound: "a nest mound patroller", trail: "a trail patroller" };
+function a3Past(a, w) {
+  const you = a.manual, who = you ? "you were" : "it was", was = A3_WAS[a.was], today = a.since === w.day;
+  if (a.why === "food") return today ? `Until this morning ${who} ${was}. Meeting so many foragers coming in from the pile sent ${you ? "you" : "it"} out, and ${you ? "you" : "it"} will not go back.` : `Until day ${a.since} ${who} ${was}. A pile of seeds drew ${you ? "you" : "it"} out.`;
+  if (a.why === "place") return today ? `Until this morning ${who} ${was}. A patroller was lost, and ${you ? "you have" : "it has"} taken its place.` : `Until day ${a.since} ${who} ${was}.`;
+  return today ? `Until today ${who} ${was}. A younger ant came up from inside to take ${you ? "your" : "its"} place.` : `Until day ${a.since} ${who} ${was}.`;
+}
 function a3Story(a, w) {
+  const now = a3StoryNow(a, w);
+  return a.was && now ? now + " " + a3Past(a, w) : now;
+}
+function a3StoryNow(a, w) {
   if (a.role === "maint") return a3MaintStory(a, w);
   const S = Harvester.S, p = w.p, d = w.today, you = a.manual, forager = a.role === "forager";
   const met = `${Math.min(p.leaveAt, Math.floor(a.e))} of the ${p.leaveAt}`;

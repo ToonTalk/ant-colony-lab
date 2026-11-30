@@ -114,6 +114,41 @@ From about 7,500 ants marked in 44 field colonies, each marked by the task it wa
 | Toothpicks dumped by the entrance, older colonies | Nest maintenance workers cleared them to the edge of the mound within the hour. Nobody from another task joined in. The extra workers appear to have come up from inside the nest: unmarked ants finished the ordinary carrying of sand later in the day. |
 | Toothpicks dumped by the entrance, younger colonies | In three of six colonies the marked nest maintenance workers went foraging all the same. |
 
+### What was counted, and what the bars show
+
+Added 30 November, before building task switching, from the paper's own pages.
+
+- **Sightings were counted, not ants.** The paint showed an ant's task when marked, not which ant it was. Every 8 to 10 minutes through the morning, 30 to 40 times, each marked ant seen outside was counted by what it was then doing. The paper's example: in one undisturbed colony, 79 of 140 sightings of marked nest maintenance workers were of nest maintenance. So the share of *ants* that changed task is not known. An ant that forages is outside far longer than one that carries soil, so a few ants foraging give many sightings.
+- **How the extra food was given.** About two tablespoons of mixed seeds, outside the mound and away from the trails, put in front of scouting patrollers early in the morning, and topped up until 8:30. Patrollers recruited to it, and "large numbers of ants" joined the trails to it.
+- **The other two.** Toothpicks: 250 for an older colony, 150 for a younger. Intruders: 10 workers of another harvester ant, *Novomessor cockerelli*, put on the mound as the patrollers came out, and two small cardboard cylinders staked by the entrance.
+
+Shares of sightings, read by me from the bars of Figures 1 and 2, to about 0.05. Each range covers the colonies shown.
+
+| | Marked foragers | Marked patrollers | Marked nest maintenance workers | Marked midden workers |
+|---|---|---|---|---|
+| Older colonies, left alone | 0.8 to 0.9 foraging | 0.75 to 0.9 patrolling | 0.35 to 0.55 nest maintenance, the rest spread over other tasks; in one colony about 0.6 patrolling | 0.4 to 0.5 midden work; in one colony about 0.5 patrolling |
+| Younger colonies, left alone | 0.75 to 0.9 foraging | 0.5 to 0.7 patrolling; in two colonies about half foraging | 0.1 to 0.45 nest maintenance, 0.4 to 0.75 foraging | not marked |
+| Extra food, older colonies | about 0.9 foraging | from 0.1 to 0.9 patrolling; in three of five colonies 0.5 to 0.9 foraging | 0.2 to 0.3 nest maintenance, 0.65 to 0.7 foraging | 0.1 to 0.25 midden work, 0.5 to 0.8 foraging or patrolling |
+| Intruders, older colonies | 0.6 to 0.9 foraging | about 0.9 patrolling | 0.1 to 0.3 nest maintenance, 0.5 to 0.7 patrolling | about 0.2 midden work, 0.6 to 0.8 patrolling |
+
+Grade: measured, but read off a printed figure by eye.
+
+- **Even left alone, a marked nest maintenance worker in an older colony was seen at nest maintenance only about half the time.** The paper still calls the four groups distinct, because the sightings were far from random.
+- **Ants drawn into foraging stayed.** Ants seen foraging for the extra food were marked; the next day they foraged or patrolled.
+- **Yesterday matters.** The day after a disturbance had called for patrollers, the regular patrollers in three colonies did not turn to extra food. Gordon's reading: an ant's task depends on what the colony has lately needed.
+
+### Gordon's own summary, from two talks
+
+Ken sent the transcripts of two talks on 30 November (TED, 2003 and 2014). A talk is not a paper, so nothing here is a new measurement, but it is her own plain statement of the rules.
+
+- **A sink and a source.** With extra food, midden workers, nest maintenance workers and patrollers all become foragers. With a disturbance, nest maintenance workers patrol. With more nest maintenance to do, "nobody will ever switch back": the workers come from inside. Foraging is the sink and the ants inside are the source. (2003)
+- **Active or not, moment to moment.** Beside changing task, each ant decides from moment to moment whether to be active. When there is extra nest maintenance, foragers do not switch; they stay in. (2003)
+- **The rule an ant may use.** The rate at which it meets ants of each task, told by the smell of the wax on them. Her example of such a rule is a forager that expects to meet another forager every three seconds, and is less likely to forage if it starts meeting more nest maintenance workers instead. The three seconds is an illustration, not a measurement. In a small colony the same rule gives different behavior, because there are fewer ants to meet. (2003)
+- **Adding up.** An ant adds up its meetings as a nerve cell adds up its inputs, and colonies may differ a little in how many meetings an ant needs before it goes out. (2014)
+- **Reserves.** At any time about half the ants in a colony are doing nothing. They sit between the ants deep inside and the ants that work outside. Young ants work inside, pass into this reserve, and are recruited from it to outside work. Once outside, they never go back down. (2003)
+- **Husking.** Foragers drop their food in the upper chamber; other ants come up from below, take it down, husk the seeds and pile them. (2003) Das & Gordon 2025 call who does this in the field unknown, so it stays unchecked.
+- **Who eats.** The larvae eat most of the food. (2003) For the brood fact sheet.
+
 The rules that come out of it:
 
 1. **Everything flows toward foraging.** Any other exterior worker may become a forager. A forager stays a forager.
@@ -166,7 +201,9 @@ The hour-by-hour curve for each activity, midden work and patrolling included, i
 
 ## What is built (30 November)
 
-Nest maintenance workers, rubbish, loose soil and the midden: `STEP4.md`. Tests 7, 8, 9, 14 and 15 below are in `tests/harvester.mjs`. Tests 1 to 6 and 10 to 13 wait for task switching, disturbances and midden workers.
+Nest maintenance workers, rubbish, loose soil and the midden: `STEP4.md`. Tests 7, 8, 9, 14 and 15 below are in `tests/harvester.mjs`.
+
+Changing task: `STEP5.md`. Tests 1, 2 and 3 are in `tests/harvester.mjs` (2 without midden workers, which are not built). Tests 4, 5 and 13 wait for things to disturb the colony with, 6 for a young colony, 10 for midden workers, 11 for ants that age, and 12 for one task's numbers to change another's.
 
 ## What this changes in our design
 
@@ -221,7 +258,7 @@ Not a test yet, because the number is unchecked: about a quarter of the workers 
 
 Read in full by me, from the copy on Gordon's lab site:
 
-- Gordon 1989. Dynamics of task switching in harvester ants. *Animal Behaviour* 38: 194. https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf
+- Gordon 1989. Dynamics of task switching in harvester ants. *Animal Behaviour* 38: 194. https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf (the bars of Figures 1 and 2 read from images of the pages)
 - Gordon, Chu, Lillie, Tissot & Pinter 2005. Variation in the transition from inside to outside work in the red harvester ant *Pogonomyrmex barbatus*. *Insectes Sociaux* 52: 212. https://web.stanford.edu/~dmgordon/previous/Gordon_etal2005.pdf (the page with the middle of the Methods did not come through whole)
 - Greene & Gordon 2003. Cuticular hydrocarbons inform task decisions. *Nature* 423: 32. https://web.stanford.edu/~dmgordon/previous/greeneandgordon2003.pdf
 
@@ -233,6 +270,13 @@ Read in part by me (abstract, definitions, and the passages cited):
 - Gordon 1987. Group-level dynamics in harvester ants: young colonies and the role of patrolling. *Animal Behaviour* 35: 833. https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf
 - Gordon & Mehdiabadi 1999. Encounter rate and task allocation in harvester ants. *Behavioral Ecology and Sociobiology* 45: 370. https://web.stanford.edu/~dmgordon/previous/GordonMehdiabadi1999.pdf
 - Wagner, Brown, Broun, Cuevas, Moses, Chao & Gordon 1998. Task-related differences in the cuticular hydrocarbon composition of harvester ants, *Pogonomyrmex barbatus*. *Journal of Chemical Ecology* 24: 2021. https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf
+
+Talks, read from transcripts that Ken sent on 30 November:
+
+- Gordon 2003. The emergent genius of ant colonies. TED. https://www.ted.com/talks/deborah_gordon_the_emergent_genius_of_ant_colonies
+- Gordon 2014. What ants teach us about the brain, cancer and the Internet. TED. https://www.ted.com/talks/deborah_gordon_what_ants_teach_us_about_the_brain_cancer_and_the_internet
+
+Still to read: Gordon's book *Ants at Work* (1999), which Ken says discusses rules for assigning ants to tasks.
 
 Read for me by a helper that fetched the page and reported back; I have not checked these lines against the text myself:
 

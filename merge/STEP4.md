@@ -61,7 +61,7 @@ Both changed which random numbers the ants draw, so every seeded number in the o
 
 ## What it does not do yet
 
-- **Change task.** Real nest maintenance workers become foragers or patrollers when needed. Here they never do.
+- **Change task.** Real nest maintenance workers become foragers or patrollers when needed. Here they never do. (Built next: see `STEP5.md`.)
 - **Answer a disturbance.** There is no debris, intruder or flood to give them.
 - **Work inside.** Repairing chambers and plastering walls is most of the real job. Here an idle worker only waits by the heap.
 - **Midden work.** Nobody sorts the midden or brings pebbles.

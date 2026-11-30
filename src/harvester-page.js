@@ -183,12 +183,20 @@ const H_SAYS_MAINT = [null,
   "Nest maintenance workers are carrying out loose soil. Each puts its load down a few centimeters away and goes straight back in.",
   "Nest maintenance workers are carrying the morning's rubbish, mostly seed husks, out to the midden.",
 ];
-let hSaid = null, hSaidMaint = "";
+const H_SAYS_TURN = {
+  maint: "A nest maintenance worker has gone out as a forager. Meeting so many foragers coming in from the pile sent it. It will not go back to its old task.",
+  patrol: "A patroller has gone out as a forager. Meeting so many foragers coming in from the pile sent it. It will not go back to patrolling.",
+};
+// those that turned to foraging today, for a pile of seeds
+const hTurned = w => w.changes.filter(c => c.day === w.day && c.why === "food");
+let hSaid = null, hSaidMaint = "", hSaidTurn = "";
 function hNarrate() {
   const w = hWorld(), phase = w.phase(), quiet = hSpeed > H_ANT_TIME || labBusy || ant3d.on;     // in colony time whole days flash by
   const say = words => { $("tip").textContent = words; clearTimeout(tipTimer); tipTimer = setTimeout(() => { $("tip").textContent = restTip(); }, 9000); };
   const burst = w._burst, key = w.day + ":" + burst;
   if (burst && key !== hSaidMaint && (w.today.maintSaid & burst)) { hSaidMaint = key; if (!quiet) { say(H_SAYS_MAINT[burst]); return; } }
+  const turnKey = w.seed + ":" + w.day;
+  if (w.today.drawSaid && turnKey !== hSaidTurn) { hSaidTurn = turnKey; if (!quiet) { say(H_SAYS_TURN[w.today.maintToForager ? "maint" : "patrol"]); return; } }
   if (phase === hSaid) return;
   hSaid = phase;
   if (!quiet && H_SAYS[phase]) say(H_SAYS[phase]);
@@ -276,20 +284,23 @@ function renderHarvester(g) {
 }
 // Patrollers and nest maintenance workers look like any other ant, so each one that is out carries its name.
 // Those standing close together share one name ("3 trail patrollers"), set below them so that it hides none.
+// So does a forager that had another task this morning and was drawn out by a pile of seeds: a "new forager".
 function hLabels(g, w) {
   const groups = [], near = 46;
   for (const a of w.ants) {
-    if (a.role === "forager" || !w.isOut(a)) continue;
+    if (!w.isOut(a)) continue;
+    const role = a.role !== "forager" ? a.role : a.was && a.why === "food" && a.since === w.day ? "new" : null;
+    if (!role) continue;
     const x = hX(a.x), y = hY(a.y);
-    let q = groups.find(q => q.role === a.role && Math.abs(q.x / q.n - x) < near && Math.abs(q.y / q.n - y) < near);
-    if (!q) groups.push(q = { role: a.role, x: 0, y: 0, n: 0, low: -1e9 });
+    let q = groups.find(q => q.role === role && Math.abs(q.x / q.n - x) < near && Math.abs(q.y / q.n - y) < near);
+    if (!q) groups.push(q = { role, x: 0, y: 0, n: 0, low: -1e9 });
     q.x += x; q.y += y; q.n++; q.low = Math.max(q.low, y);
   }
   if (!groups.length) return;
   g.font = "600 10.5px JetBrains Mono, monospace"; g.textAlign = "center"; g.textBaseline = "middle";
   const placed = hMiddenBox ? [hMiddenBox] : [], h = 16;
   for (const q of groups.sort((a, b) => a.low - b.low)) {
-    const kind = q.role === "mound" ? "mound patroller" : q.role === "maint" ? "nest maintenance worker" : "trail patroller", words = q.n > 1 ? `${q.n} ${kind}s` : kind;
+    const kind = q.role === "mound" ? "mound patroller" : q.role === "maint" ? "nest maintenance worker" : q.role === "new" ? "new forager" : "trail patroller", words = q.n > 1 ? `${q.n} ${kind}s` : kind;
     const wd = g.measureText(words).width + 12, x = Math.max(wd / 2 + 4, Math.min(colony.W - wd / 2 - 4, q.x / q.n));
     let y = q.low + 12 + 10 * colony.sizeMul;
     while (placed.some(r => Math.abs(r.x - x) < (r.wd + wd) / 2 && Math.abs(r.y - y) < h + 1)) y += h + 2;     // never one name over another
@@ -484,7 +495,8 @@ function drawNest() {
   words(narrow ? "ENTRANCE CHAMBER" : "ENTRANCE CHAMBER · about 7 cm long", rx + 4, ry - 7);
   const beside = narrow ? `rubbish ${w.rubbish} · soil ${w.soil}` : `to go out: rubbish ${w.rubbish} · soil ${w.soil}`;
   words(beside, Math.min(side.x + 2, W - 6 - g.measureText(beside).width), side.y - 6);
-  if (!narrow) words(`nest maintenance ${tidying}`, Math.min(side.x + 2, W - 6 - g.measureText(`nest maintenance ${tidying}`).width), side.y + side.h + 13, "left", true);
+  const turned = hTurned(w), gone = turned.filter(c => c.from === "maint").length, under = `nest maintenance ${tidying}` + (gone ? ` · ${gone} went foraging today` : "");
+  if (!narrow) words(under, Math.min(side.x + 2, W - 6 - g.measureText(under).width), side.y + side.h + 13, "left", true);
   words(narrow ? "seeds" : "seeds to go down", larder.x + larder.w - 2, larder.y - 6, "right", true);
   const tally = `waiting ${waiting} · putting down seeds ${busy}`, key = "glow: stirred by meeting foragers with seeds";
   words(tally, rx + 4, ry + rh + 15);
@@ -504,7 +516,8 @@ function drawNest() {
     g.fillStyle = "#1a1511"; g.textAlign = "center"; g.fillText(t, x, y + 4);
   }
   g.textAlign = "left";
-  const label = `Inside the nest. In the entrance chamber, ${waiting} foragers are waiting and ${busy} are putting down seeds. Just below it, ${deep} foragers and ${resting} patrollers are resting. Deeper, the seed store is ${Math.round(full * 100)}% full. Beside the entrance chamber, ${w.rubbish} loads of rubbish and ${w.soil} of soil wait to go out, with ${tidying} nest maintenance workers. Out on the ground: ${outF} foragers, ${outP} patrollers and ${outM} nest maintenance workers.`;
+  const label = `Inside the nest. In the entrance chamber, ${waiting} foragers are waiting and ${busy} are putting down seeds. Just below it, ${deep} foragers and ${resting} patrollers are resting. Deeper, the seed store is ${Math.round(full * 100)}% full. Beside the entrance chamber, ${w.rubbish} loads of rubbish and ${w.soil} of soil wait to go out, with ${tidying} nest maintenance workers. Out on the ground: ${outF} foragers, ${outP} patrollers and ${outM} nest maintenance workers.` +
+    (turned.length ? ` Became foragers today: ${gone} from nest maintenance and ${turned.length - gone} from patrolling.` : "");
   if (nestC.getAttribute("aria-label") !== label) nestC.setAttribute("aria-label", label);
 }
 // a tap on an ant in the picture: follow that one
@@ -535,6 +548,13 @@ function hSense() {
   L.push(`Ants: ${c.ants} on the page, and each stands for ${p.standIn} real ones, so think of me as about ${five(c.ants)} of the ants that work outside. ${c.foragers} are foragers, ${c.patrollers} are patrollers and ${c.maint} are nest maintenance workers. Since I began, ${w.tally.born} joined, ${w.tally.starved} starved and ${w.tally.eaten} were eaten.`);
   L.push(`Teams right now: ${c.walkingOut} walking out, ${c.searching} searching for seeds, ${c.carrying} carrying a seed home, ${c.waiting} waiting in the entrance chamber, ${c.unloading} putting seeds down, ${c.deep} deeper in the nest. Patrollers out: ${c.moundOut} on the mound, ${c.trailOut} on the trails.` + (c.fleeing ? ` ${c.fleeing} are running in alarm.` : ""));
   L.push(`Nest maintenance: ${c.maintOut ? c.maintOut + " are out carrying " + (w._burst === 1 ? "loose soil" : "rubbish to the midden") : "none are outside just now"}. Waiting inside to be carried out: ${w.rubbish} loads of rubbish (mostly seed husks) and ${w.soil} of loose soil. Carried out today: ${d.husksOut} loads of rubbish and ${d.soilOut} of soil. The midden on my mound holds ${w.midden} loads.`);
+  const today = w.changes.filter(q => q.day === w.day), food = today.filter(q => q.why === "food"), fm = food.filter(q => q.from === "maint").length, grown = today.filter(q => q.why === "grown").length, ch = [];
+  if (food.length) ch.push(`became foragers today, drawn out by meeting foragers who came in from a pile of seeds: ${fm} from nest maintenance and ${food.length - fm} from patrolling`);
+  if (grown) ch.push(`new ants that came up into nest maintenance today: ${grown}, and as many of those longest at that task went on to foraging`);
+  if (d.maintToPatrol) ch.push(`places of lost patrollers taken at sunrise by nest maintenance workers: ${d.maintToPatrol}`);
+  if (d.cameUp) ch.push(`ants that came up from inside the nest at sunrise to fill empty places in nest maintenance: ${d.cameUp}`);
+  L.push(`Changing task: ${ch.length ? ch.join("; ") + "." : "nobody has changed task today."} Since I began, foragers that came from nest maintenance: ${w.tally.maintToForager}; from patrolling: ${w.tally.patrolToForager}. Patrollers that came from nest maintenance: ${w.tally.maintToPatrol}. No forager has gone back to another task: they never do.` +
+    (c.ants >= p.maxShown ? " The page is showing as many ants as it can, so for now a pile of seeds draws nobody out of another task." : ""));
   if (phase === "foraging" || phase === "coming in from the heat")
     L.push(`Coming and going: about ${w.perMinute(w.retTimes).toFixed(1)} foragers a minute coming back and ${w.perMinute(w.depTimes).toFixed(1)} going out (${Math.round(five(w.perMinute(w.retTimes)))} and ${Math.round(five(w.perMinute(w.depTimes)))} in a real colony). The more come back with seeds, the more go out.`);
   L.push(`Seeds brought home: ${d.seeds} today, ${w.delivered} since I began.`);
@@ -573,7 +593,8 @@ How your ants work on this page. Describe these as your ants' habits:
 - Soon after sunrise a few nest mound patrollers come out and look round the entrance. When they come back, trail patrollers go out, first round the mound, then along a few directions. My foragers go out only after trail patrollers come back safely. If the patrollers don't come back, nobody forages that day.
 - A forager walks out to a place, searches there until it finds one seed, and carries it home. It goes back to about the same place next time. Seeds lie scattered singly, so there are no scent trails. Only a pile that the Anteater drops gets a trail.
 - Coming home, a forager goes down the tunnel into the entrance chamber, a room about 7 cm long just under the mound, and puts its seed down. Foragers waiting there touch antennae with each one that comes in with a seed. A waiting forager that has had enough meetings lately goes out. So the more foragers come back with seeds, the more go out; when food is scarce, trips are long, few come back, and few go out. If nobody comes back for four or five minutes, the waiting foragers go deeper into the nest. No ant decides any of this, and neither do you: it is how you think.
-- Nest maintenance workers keep the inside of the nest in repair, and twice a day they carry things out: loose soil soon after sunrise, before foraging begins, and the morning's rubbish (mostly seed husks) as the morning ends. Soil is put down a few centimeters from the entrance; rubbish goes to the midden, a heap on the mound. Each trip takes well under two minutes. The more there is waiting to be carried, the sooner an idle worker takes up a load, so a big heap draws out more workers. That last rule is this page's guess. On this page they never forage, though real ones may become foragers.
+- Nest maintenance workers keep the inside of the nest in repair, and twice a day they carry things out: loose soil soon after sunrise, before foraging begins, and the morning's rubbish (mostly seed husks) as the morning ends. Soil is put down a few centimeters from the entrance; rubbish goes to the midden, a heap on the mound. Each trip takes well under two minutes. The more there is waiting to be carried, the sooner an idle worker takes up a load, so a big heap draws out more workers. That last rule is this page's guess.
+- My ants change task one way only. A new ant comes up from inside the nest as a nest maintenance worker. A nest maintenance worker may become a patroller or a forager, a patroller may become a forager, and a forager never goes back. When the Anteater drops a pile of seeds and foragers come in along its scent trail, the idle nest maintenance workers and resting patrollers that meet enough of them, close together, go out as foragers themselves. A pile close to the nest, or one that is kept topped up, draws more of them. At sunrise a lost patroller's place is taken by a nest maintenance worker, and that one's place by an ant from inside. Which way ants change is measured (Gordon 1989). How many meetings it takes is this page's guess.
 - Late in the morning, when the ground passes about ${p.hotLimit} °C, foraging stops, and the colony stays in until the next sunrise.
 - Each ant on the page stands for ${p.standIn} real foragers. They are drawn about twenty times life size, on ground about twelve meters across.
 - The clock can run from real time up to a minute each second with every ant shown walking (ant time), or faster, up to a day each second (colony time), when single ants can't be followed and the comings and goings follow a rule that scientists fitted to real colonies.
@@ -693,6 +714,7 @@ const H_LAB_RULES = `How the simulated ants work. These are red harvester ants, 
 - Back in the nest, a forager waits in the entrance chamber. It goes out again when it has met enough foragers coming in with seeds ("meetings needed"). So the more foragers return with seeds, the more go out. Damp air makes each meeting more likely to count.
 - When the ground gets hotter than "too hot to forage", no forager leaves and those outside come home. The ground warms from sunrise to its hottest at two in the afternoon. The colony does not come out again that day.
 - Every seed carried home goes into the pantry, which holds about ten months of food. Each ant eats from it every day. With food to spare new ants are raised; with an empty pantry ants starve.
+- Ants change task one way only: from nest maintenance to patrolling or foraging, and from patrolling to foraging. In these runs nobody drops a pile of seeds, so the only changes are these: each new ant starts in nest maintenance and the one longest at that task goes on to foraging, and a lost patroller's place is taken at sunrise by a nest maintenance worker.
 - Each run is a fresh colony on ground 12 meters square with the nest in the middle. A run is either one morning, from just before sunrise to two in the afternoon, with every ant walking, or a number of days in which trips are not walked out but timed, and foragers leave by a rule fitted to real colonies. Repeat number 1 always starts from the same random numbers, repeat 2 from another set, and so on.
 
 What was measured in each run: seeds brought home; foraging trips begun; the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.

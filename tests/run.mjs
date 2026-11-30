@@ -613,7 +613,7 @@ await test("harvester ants: nest maintenance workers carry soil out early and ru
     const start = { ants: w.ants.length, maint: w.counts().maint, soil: w.soil };
     // the first burst: from ten minutes after sunrise
     let guard = 0; while (!w.ants.some(a => a.role === "maint" && a.state === S.CARRY) && guard++ < 400) run(5);
-    hNarrate();
+    hSaidMaint = ""; hNarrate();      // drawing may already have said it: let it be said again
     const early = { clock: w.clockText(), burst: w._burst, load: colony.ants.filter(v => !v.hidden && v.load).map(v => v.load).join(), carryingSeed: colony.ants.some(v => v.load && v.carrying), tip: $("tip").textContent,
       story: a3Story(w.ants.find(a => a.role === "maint" && a.state === S.CARRY), w), departures: w.today.departures };
     run(1500);
@@ -623,7 +623,7 @@ await test("harvester ants: nest maintenance workers carry soil out early and ru
     const middle = { clock: w.clockText(), burst: w._burst, more: w.today.maintTrips - trips0, rubbish: w.rubbish, feels: hSense() };
     // the second burst: as the morning ends
     hSpeed = 60; guard = 0; while (!(w._burst === 2 && w.ants.some(a => a.role === "maint" && a.state === S.CARRY && a.load === "husk")) && guard++ < 2000) stepHarvester(5);
-    hSpeed = 10; hSync(); render(); hNarrate();
+    hSpeed = 10; hSync(); render(); hSaidMaint = ""; hNarrate();
     const me = w.ants.find(a => a.role === "maint" && a.state === S.CARRY && a.load === "husk");
     const late = { clock: w.clockText(), tip: $("tip").textContent, story: a3Story(me, w), mine: (w.take(me), a3Story(me, w)), needle: A3_HARVESTER.home(me).label };
     w.release(me);
@@ -648,6 +648,53 @@ await test("harvester ants: nest maintenance workers carry soil out early and ru
   assert(new RegExp("Carried out today: " + s.end.husksOut + " loads of rubbish").test(s.end.feels) && s.end.prompt && s.end.known, "Aunt Hillary should be told: " + s.end.feels.slice(0, 600));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `soil from ${s.early.clock}; ${s.end.husksOut} of the morning's ${s.end.made} loads of rubbish on the midden by ${s.end.clock}`;
+});
+
+await test("harvester ants: a pile of seeds kept up near the nest draws a nest maintenance worker out as a forager, and the page shows and says it", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); hSpeed = 10; hShowSpeed();
+    const w = colony.world, S = Harvester.S, far = a => Math.hypot(a.x, a.y);
+    const step = n => { for (let i = 0; i < n; i++) stepHarvester(0.5); };
+    const start = { maint: w.count("maint"), feels: hSense() };
+    // to the first foragers; then, as in Gordon's experiment, a pile is kept topped up where it will be found, just beyond the mound
+    let guard = 0; while (w.today.firstForager === null && guard++ < 6000) step(1);
+    let spot = null, piles = 0; guard = 0;
+    while (!w.today.maintToForager && !w.today.over && guard++ < 30000) {
+      step(1);
+      if (!spot) { const a = w.ants.find(a => a.state === S.SEARCH && far(a) > 1 && far(a) < 2); if (a) spot = { x: a.x, y: a.y }; }
+      if (spot && w.piles().reduce((n, q) => n + q.n, 0) < 15) { w.addPile(spot.x, spot.y, 45); piles++; }
+    }
+    hSync(); render();
+    // the line of words: said once, when the first one goes (drawing may already have said it, so let it be said again)
+    hSaidTurn = ""; const tips = []; for (let i = 0; i < 3; i++) { hNarrate(); tips.push($("tip").textContent); }
+    const me = w.ants.find(a => a.was === "maint" && a.why === "food");
+    const first = { clock: w.clockText(), piles, turned: w.today.maintToForager, tips, role: me && me.role, story: me && a3Story(me, w), events: w.events.map(e => e.text).join(" | ") };
+    // out on the ground it carries a name: read what the map writes
+    guard = 0; while (me && !w.isOut(me) && guard++ < 4000) step(1);
+    const said = [], fill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (t, ...rest) { said.push(String(t)); return fill.call(this, t, ...rest); };
+    hSync(); render();
+    CanvasRenderingContext2D.prototype.fillText = fill;
+    const out = { isOut: !!me && w.isOut(me), names: said.filter(t => /forager|patroller|maintenance/.test(t)).join(" | "), story: me && a3Story(me, w) };
+    $("v-nest").click();
+    const nest = $("nest").getAttribute("aria-label");
+    $("v-ground").click();
+    const end = { feels: hSense(), back: me ? w.changeTask(me, "maint", "test") : null, still: me && me.role, maint: w.count("maint"),
+      prompt: harvesterPrompt().includes("My ants change task one way only"), known: hKnown().includes("joined in carrying the food home") };
+    setEngine("classic");
+    return { start, first, out, nest, end };`);
+  assert(s.start.maint === 12 && /Changing task: nobody has changed task today\. Since I began, foragers that came from nest maintenance: 0; from patrolling: 0\./.test(s.start.feels), s.start.feels.slice(0, 900));
+  assert(s.first.turned >= 1 && s.first.role === "forager" && s.first.piles >= 1, "a nest maintenance worker should have turned to foraging: " + JSON.stringify({ ...s.first, events: 0 }));
+  assert(s.first.tips.some(t => /has gone out as a forager\. Meeting so many foragers coming in from the pile sent it/.test(t)), "the page should say so: " + s.first.tips.join(" / "));
+  assert(/has gone out as a forager, to the pile of seeds/.test(s.first.events), s.first.events);
+  assert(/Until this morning it was a nest maintenance worker\. Meeting so many foragers coming in from the pile sent it out/.test(s.first.story), s.first.story);
+  assert(s.out.isOut && /new forager/.test(s.out.names) && /Until this morning it was a nest maintenance worker/.test(s.out.story), "out on the map it should be named a new forager: " + JSON.stringify(s.out));
+  assert(/Became foragers today: [1-9]\d* from nest maintenance and \d+ from patrolling\./.test(s.nest), s.nest);
+  assert(/Changing task: became foragers today, drawn out by meeting foragers who came in from a pile of seeds: [1-9]\d* from nest maintenance and \d+ from patrolling/.test(s.end.feels) && /No forager has gone back to another task/.test(s.end.feels), s.end.feels.slice(0, 1200));
+  assert(s.end.back === false && s.end.still === "forager", "a forager should never go back");
+  assert(s.end.maint < 12, "its place in nest maintenance stays empty until the next sunrise: " + s.end.maint);
+  assert(s.end.prompt && s.end.known, "Aunt Hillary should be told how ants change task");
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `the first went at ${s.first.clock}, after ${s.first.piles} ${s.first.piles === 1 ? "pile" : "piles"}`;
 });
 
 // ---------- be an ant: the view from the ground, in 3D (needs to be online, for three.js, and WebGL) ----------
