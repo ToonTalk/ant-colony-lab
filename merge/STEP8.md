@@ -49,6 +49,8 @@ Gordon found that older, larger colonies answer a disturbance more steadily than
 - 2.4% with one ant for five and the measured rate rule;
 - about 2.5% with every ant shown and the rate rule.
 
+**Corrected in step nine.** These figures came from six colonies each, which is too few. With twelve, the old guessed rule gives 9.0%, and the rate rule 3.3% with one ant for five and about 5% with every ant. The guessed rule has since been mended, and neither rule now gives a clearly steadier colony. See `STEP9.md`.
+
 So the unsteadiness came from the guessed rule and its lumps of five, not from how many ants are drawn. And none of this is yet Gordon's finding, which is about how many ants a colony *has*. That can now be tried: with every ant shown, a colony of 100 foragers really is small. The Science lab has a starter question for it ("Is a bigger colony steadier?"), and one comparing the two rules.
 
 ### The lab's question, run (30 November, later)
@@ -82,6 +84,8 @@ No trend there either. The larger colony does not answer more consistently, and 
 Three cautions. "Size" here is the number of foragers only; the 30 patrollers and 60 nest maintenance workers were left as they were. A real young colony differs from an old one in more than size. And with the lab's five repeats the spreads come out as 2.8%, 4.6%, 2.6% and 4.1%, which a student could easily read as a pattern; this question needs more repeats than the lab's limit of six.
 
 One thing seen and not looked into: a forager in the larger colony makes fewer trips (18.6 against 21.8) and its trips are longer (14.3 minutes against 12.1).
+
+**Later, in step nine:** the rule about one ant was mended to work at any size, and this was run again with it. Still no; see `STEP9.md`.
 
 ## In the Science lab
 

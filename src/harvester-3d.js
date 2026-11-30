@@ -582,7 +582,7 @@ function a3StoryNow(a, w) {
     if (a.chase > 0) return a.state === Harvester.S.HOME ? "A patroller that has met an intruder, going in. Those inside will be stirred, and no forager will go out on its word." : "A patroller, going for an intruder.";
   }
   const S = Harvester.S, p = w.p, d = w.today, you = a.manual, forager = a.role === "forager";
-  const met = `${Math.min(p.leaveAt, Math.floor(a.e))} of the ${p.leaveAt}`;
+  const need = p.leaveAt === 1 ? "one ant coming in from outside" : `${p.leaveAt} ants coming in from outside, close together`, lately = Math.floor(a.e) === 1 ? "one" : Math.floor(a.e) || "none";
   if (you) {
     switch (a.state) {
       case S.DEEP: return d.over ? "The day's foraging is over. You rest below the entrance chamber until the next sunrise." : "You are resting below the entrance chamber, and will come up to it soon.";
@@ -592,8 +592,8 @@ function a3StoryNow(a, w) {
         : "You are a trail patroller, resting just below the entrance chamber. You go out when mound patrollers have come back safely. You don't decide when.";
       case S.CHAMBER: return d.firstForager === null && !d.tpReturns ? "You are waiting in the entrance chamber. Nobody forages until the patrollers come back safely."
         : p.leaveRule === "rate" ? "You are waiting in the entrance chamber. Each forager that comes in with a seed makes it likelier that someone goes out. The more of them you meet, the likelier it is to be you."
-        : `You are waiting in the entrance chamber. You have met ${met} returning foragers you need. You don't decide when to go: the meetings do.`;
-      case S.LEAVING: return "You have met enough foragers coming in with seeds. Up the tunnel you go.";
+        : `You are waiting in the entrance chamber. You go out when you have met ${need}. In the last ${p.exciteLife} seconds you have met ${lately}. You don't decide when to go: the meetings do.`;
+      case S.LEAVING: return "You have met enough ants coming in from outside. Up the tunnel you go.";
       case S.UNLOAD: return "You are in the entrance chamber, putting your seed down. The foragers waiting here have felt you come in.";
       case S.ENTER: return a.carrying ? "Down the tunnel with your seed." : "Down the tunnel.";
       case S.PICK: return "You grip a seed in your jaws.";
@@ -607,8 +607,8 @@ function a3StoryNow(a, w) {
   if (a.flee > 0) return "Running from danger.";
   switch (a.state) {
     case S.DEEP: return "Resting below the entrance chamber. It will come up to it later.";
-    case S.CHAMBER: return p.leaveRule === "rate" ? "Waiting in the entrance chamber. The more returning foragers it meets, the likelier it is to be the next to go." : `Waiting in the entrance chamber. It has met ${met} returning foragers it needs before it goes out.`;
-    case S.LEAVING: return "It has met enough foragers coming in with seeds, and is on its way up the tunnel.";
+    case S.CHAMBER: return p.leaveRule === "rate" ? "Waiting in the entrance chamber. The more returning foragers it meets, the likelier it is to be the next to go." : `Waiting in the entrance chamber. It goes out when it has met ${need}. In the last ${p.exciteLife} seconds it has met ${lately}.`;
+    case S.LEAVING: return "It has met enough ants coming in from outside, and is on its way up the tunnel.";
     case S.UNLOAD: return "In the entrance chamber, putting its seed down.";
     case S.ENTER: return a.carrying ? "Going down the tunnel with its seed." : "Going down the tunnel.";
     case S.REST: return a.role === "mound" ? "A nest mound patroller, resting just below the entrance chamber." : "A trail patroller, resting just below the entrance chamber.";

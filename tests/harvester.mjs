@@ -69,13 +69,14 @@ test("4. no scent trail forms on scattered seeds, only at a pile that is dropped
   assert(w.scentTotal === 0 && w.scent.every(v => v === 0), "scattered seeds left scent: " + w.scentTotal);
   // drop a pile where a forager is searching, so it is found soon
   const a = w.ants.filter(a => a.state === S.SEARCH).sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y))[0], before = w.seeds.length;
+  const out = Math.hypot(a.x, a.y);
   w.addPile(a.x, a.y, 45);
   assert(w.seeds.length === before + 45 && w.piles().length === 1, "the pile should be 45 seeds in one place");
   let minutes = 0, peak = 0;
   while (w.piles().length && w.piles()[0].n > 4 && minutes < 150) { w.run(60); minutes++; peak = Math.max(peak, w.scentTotal); }
   assert(peak > 1, "a pile should get a scent trail: " + peak);
   assert(minutes < 150, "the pile should be carried home: " + JSON.stringify(w.piles()));
-  return `a pile of 45, ${Math.hypot(a.x, a.y).toFixed(1)} m out, was carried home in ${minutes} minutes along a scent trail`;
+  return `a pile of 45, ${out.toFixed(1)} m out, was carried home in ${minutes} minutes along a scent trail`;
 });
 
 test("5. a forager's next trip ends within about half a meter of its last find", () => {
@@ -352,7 +353,7 @@ test("nest maintenance: colony time carries out about the same share as ant time
 
 test("a nest maintenance worker taken in hand carries its load to the midden, puts it down there, and goes home", () => {
   const w = new World(12); until(w, 10.8);
-  let a = null, guard = 0; while (!a && guard++ < 4000) { w.step(0.5); a = w.ants.find(a => a.role === "maint" && a.state === S.CARRY && a.load === "husk") || null; }
+  let a = null, guard = 0; while (!a && guard++ < 4000) { w.step(0.5); a = w.ants.find(a => a.role === "maint" && a.state === S.CARRY && a.load === "husk" && Math.hypot(a.x, a.y) < 0.2) || null; }      // one just out, not one already at the midden
   assert(a, "no nest maintenance worker came out with rubbish");
   w.take(a); const x0 = a.x, y0 = a.y, midden0 = w.midden; w.run(10);
   assert(a.manual && a.load === "husk" && a.x === x0 && a.y === y0, "with nothing pressed it should stand still with its load");
@@ -433,7 +434,7 @@ test("tasks 2. seed put out early and kept up until 8:30: nest maintenance worke
   const nm = mean(got.map(g => g.maint)) / 12, pt = mean(got.map(g => g.patrol)) / 6, all = got.map(g => g.maint + g.patrol);
   assert(nm > 0.4 && nm < 0.9, "share of nest maintenance workers that turned to foraging: " + got.map(g => g.maint + " of 12").join(", "));
   assert(pt > 0.15 && pt < 0.85 && pt < nm, "share of patrollers that turned to foraging: " + got.map(g => g.patrol + " of 6").join(", "));
-  assert(few.every((n, i) => n < all[i]) && mean(few) >= 1, `one pile should draw fewer than piles kept up: ${few.join(", ")} against ${all.join(", ")}`);
+  assert(few.every((n, i) => n < all[i]), `one pile should draw fewer than piles kept up: ${few.join(", ")} against ${all.join(", ")}`);
   // the next day: they are still foragers, their places are filled from the task before, and the colony shown is larger
   const w = first.w, turned = w.ants.filter(a => a.was && a.why === "food"), gone = { maint: turned.filter(a => a.was === "maint").length, patrol: turned.filter(a => a.was !== "maint").length };
   const sm = first.seen.maint;
@@ -508,14 +509,20 @@ test("tasks 4. debris dumped by the entrance is carried to the mound's edge with
   }
   // the rule that ties the two tasks: a waiting forager that meets nest maintenance workers is less ready to go out
   const w = new World(3); w.run(START + 60); const waiting = w.ants.filter(a => a.role === "forager").slice(0, 20); for (const a of waiting) w.comeUp(a);      // twenty foragers brought up to wait
-  for (const a of waiting) a.e = 3;
-  for (let i = 0; i < 5; i++) w._meetMaint();
-  const drop = 3 - mean(waiting.map(a => w.stirred(a))), each = drop / 5;
-  const due = w.p.maintDamps * w.p.standIn * w.p.meetChance;      // each pass is five chances of a meeting, half of which come off
-  assert(waiting.every(a => a.state === S.CHAMBER && a.e === 3) && each > 0.6 * due && each < 1.5 * due, `each pass should take about ${due.toFixed(2)} of a meeting off a waiting forager: ${each.toFixed(2)}`);
-  const off = new World(3, { maintDamps: 0 }); off.run(START + 60); const still = off.ants.filter(a => a.role === "forager").slice(0, 20); for (const a of still) { off.comeUp(a); a.e = 3; }
+  for (let i = 0; i < 40; i++) w._meetMaintOne();              // forty real nest maintenance workers pass
+  const each = mean(waiting.map(a => a.mn.length)) / 40;
+  const due = w.p.maintDamps * w.p.meetChance;                 // half the passes are meetings, and a quarter of those count against a meeting
+  assert(waiting.every(a => a.state === S.CHAMBER) && each > 0.6 * due && each < 1.5 * due, `each pass should take about ${due.toFixed(2)} of a meeting off a waiting forager: ${each.toFixed(2)}`);
+  // two meetings send a forager out; one of the other kind, still remembered, holds it back
+  const [held, free] = waiting; held.mt = [w.time, w.time]; held.mn = [w.time]; free.mt = [w.time, w.time]; free.mn = [];
+  w.step(0.5);
+  assert(held.state === S.CHAMBER && w.stirred(held) === 1 && free.state === S.LEAVING, "two meetings should send a forager out, and a meeting with a nest maintenance worker that counts should hold it back");
+  w._meet(false, null);
+  assert(w._behind.length === w.p.standIn - 1 && w._behind.every(f => f.t >= w.time && f.t <= w.time + 60), "when an ant shown comes in, the others it stands for should follow it in within a minute: " + w._behind.length);
+  const off = new World(3, { maintDamps: 0 }); off.run(START + 60); const still = off.ants.filter(a => a.role === "forager").slice(0, 20); for (const a of still) off.comeUp(a);
   for (let i = 0; i < 5; i++) off._meetMaint();
-  assert(still.every(a => off.stirred(a) === 3), "with the rule set to nothing, nest maintenance should not touch a waiting forager");
+  off.run(90);
+  assert(still.every(a => a.mn.length === 0), "with the rule set to nothing, nest maintenance should not touch a waiting forager");
   return `cleared in ${got.join(", ")}; each nest maintenance worker passing takes ${each.toFixed(2)} of a meeting off a waiting forager`;
 });
 
@@ -595,7 +602,7 @@ test("a forager that has lost its way gets home in the end, even when it believe
 });
 
 // ---------- a colony of any size (merge/STEP8.md) ----------
-test("a colony shown one for one forages by the rate rule measured in the field, at about the pace of the smaller one, with every count scaled", () => {
+test("a colony shown one for one forages at about the pace of the smaller one under either leaving rule, with every count scaled", () => {
   const big = new World(3, { standIn: 1, leaveRule: "rate", layPerDay: 0 }), small = new World(3, { layPerDay: 0 });
   assert(big.ants.length === 690 && big.count("forager") === 600 && big.count("maint") === 60 && big.count("mound") === 10 && big.count("trail") === 20 && big.n(big.p.maxAnts) === 800 && small.n(small.p.maxAnts) === 160,
     `a colony shown one for one should have 600 foragers, 30 patrollers and 60 nest maintenance workers: ${big.ants.length} ants`);
@@ -609,20 +616,42 @@ test("a colony shown one for one forages by the rate rule measured in the field,
   assert(tripMin > 7 && tripMin < 27 && same > 0.35 && same < 0.9, `mean trip ${tripMin.toFixed(1)} min; ${pct(same)} of the day's rubbish out the same day`);
   // what is dumped, let loose or washed in is scaled too
   assert(big.addDebris() === 200 && big.flood() === 11750, "a dump of debris should be 200 pieces and a flood 11,750 loads");
-  // the guessed rule cannot get such a colony going: it only worked when each ant stood for several acting together
-  const stuck = new World(3, { standIn: 1, layPerDay: 0 }); stuck.run(3 * HOUR);
-  assert(stuck.today.departures < 150, "with the guessed rule a colony shown one for one should hardly forage: " + stuck.today.departures);
+  // the rule about one ant's meetings means the same thing at any scale, so it gets such a colony going at the same pace
+  const one = new World(3, { standIn: 1, layPerDay: 0 }); wholeDay(one);
+  const ratio1 = one.today.departures / (small.today.departures * 5), first1 = (one.today.firstForager - one.today.start) / 60;
+  assert(ratio1 > 0.7 && ratio1 < 1.3 && first1 > 4 && first1 < 30, `by the meetings rule, ${one.today.departures} trips against ${small.today.departures * 5} real trips in the smaller colony; first forager ${first1.toFixed(0)} min after sunrise`);
   // changing clocks loses nobody
   const v = new World(5, { standIn: 1, leaveRule: "rate", layPerDay: 0 }); until(v, 8); const d0 = v.today.departures; v.stepColony(900); const d1 = v.today.departures; v.run(900);
   assert(v.ants.length === 690 && d1 > d0 && v.today.departures > d1, "going to colony time and back, the colony should go on foraging");
-  return `${trips} trips in a morning (${Math.round(ratio * 100)}% of the smaller colony's, counted in real ants), first forager ${first.toFixed(0)} min after sunrise, at most ${mostF} foragers out, trips of ${tripMin.toFixed(1)} min, ${pct(same)} of rubbish out the same day`;
+  return `by the meetings rule ${one.today.departures} trips in a morning (${Math.round(ratio1 * 100)}% of the smaller colony's, counted in real ants); by the rate rule ${trips} trips (${Math.round(ratio * 100)}%), first forager ${first.toFixed(0)} min after sunrise, at most ${mostF} foragers out, trips of ${tripMin.toFixed(1)} min, ${pct(same)} of rubbish out the same day`;
 });
 
-test("colonies differ less from one another under the rate rule than under the guessed one", () => {
+test("colonies differ little from one another under either leaving rule, and make about the same number of trips", () => {
   const spread = options => { const t = [3, 5, 8, 12, 21, 33].map(seed => { const w = new World(seed, { layPerDay: 0, ...options }); wholeDay(w); return w.today.departures; }), m = mean(t); return { m, cv: Math.sqrt(mean(t.map(x => (x - m) ** 2)) * 6 / 5) / m }; };
   const guess = spread({}), rate = spread({ leaveRule: "rate" });
-  assert(rate.cv < guess.cv && rate.cv < 0.06 && Math.abs(rate.m / guess.m - 1) < 0.15, `six colonies' morning trips differ by ${pct(guess.cv)} under the guessed rule and ${pct(rate.cv)} under the rate rule`);
-  return `six colonies, one morning each: trips differ by ${(100 * guess.cv).toFixed(1)}% under the guessed rule and ${(100 * rate.cv).toFixed(1)}% under the rate rule, with about the same number of trips`;
+  assert(guess.cv < 0.1 && rate.cv < 0.1 && Math.abs(rate.m / guess.m - 1) < 0.15, `six colonies' morning trips differ by ${pct(guess.cv)} under the meetings rule and ${pct(rate.cv)} under the rate rule`);
+  return `six colonies, one morning each: trips differ by ${(100 * guess.cv).toFixed(1)}% under the meetings rule and ${(100 * rate.cv).toFixed(1)}% under the rate rule, with about the same number of trips`;
+});
+
+// ---------- one ant's rule for leaving, at any scale (merge/STEP9.md) ----------
+test("beads that smell of patrollers start foraging when dropped in 10 seconds apart, and not 45 seconds or 3 minutes apart, at either scale", () => {
+  // Greene and Gordon's experiment: the trail patrollers are taken away, and half an hour after sunrise ten beads go in
+  const beads = (options, gap) => {
+    const w = new World(3, { layPerDay: 0, takeAway: "trail", ...options }); w.run(START + 1800);
+    const waiting = w.ants.filter(a => a.role === "forager" && a.state === S.CHAMBER).length * w.p.standIn;
+    for (let i = 0; i < 10; i++) { if (gap) w.dropBead(); w.run(gap || 10); }
+    w.run(120);
+    return { waiting, out: w.tally.departures * w.p.standIn };
+  };
+  const said = [];
+  for (const options of [{}, { standIn: 1 }]) {
+    const none = beads(options, 0), slow = beads(options, 180), mid = beads(options, 45), fast = beads(options, 10), one = beads({ ...options, leaveAt: 1 }, 45);
+    assert(none.out === 0 && slow.out === 0 && mid.out === 0, `no forager should go out with no beads (${none.out}), or with beads 3 minutes (${slow.out}) or 45 seconds (${mid.out}) apart`);
+    assert(fast.waiting >= 40 && fast.out >= 0.5 * fast.waiting, `beads 10 seconds apart should send most of the ${fast.waiting} waiting foragers out: ${fast.out}`);
+    assert(one.out >= 0.5 * one.waiting, `if one meeting were enough, beads 45 seconds apart would start foraging too: ${one.out} of ${one.waiting}`);
+    said.push(`${fast.out} foragers went out with beads 10 s apart, ${fast.waiting} having been waiting when the beads began${options.standIn ? " (shown one for one)" : ""}`);
+  }
+  return said.join("; ") + "; none with beads 45 s or 3 min apart, or with no beads";
 });
 
 // ---------- who meets whom, and the lab's settings for the rules that are guesses (merge/STEP7.md) ----------

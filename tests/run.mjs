@@ -791,7 +791,7 @@ await test("harvester ants: meetings are drawn on the map and in the nest, a tou
   assert(s.quiet === null && /a nest maintenance worker/.test(s.told || "") && s.again === null, "a new meeting should be told once: " + JSON.stringify([s.quiet, s.told, s.again]));
   assert(!s.off.watch && /Meetings can only be watched in ant time/.test(s.fastTip), "switched off, nothing is counted; and in colony time it says why: " + s.fastTip);
   assert(s.comparisons && /href="https:\/\/www\.ted\.com\/talks\/deborah_gordon_what_ants_teach_us/.test(s.link) && /href="https:\/\/doi\.org\/10\.1002\/bies\.200800084"/.test(s.link), "the guides should have the two comparisons, with links: " + s.link);
-  assert(s.lab.params === "disturb:none/debris/intruders/rain:none alarmedReturn:no/yes:no maintDamps:0-2:0.05" && /rubbish,changed/.test(s.lab.measures) && s.lab.ideas === 3 && s.lab.rules, JSON.stringify(s.lab));
+  assert(s.lab.params === "disturb:none/debris/intruders/rain:none alarmedReturn:no/yes:no maintDamps:0-2:0.25" && /rubbish,changed/.test(s.lab.measures) && s.lab.ideas === 3 && s.lab.rules, JSON.stringify(s.lab));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `${s.on.met} meetings by 6:54, ${s.on.inside} of the latest ${s.on.inside + s.on.outside} in the entrance chamber`;
 });
@@ -825,7 +825,7 @@ await test("harvester ants: Every ant shows the whole outside workforce, which f
   assert(/which is every one of my ants that works outside/.test(s.run1.feels) && s.run1.prompt && /the likelier it is to be the next to go/.test(s.run1.story), s.run1.feels + " / " + s.run1.story);
   assert(s.kept.ants === 690 && s.kept.standIn === 1, "New ground should keep the size chosen: " + JSON.stringify(s.kept));
   assert(s.back.ants === 138 && s.back.pressed === "true/false" && s.back.slider === "160" && s.back.rule === "meetings" && s.classicSlider === "160", JSON.stringify(s.back));
-  assert(s.lab.a === "foragers" && s.lab.standIn === "1" && s.lab.rule === "rate" && s.lab.reps === "5" && s.lab.measure === "tripsReal", JSON.stringify(s.lab));
+  assert(s.lab.a === "foragers" && s.lab.standIn === "1" && s.lab.rule === "meetings" && s.lab.reps === "6" && s.lab.measure === "tripsReal", JSON.stringify(s.lab));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `690 ants; ${s.run1.departures} foragers had left by ${s.run1.clock}, ${s.run1.out} ants out`;
 });

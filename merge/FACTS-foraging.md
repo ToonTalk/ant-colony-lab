@@ -65,6 +65,32 @@ All measured.
 
 with `q` = 0.05, `floor` = 0.01 ants a second, and `c` fitted per trial between 0.01 and 0.25. `returned` counts ants back with food in the time slot, `left` counts ants that went out. The length of a time slot is **unchecked**: the paper says only that time is "divided into equal time slots" (read again 21 November). The engine assumes one second, which makes the units agree. The paper also models no delay between leaving and returning, and does not say what became of the foragers removed in minutes 4 to 7 of its 20-minute trials.
 
+## One ant's rule for leaving
+
+Added 30 November, before rebuilding the rule (step nine).
+
+**The bead experiment.** Greene and Gordon 2007b, read by me in full from the PDF on Gordon's site.
+
+- With the patrollers collected as they came out, so that none returned, ten glass beads coated with patrollers' hydrocarbons were dropped into the nest, 30 minutes after the last patrolling. Four spacings, each tried on each of 5 colonies on different days: one bead every 3 minutes, every 45 seconds, every 10 seconds, every second. Foragers within a meter of the entrance were then counted every 10 minutes for an hour.
+- One every 10 seconds gave the most foraging, in 4 of the 5 colonies (the fifth did not forage under any treatment). 45 seconds and 3 minutes gave low levels. One a second gave foraging, but significantly less than one every 10 seconds. **Measured.**
+- In 12 undisturbed colonies, foragers came out once patrollers were returning at 4.09 ± 2.65 a minute, one every 14.6 seconds. For about the first hour patrollers returned at 1 to 3 a minute; the rate rose steeply about 30 minutes before foragers came out. **Measured.**
+- Ten beads at one every 10 seconds, added to undisturbed colonies as the patrollers' rate began to rise, brought foraging on 17.9 ± 19.7 minutes sooner than blank beads did (12 colonies). **Measured.**
+- The authors' reading, which is an interpretation and not a measurement: each meeting sets off a response that fades, "on the order of 10 s"; when meetings come before the last has faded they add up; past some threshold the ant goes out. They cannot explain why one a second did less, and suggest a short spell after a meeting in which another does not count. They note that patrollers all rushing back at once is what happens in danger.
+
+**Films of the entrance chamber.** Davidson, Arauco-Aliaga, Crow, Gordon and Goldman 2016. Read by a helper from the journal's web page; the equations did not come through, so the numbers are from the figure captions as reported to me. Second-hand: check before leaning on any number.
+
+- About 1,200 foragers filmed in four colonies in August 2013 and 2014, each for one to three minutes. A meeting was the tracked ant's head coming within a head's width of another ant. Only meetings with returning foragers were counted; nest maintenance workers were left out.
+- Of the ants that came up from the tunnel, 260 went out to forage and 136 went back down. Those that went out had met returning foragers at a higher rate (one-tailed p of 0.016, 0.014, 0.034 and 0.012 in the four colonies, against a level of 0.025: clear in three of the four). **Measured.**
+- Some ants went out having met no returning forager on film. **Measured**, with the caution that meetings deeper down were not filmed.
+- Their rule: an ant has a state that each meeting pushes up by a fixed step, that drifts steadily between meetings, and that is jostled by chance; it goes out at one bound and back down at the other. Fitted steps were 0.14 to 0.26 of the way from the middle to the bound, with meetings about one every 4 to 12 seconds. The authors say the fitted numbers are not reliable, that many sets of numbers fit, and that a rule with fading "may provide an as good or better match". **Unchecked** as a rule; the direction of the effect is measured.
+- Not stated: how many ants are in the chamber at once, how many of them one returning forager touches, or how the rule for one ant gives the rule for the colony.
+
+**A model of the whole colony.** Pagliara, Gordon and Leonard 2018, read in part by a helper. Each incoming forager adds a fixed amount to a stimulus that fades, and the available foragers are treated as one excitable unit. Steady rates in the field of about 0.25 and 0.65 ants a second in two colonies. Not used here.
+
+**What does not fit together.** Pinter-Wollman et al. 2013, as I read it earlier, gives a waiting forager 0.7 to 2.7 contacts a second. Davidson's fitted rules use one every 4 to 12 seconds. I have not found out whether they count different things (all contacts, against contacts with returning foragers only). **Unchecked.**
+
+**What is built** (step nine, `STEP9.md`). A waiting forager goes out when it has had two meetings within 20 seconds with ants coming in from outside. More than one, close together: derived from the beads. Two, and 20 seconds: the smallest number and a time that fit them, so guesses within those limits. Three things in the papers are not in the engine: chance in the rule, going back down for want of meetings, and a spell after a meeting when another does not count.
+
 ## What this changes in our design
 
 - **Two kinds of patroller, not one.** Nest mound patrollers, then trail patrollers. The engine needs both, because removing either stops the day.
@@ -93,6 +119,7 @@ Walking speed, measured directly. Homing in this species. The time slot in the P
 ## Sources
 
 - Beverly, McLendon, Nacu, Holmes & Gordon 2009. How site fidelity leads to individual differences in the foraging activity of harvester ants. *Behavioral Ecology* 20: 633. https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf
+- Davidson, Arauco-Aliaga, Crow, Gordon & Goldman 2016. Effect of interactions between harvester ants on forager decisions. *Frontiers in Ecology and Evolution* 4: 115. https://doi.org/10.3389/fevo.2016.00115 (read by a helper from the web page)
 - Gordon 2002. The regulation of foraging activity in red harvester ant colonies. *American Naturalist* 159(5). https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf
 - Gordon 2024. The life history of harvester ant colonies. https://bibbase.org/network/publication/gordon-thelifehistoryofharvesterantcolonies-2024
 - Gordon 2025. Nest entrance architecture and the regulation of foraging activity in desert harvester ants. *Ecology and Evolution* 15: e72122. https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562
@@ -101,7 +128,9 @@ Walking speed, measured directly. Homing in this species. The time slot in the P
 - Gordon & Hölldobler 1987. Worker longevity in harvester ants. *Psyche* 94: 341. https://core.ac.uk/download/194599137.pdf
 - Gordon, Steiner, Das & Walker 2023. Harvester ant colonies differ in collective behavioural plasticity to regulate water loss. *Royal Society Open Science* 10: 230726. https://par.nsf.gov/servlets/purl/10486712
 - Greene & Gordon 2007. How patrollers set foraging direction in harvester ants. *American Naturalist* 170(6). https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf
+- Greene & Gordon 2007b. Interaction rate informs harvester ant task decisions. *Behavioral Ecology* 18: 451. https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007.pdf (read in full)
 - Nova, Pagliara & Gordon 2022. Individual variation does not regulate foraging response to humidity in harvester ant colonies. *Frontiers in Ecology and Evolution* 9: 756204. https://par.nsf.gov/servlets/purl/10389247
+- Pagliara, Gordon & Leonard 2018. Regulation of harvester ant foraging as a closed-loop excitable system. *PLOS Computational Biology* 14: e1006200. https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1006200 (read in part by a helper)
 - Pinter-Wollman et al. 2013. Harvester ants use interactions to regulate forager activation and availability. *Animal Behavior*. https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282
 - Prabhakar, Dektar & Gordon 2012. The regulation of ant colony foraging activity without spatial information. *PLOS Computational Biology* 8: e1002670. https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670
 - Roeder, Paraskevopoulos & Roeder 2022. Thermal tolerance regulates foraging behavior of ants. *Ecological Entomology*. https://doi.org/10.1111/een.13118

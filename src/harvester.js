@@ -32,6 +32,8 @@ const Harvester = (() => {
     gordon2024: { cite: "Gordon 2024", title: "The life history of harvester ant colonies", link: "https://bibbase.org/network/publication/gordon-thelifehistoryofharvesterantcolonies-2024" },
     gordon2025: { cite: "Gordon 2025", title: "Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" },
     gordonHolldobler1987: { cite: "Gordon & Hölldobler 1987", title: "Worker longevity in harvester ants. Psyche 94: 341", link: "https://core.ac.uk/download/194599137.pdf" },
+    davidson2016: { cite: "Davidson et al. 2016", title: "Effect of interactions between harvester ants on forager decisions. Frontiers in Ecology and Evolution 4: 115", link: "https://doi.org/10.3389/fevo.2016.00115" },
+    greeneRate2007: { cite: "Greene & Gordon 2007b", title: "Interaction rate informs harvester ant task decisions. Behavioral Ecology 18: 451", link: "https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007.pdf" },
     greene2007: { cite: "Greene & Gordon 2007", title: "How patrollers set foraging direction in harvester ants. American Naturalist 170(6)", link: "https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf" },
     nova2022: { cite: "Nova et al. 2022", title: "Individual variation does not regulate foraging response to humidity in harvester ant colonies. Frontiers in Ecology and Evolution 9: 756204", link: "https://par.nsf.gov/servlets/purl/10389247" },
     pinter2013: { cite: "Pinter-Wollman et al. 2013", title: "Harvester ants use interactions to regulate forager activation and availability. Animal Behavior", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" },
@@ -84,13 +86,16 @@ const Harvester = (() => {
     { id: "youngColonies", value: true, unit: "", grade: M, says: "In colonies about two years old, nest maintenance workers were more likely to be seen foraging than doing nest maintenance, even with nothing changed. This page shows only a grown colony.", sources: ["gordon1989"] },
     { id: "meetingsAreTheSignal", value: true, unit: "", grade: M, says: "An ant can tell another's task by touch, from the wax on its skin, and how often it meets ants of one task changes what it does. Nobody has measured how many meetings it takes.", sources: ["wagner1998", "gordonMehdiabadi1999"] },
 
+    { id: "beadRates", value: true, unit: "", grade: M, says: "With the patrollers taken away, ten glass beads carrying the smell of patrollers were dropped into the nest. One every 10 seconds started the most foraging. One every 45 seconds, or every 3 minutes, started little. One a second started less than one every 10 seconds. Left alone, a colony's foragers came out once patrollers were coming back about one every 15 seconds.", sources: ["greeneRate2007"] },
+    { id: "oneAntsDecision", value: true, unit: "", grade: M, says: "Filmed in the entrance chamber of four colonies, foragers that went out had met returning foragers at a higher rate than those that went back down (clearly so in three of the four). Some went out having met none on film. The authors fitted a rule in which each meeting pushes an ant toward leaving, with a good deal of chance in it; they say other rules might fit as well.", sources: ["davidson2016"] },
+
     // ---- settings the engine uses ----
     { id: "foragers", value: 120, unit: "ants", grade: D, set: true, lab: { min: 20, max: 160, whole: true, name: "Foragers at the start", short: "Foragers", values: "30, 60, 120, 160" },
       says: "Each forager on the screen stands for five real ones: about 120 stand in for about 600.", sources: ["schafer2006"] },
     { id: "standIn", value: 5, unit: "real ants per ant shown", grade: D, set: true, lab: { min: 1, max: 5, whole: true, name: "Real ants that each ant shown stands for (1 = every ant is shown)", short: "Real ants per ant shown", values: "5, 1" },
-      says: "How many real ants one ant on the screen stands for. At 5, about 140 ants are shown; at 1, about 700, one for each of the ants that work outside. Every count on this page that was set for the smaller colony (foragers, patrollers, loads of soil, how many extra workers) is scaled up to match.", sources: ["schafer2006"] },
+      says: "How many real ants one ant on the screen stands for. At 5, about 140 ants are shown; at 1, about 700, one for each of the ants that work outside. Every count on this page that was set for the smaller colony (foragers, patrollers, loads of soil, how many extra workers) is scaled up to match. When an ant shown comes into the nest, the others it stands for are taken to follow it in over the next little while, unseen, so that a waiting ant has its meetings one at a time, as in a real colony.", sources: ["schafer2006"] },
     { id: "leaveRule", value: "meetings", unit: "", grade: U, set: true, lab: { options: ["meetings", "rate"], name: "What sends a waiting forager out", short: "What sends a forager out", values: "meetings, rate" },
-      says: "Two rules for when a waiting forager leaves. Meetings: it goes when it has had enough meetings lately with foragers bringing seeds (see meetings needed); the number is a guess, and it only works when each ant shown stands for several that act together. Rate: the colony's leaving rate rises with each forager that comes back with food and falls with each that leaves, as measured in the field; which forager goes is then a matter of chance, the more stirred the likelier. A colony shown one for one needs the second.", sources: ["pinter2013", "prabhakar2012"] },
+      says: "Two rules for when a waiting forager leaves. Meetings is a rule about one ant: it goes when it has had enough meetings, close together, with ants coming in (see meetings needed); that there is such a rule is what the experiments suggest, and the number is a guess. Rate is a rule about the whole colony, as fitted to counts in the field: the colony's leaving rate rises with each forager that comes back with food and falls with each that leaves; which forager goes is then a matter of chance, the more stirred the likelier.", sources: ["greeneRate2007", "pinter2013", "prabhakar2012"] },
     { id: "trailPatrollers", value: 4, unit: "ants", grade: D, set: true, says: "About 50 patrollers are active against about 1,000 foragers, so 6 here: 4 on the trails and 2 on the mound. How the 50 divide between the two kinds was not found.", sources: ["gordon2002"] },
     { id: "moundPatrollers", value: 2, unit: "ants", grade: D, set: true, says: "Nest mound patrollers: see trail patrollers.", sources: ["gordon2002"] },
     { id: "speed", value: 0.03, unit: "m/s", grade: D, set: true, lab: { min: 0.01, max: 0.08, name: "Walking speed (meters a second)", short: "Walking speed (m/s)", values: "0.015, 0.03, 0.045, 0.06" },
@@ -116,13 +121,13 @@ const Harvester = (() => {
     { id: "leaveDelay", value: [3, 8], unit: "s", grade: M, set: true, says: "A waiting forager leaves 3 to 8 seconds after its meetings with returning, seed-carrying foragers rise.", sources: ["pinter2013"] },
     { id: "patience", value: [240, 300], unit: "s", grade: M, set: true, says: "If no forager returns for 4 to 5 minutes, the foragers waiting in the entrance chamber go down into the deeper nest.", sources: ["pinter2013"] },
     { id: "meetChance", value: 0.5, unit: "chance", grade: U, set: true, says: "Chance that a waiting forager touches antennae with one ant coming in." },
-    { id: "exciteLife", value: 20, unit: "s", grade: U, set: true, says: "How long a meeting goes on counting." },
-    { id: "leaveAt", value: 4, unit: "meetings", grade: U, set: true, lab: { min: 1, max: 12, whole: true, name: "Meetings a forager needs before it leaves", short: "Meetings needed", values: "1, 2, 4, 8, 12" },
-      says: "How many recent meetings send a waiting forager out. Nobody has measured a threshold; measured meeting rates run from about 0.7 to 2.7 a second.", sources: ["pinter2013"] },
+    { id: "exciteLife", value: 20, unit: "s", grade: D, set: true, says: "How long a meeting goes on counting. Not measured directly. Beads smelling of patrollers started foraging when dropped in 10 seconds apart and hardly did when 45 seconds apart, so it lies between; the experimenters put it at the order of 10 seconds.", sources: ["greeneRate2007"] },
+    { id: "leaveAt", value: 2, unit: "meetings", grade: U, set: true, lab: { min: 1, max: 6, whole: true, name: "Meetings, close together, that send a forager out", short: "Meetings needed", values: "1, 2, 3, 4, 6" },
+      says: "A waiting forager goes out when it has had this many meetings with ants coming in, all within the time a meeting goes on counting (20 seconds). Nobody has measured the number. One would be too few: beads smelling of patrollers started little foraging when they came 45 seconds apart, so a single meeting is not enough. Two is the smallest number that fits, and it is a guess.", sources: ["greeneRate2007", "pinter2013", "davidson2016"] },
     { id: "riseDawn", value: 600, unit: "s", grade: U, set: true, says: "Average wait before a forager comes up to the entrance chamber in the morning." },
     { id: "riseAgain", value: 1500, unit: "s", grade: U, set: true, says: "Average wait before a forager that went down comes up again. Set long because foraging recovers slowly after a stoppage of more than 10 minutes.", sources: ["pinter2013"] },
     { id: "humidity", value: 1, unit: "times ordinary", grade: U, set: true, lab: { min: 0.4, max: 1.6, name: "Dampness of the air (1 = an ordinary day)", short: "Dampness of the air", values: "0.4, 0.7, 1, 1.3, 1.6" },
-      says: "On humid days each returning forager has a stronger effect, and colonies cut back on dry days. That is measured; how much is not, so the size of the effect here is a guess.", sources: ["gordon2013", "gordon2023"] },
+      says: "On humid days each returning forager has a stronger effect, and colonies cut back on dry days. That is measured; how much is not, so the size of the effect here is a guess. Here it shows under the rate rule (about a fifth fewer trips at 0.4). Under the meetings rule it makes almost no difference, because a forager back from a trip has its meetings within seconds either way; that is a weakness of the rule as built.", sources: ["gordon2013", "gordon2023"] },
     { id: "sunrise", value: 6 * 3600, unit: "s after midnight", grade: U, set: true, says: "Sunrise, taken as 6 o'clock." },
     { id: "hotLimit", value: 50, unit: "°C", grade: M, set: true, lab: { min: 35, max: 65, name: "Ground too hot to forage (°C)", short: "Too hot to forage (°C)", values: "40, 45, 50, 55" },
       says: "Foraging ends late in the morning, about 11 to noon on a clear summer day, when the ground passes about 50 °C and the air dries.", sources: ["nova2022", "gordon2023"] },
@@ -165,7 +170,7 @@ const Harvester = (() => {
       says: "Two experiments done in the field, and one thing the weather did: toothpicks dumped by the entrance once the morning's work is under way (here at 7:30), ants of another species put on the mound as the patrollers come out, and silt washed in by rain (here at sunrise). Intruders are only there when every ant is walking, so not in runs of many days.", sources: ["gordon1986", "gordon1987", "das2025"] },
     { id: "alarmedReturn", value: "no", unit: "", grade: U, set: true, lab: { options: ["no", "yes"], name: "A patroller that comes in from meeting an intruder counts as a safe return", short: "Patroller back from an intruder is a safe return", values: "no, yes" },
       says: "The patrollers' coming back is itself the sign that it is safe to forage: that is measured. Whether a patroller that has just met an intruder gives the same sign was not found. Here it does not, and foraging waits; set this to yes and it does.", sources: ["gordon2002", "gordon1987"] },
-    { id: "maintDamps", value: 0.05, unit: "meetings", grade: U, set: true, lab: { min: 0, max: 2, name: "How much meeting a nest maintenance worker holds a waiting forager back (0 = not at all)", short: "Nest maintenance holds foragers back", values: "0, 0.05, 0.5, 1, 2" }, says: "Each recent meeting with a nest maintenance worker passing through the entrance chamber counts against this many of a waiting forager's meetings with foragers. At 0, nest maintenance has no effect on foraging. That more nest maintenance brings less foraging, though no forager changes task, is measured. This way of doing it follows an example Gordon gives in a talk, and the number is a guess.", sources: ["gordon1986", "gordonTalk2003"] },
+    { id: "maintDamps", value: 0.25, unit: "meetings", grade: U, set: true, lab: { min: 0, max: 2, name: "How much meeting a nest maintenance worker holds a waiting forager back (0 = not at all)", short: "Nest maintenance holds foragers back", values: "0, 0.1, 0.25, 1, 2" }, says: "Each recent meeting with a nest maintenance worker passing through the entrance chamber counts against this many of a waiting forager's meetings with ants coming in from outside. A part of one is taken as a chance: at 0.25, one such meeting in four cancels a meeting. At 0, nest maintenance has no effect on foraging. That more nest maintenance brings less foraging, though no forager changes task, is measured. This way of doing it follows an example Gordon gives in a talk, and the number is a guess.", sources: ["gordon1986", "gordonTalk2003"] },
     { id: "intruders", value: 2, unit: "ants", grade: D, set: true, says: "Two intruders here stand for the ten ants of another species put on the mound in the experiment.", sources: ["gordon1987"] },
     { id: "intruderStay", value: 3300, unit: "s", grade: D, set: true, says: "An intruder is gone within the hour whatever happens: after 55 minutes here.", sources: ["gordon1987"] },
     { id: "intruderHarried", value: 300, unit: "s", grade: U, set: true, says: "An intruder leaves once it has been chased for five minutes in all. A guess." },
@@ -258,6 +263,7 @@ const Harvester = (() => {
       this.pantry = this.pantryMax * p.pantryStart;
       this.hatchAcc = 0; this.starveAcc = 0; this.starvingFor = 0; this.starved = 0; this.famineFrom = 0;
       this.today = this._blankDay(); this._dawned = false;
+      this._behind = []; this._in = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
     }
 
     // ---------- numbers ----------
@@ -382,6 +388,7 @@ const Harvester = (() => {
     _newDay() {
       const p = this.p;
       this.day++; this.today = this._blankDay(); this.alpha = 0; this._lastD = 0;
+      this._behind.length = 0; this._in = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
       this._fillPlaces();
       if (this.debris.length) this.debris = this.debris.filter(q => q.at !== 2);       // debris left at the mound's edge is cleared away overnight, as the experimenter did
       // rubbish: today's gets a heap of its own, and what was not carried out by the end of the next day stays below
@@ -510,7 +517,7 @@ const Harvester = (() => {
         if (full || d.over || b.e < this._bar(b)) continue;
         const from = b.role;
         if (!this.changeTask(b, "forager", "food")) continue;
-        this._wait(b); b.recruited = true; b.e = p.leaveAt * 1.5;      // it goes out with the next of them, along the trail
+        this._wait(b); b.recruited = true; for (let i = 0; i < p.leaveAt; i++) b.mt.push(this.time);      // it has had its meetings: it goes out along the trail
         if (!d.drawSaid) { d.drawSaid = true; this.note(from === "maint" ? "A nest maintenance worker has gone out as a forager, to the pile of seeds." : "A patroller has gone out as a forager, to the pile of seeds."); }
       }
     }
@@ -569,17 +576,45 @@ const Harvester = (() => {
       if (a.stick) { a.stick.x = a.x; a.stick.y = a.y; a.stick.at = 0; this.debrisWaiting++; a.stick = null; if (a.load === "stick") a.load = null; }
     }
     // THE RULE (a guess, see maintDamps): a waiting forager that meets nest maintenance workers is less ready to go out.
-    // It keeps count of its recent meetings with them, as it does of its meetings with foragers, and each of the one
-    // kind counts against so many of the other (see the entrance chamber, in _stepAnt).
+    // It remembers its recent meetings with them as it does its meetings with ants coming in from outside, and each of
+    // the one kind counts against so many of the other. A part of a meeting is taken as a chance of a whole one.
     _meetMaint(who) {
       const p = this.p; if (!p.maintDamps) return;
-      const chance = Math.min(1, p.meetChance);
-      for (const b of this.ants) if (b.role === "forager" && b.state === S.CHAMBER) { const n = this._binomial(p.standIn, chance); b.mm += n; if (n && this.watch && who) this._met(who, b, 0, 0, true); }
+      this._meetMaintOne(who); this._behindIt(this._inMaint, true, false, who);
       this._returned(-p.maintDamps);                       // in the rate rule, a pass counts against a return
       if (this.alpha < 0) this.alpha = 0;
     }
-    // how stirred a waiting forager is: its meetings with foragers bringing seeds, less its meetings with nest maintenance workers
-    stirred(a) { return a.e - this.p.maintDamps * a.mm; }
+    _meetMaintOne(who) {
+      const p = this.p, chance = Math.min(1, p.meetChance), whole = Math.floor(p.maintDamps), part = p.maintDamps - whole;
+      for (const b of this.ants) {
+        if (b.role !== "forager" || b.state !== S.CHAMBER || this.rand() >= chance) continue;
+        for (let n = whole + (part && this.rand() < part ? 1 : 0); n > 0; n--) (b.mn || (b.mn = [])).push(this.time);
+        if (this.watch && who) this._met(who, b, 0, 0, true);
+      }
+    }
+    // how stirred a waiting forager is: its recent meetings with ants coming in from outside, less those with nest
+    // maintenance workers that count against them
+    stirred(a) { return a.e - a.mm; }
+    // One ant shown stands for `standIn` real ones, and they do not all come in at the same instant. The one shown comes
+    // in now; the others it stands for follow it in, unseen, spread over about the time until the next ant shown is due.
+    // So a waiting ant has its meetings one at a time, at the rate a real ant would, however many ants are shown, and a
+    // rule about one ant's meetings means the same thing at any scale.
+    _behindIt(stream, maint, pile, who) {
+      const more = this.p.standIn - 1; if (more < 1) return;
+      stream.gap = (stream.gap + Math.min(60, this.time - stream.last)) / 2; stream.last = this.time;
+      for (let i = 0; i < more; i++) this._behind.push({ t: this.time + this.rand() * stream.gap, maint, pile, who });
+    }
+    _comeBehind() {
+      const q = this._behind; let keep = 0;
+      for (const f of q) {
+        if (f.t > this.time) q[keep++] = f;
+        else if (f.maint) this._meetMaintOne(f.who); else this._meetOne(f.pile, f.who);
+      }
+      q.length = keep;
+    }
+    // A bead that smells of a patroller is dropped into the nest (Greene and Gordon's experiment): those waiting may
+    // touch it as they would a patroller coming in. It is one thing, so nothing follows it in.
+    dropBead() { if (this.clockKind === "ant" && !this.dead) this._meetOne(false, null); }
     // THE RULE (a guess, see extraPer): urgent work draws ants up from inside the nest into nest maintenance, one for
     // every so many loads waiting, half a minute apart. They stay nest maintenance workers afterwards.
     _callUp(dt) {
@@ -693,6 +728,7 @@ const Harvester = (() => {
       this._tick(dt);
       this._fade(dt);
       this._decay = Math.exp(-dt / this.p.exciteLife);
+      if (this._behind.length) this._comeBehind();
       if (this.p.leaveRule === "rate") this._rateLeave(dt);
       for (let i = 0; i < this.ants.length; i++) this._stepAnt(this.ants[i], dt);
       for (const sp of this.spiders) this._stepSpider(sp, dt);
@@ -805,15 +841,21 @@ const Harvester = (() => {
       }
     }
     _returned(n = 1) { if (this.p.leaveRule === "rate") this.alpha = Math.min(this.p.rateMax, this.alpha + this.p.rateC * this.p.humidity * this.p.standIn * n); }
-    _wait(a) { a.state = S.CHAMBER; a.e = 0; a.mm = 0; a.lastStim = this.time; a.patience = this._range(this.p.patience); }
-    // One ant shown stands for `standIn` real ones, so each arrival is that many chances to meet.
-    _meet(fromPile, who) {
+    // a forager starts its wait with nothing remembered: mt holds the times of its recent meetings with ants coming in
+    // from outside, mn of those with nest maintenance workers that count against them
+    _wait(a) { a.state = S.CHAMBER; a.e = 0; a.mm = 0; a.mt = []; a.mn = []; a.lastStim = this.time; a.patience = this._range(this.p.patience); }
+    // An ant comes in, and the others it stands for come in behind it (see _behindIt).
+    _meet(fromPile, who) { this._meetOne(fromPile, who); this._behindIt(this._in, false, fromPile, who); }
+    // One real ant comes in: each waiting forager touches antennae with it, or not.
+    _meetOne(fromPile, who) {
       const p = this.p, chance = Math.min(1, p.meetChance * p.humidity);
       for (const b of this.ants) {
         if (b.role !== "forager" || b.state !== S.CHAMBER) continue;
-        const n = this._binomial(p.standIn, chance);
         b.lastStim = this.time;
-        if (n) { b.e += n; if (fromPile && this.rand() < 0.5) b.recruited = true; if (this.watch && who) this._met(who, b, 0, 0, true); }
+        if (this.rand() >= chance) continue;
+        (b.mt || (b.mt = [])).push(this.time);
+        if (fromPile && this.rand() < 0.5) b.recruited = true;
+        if (this.watch && who) this._met(who, b, 0, 0, true);
       }
     }
     _stepAnt(a, dt) {
@@ -823,9 +865,16 @@ const Harvester = (() => {
           if (d.nmpOut && !d.over && this.rand() < dt / (a.wentDown ? p.riseAgain : p.riseDawn)) this._wait(a);
           return;
         case S.CHAMBER:
-          a.e *= this._decay; if (a.mm) a.mm = a.mm < 0.01 ? 0 : a.mm * this._decay;
+          // THE RULE for one waiting forager (see leaveAt, and merge/STEP9.md): it goes out when it has had enough
+          // meetings, close together, with ants coming in from outside. A meeting stops counting after exciteLife
+          // seconds. That one meeting is not enough, and that they must come close together, is from Greene and
+          // Gordon's beads; the number itself is a guess.
+          if (!a.mt) { a.mt = []; a.mn = []; }
+          while (a.mt.length && this.time - a.mt[0] > p.exciteLife) a.mt.shift();
+          while (a.mn.length && this.time - a.mn[0] > p.exciteLife) a.mn.shift();
+          a.e = a.mt.length; a.mm = a.mn.length;
           if (d.over) a.state = S.DEEP;
-          else if (p.leaveRule !== "rate" && a.e - p.maintDamps * a.mm >= p.leaveAt) { a.state = S.LEAVING; a.t = this._range(p.leaveDelay) + p.tunnelTime; }
+          else if (p.leaveRule !== "rate" && a.e - a.mm >= p.leaveAt) { a.state = S.LEAVING; a.t = this._range(p.leaveDelay) + p.tunnelTime; }
           else if (this.time - a.lastStim > a.patience) { a.state = S.DEEP; a.wentDown = true; }
           return;
         case S.LEAVING:
@@ -1159,7 +1208,7 @@ const Harvester = (() => {
       // the leaving rate picks up from what the ants were just doing
       let recent = 0; for (let i = this.depTimes.length - 1; i >= 0 && this.depTimes[i] > now - 120; i--) recent++;
       this.alpha = Math.max(this.today.opened && !this.today.over ? p.rateFloor : 0, p.standIn * recent / 120);
-      this._lastD = 0; this._slotAcc = 0; this.spiders = []; this.intruders = []; this.clockKind = "colony";
+      this._lastD = 0; this._slotAcc = 0; this.spiders = []; this.intruders = []; this._behind.length = 0; this.clockKind = "colony";
     }
     _toAnt() {
       const p = this.p, now = this.time, d = this.today;
