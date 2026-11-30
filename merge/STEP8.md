@@ -51,6 +51,38 @@ Gordon found that older, larger colonies answer a disturbance more steadily than
 
 So the unsteadiness came from the guessed rule and its lumps of five, not from how many ants are drawn. And none of this is yet Gordon's finding, which is about how many ants a colony *has*. That can now be tried: with every ant shown, a colony of 100 foragers really is small. The Science lab has a starter question for it ("Is a bigger colony steadier?"), and one comparing the two rules.
 
+### The lab's question, run (30 November, later)
+
+Ken asked for "Is a bigger colony steadier?" to be run. One morning, every ant shown, the rate rule, the lab's own seeds, but twelve repeats at each size where the lab's starter asks for five.
+
+| Foragers | Trips, mean | Spread between colonies | Trips per forager | Mean trip |
+|---|---|---|---|---|
+| 100 | 2,178 | 4.1% | 21.8 | 12.1 min |
+| 200 | 4,101 | 5.2% | 20.5 | 13.2 min |
+| 400 | 7,828 | 3.7% | 19.6 | 13.6 min |
+| 600 | 11,161 | 4.9% | 18.6 | 14.3 min |
+
+**No. In this model a bigger colony is not steadier.** The spread is about 4.5% at every size. With twelve repeats a spread is only known to about one point either way, so the differences among those four numbers are chance.
+
+The same with intruders put on the mound each morning, each colony set against itself left alone:
+
+| Foragers | Trips, as a share of the same colony undisturbed | How much that share varies | First forager later by |
+|---|---|---|---|
+| 100 | 96.9% | 4.9 points | 8 min |
+| 200 | 97.5% | 3.2 points | 9 min |
+| 400 | 96.3% | 2.8 points | 8 min |
+| 600 | 98.1% | 4.0 points | 8 min |
+
+No trend there either. The larger colony does not answer more consistently, and does not cut foraging less.
+
+**Why not.** If each forager's morning were its own piece of luck, the spread would shrink as the colony grows: about 12% at 100 foragers for 4.9% at 600. It does not, so what makes one colony here differ from another is something the whole colony shares. A control shows part of it: with the seeds spread evenly, not in patches, the spread falls to 2.8% at 100 foragers and 2.9% at 600. So nearly half of the difference between colonies is the ground each one happened to get. What is left is still the same at both sizes; I have not found what it is (which directions the patrollers open is one candidate).
+
+**What this says about Gordon's finding.** It is not reproduced, and with these rules it could not be: nothing in them makes an ant in a small colony behave differently from one in a large colony. Her suggested reason is that it does: an ant keeping the same rule meets fewer others in a small colony. The rate rule has no such thing in it, because it is a rule about the colony. A rule about one ant and its meetings, working at any size, is what would be needed to try her idea, which is the "mend the guessed rule" item in the plan.
+
+Three cautions. "Size" here is the number of foragers only; the 30 patrollers and 60 nest maintenance workers were left as they were. A real young colony differs from an old one in more than size. And with the lab's five repeats the spreads come out as 2.8%, 4.6%, 2.6% and 4.1%, which a student could easily read as a pattern; this question needs more repeats than the lab's limit of six.
+
+One thing seen and not looked into: a forager in the larger colony makes fewer trips (18.6 against 21.8) and its trips are longer (14.3 minutes against 12.1).
+
 ## In the Science lab
 
 Two more settings: **Real ants per ant shown** (5 or 1) and **What sends a forager out** (meetings or rate). One more thing measured: foraging trips counted in real ants, so that colonies shown at different sizes can be compared. A starter question can now hold other settings at something other than the usual. A run with every ant shown takes about five times as long.
