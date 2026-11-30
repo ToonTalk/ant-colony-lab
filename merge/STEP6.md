@@ -37,7 +37,7 @@ Rain washes 2,350 loads of silt into the nest.
 
 ## One rule that ties the tasks together
 
-**A waiting forager that meets nest maintenance workers is less ready to go out.** Each nest maintenance worker passing through the entrance chamber, going up with a load or coming back down, takes a little off every waiting forager's count of meetings (`_meetMaint`). The idea is Gordon's own example, from her 2003 talk, of the kind of rule an ant might use. The size is a guess, and it is set low: see "Where it is loose".
+**A waiting forager that meets nest maintenance workers is less ready to go out.** Each nest maintenance worker passing through the entrance chamber, going up with a load or coming back down, takes a little off every waiting forager's count of meetings (`_meetMaint`). The idea is Gordon's own example, from her 2003 talk, of the kind of rule an ant might use. The size is a guess, and it is set low: see "Where it is loose". (This rule was rebuilt in step seven, where it also became a setting in the Science lab, and the flood was fitted again: see `STEP7.md`. The numbers below are as they stood at step six.)
 
 ## What is measured, and what is a guess
 

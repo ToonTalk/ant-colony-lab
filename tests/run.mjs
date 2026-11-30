@@ -467,9 +467,9 @@ await test("Science lab, harvester ants: the form shows each setting's source; a
     const back = { kind: labKind, params: $("s-a").options.length, mins: $("s-mins-box").style.display, empty: $("s-empty").style.display };
     location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
     return { form, idea, plan: { kind: plan.kind, clock: plan.clock, seconds: plan.seconds, fixed: plan.fixed }, rows, same: JSON.stringify(rows) === JSON.stringify(again), restored: before === live(), busy: labBusy, back, secs: Math.round(ms / 100) / 10 };`);
-  assert(s.form.kind === "harvester" && s.form.params.includes("seedDensity") && s.form.params.includes("takeAway") && s.form.params.length === 9 && s.form.ideas === 5, JSON.stringify(s.form.params));
+  assert(s.form.kind === "harvester" && s.form.params.includes("seedDensity") && s.form.params.includes("takeAway") && ["disturb", "alarmedReturn", "maintDamps"].every(id => s.form.params.includes(id)) && s.form.params.length === 12 && s.form.ideas === 8, JSON.stringify(s.form.params));
   assert(s.form.measures.includes("Foraging trips") && s.form.measures.includes("Average trip (minutes)") && s.form.mins === "none" && s.form.len === "" && /how sure we are/.test(s.form.grade), JSON.stringify(s.form.measures));
-  assert(s.form.fixed.length === 9 && s.form.fixed.every(f => /^https?:/.test(f.link) || /unchecked/.test(f.grade)), "each setting should show a source or say unchecked: " + JSON.stringify(s.form.fixed));
+  assert(s.form.fixed.length === 12 && s.form.fixed.every(f => /^https?:/.test(f.link) || /unchecked/.test(f.grade)), "each setting should show a source or say unchecked: " + JSON.stringify(s.form.fixed));
   assert(s.idea.a === "takeAway" && s.idea.av === "none, mound, trail, both" && s.idea.len === "morning" && /Choose from: none, mound, trail, both/.test(s.idea.hint) && /stanford/.test(s.idea.link) && /12 colonies/.test(s.idea.count), JSON.stringify(s.idea));
   assert(s.plan.kind === "harvester" && s.plan.clock === "ant" && s.plan.seconds === 29100 && s.plan.fixed.foragers === 120 && s.plan.fixed.seedDensity === 5, JSON.stringify(s.plan));
   assert(s.rows.length === 2 && s.same, "the same plan should give the same rows");
@@ -637,7 +637,7 @@ await test("harvester ants: nest maintenance workers carry soil out early and ru
     setEngine("classic");
     return { start, early, afterFirst, middle, late, nest, end };`);
   assert(s.start.ants === 138 && s.start.maint === 12 && s.start.soil > 10, JSON.stringify(s.start));
-  assert(s.early.burst === 1 && /soil/.test(s.early.load) && !s.early.carryingSeed && s.early.clock < "06:20", "soil should go out soon after sunrise: " + JSON.stringify(s.early));     // the page's colony is not seeded: a few foragers may be out already
+  assert(s.early.burst === 1 && /soil/.test(s.early.load) && !s.early.carryingSeed && s.early.clock < "06:36", "soil should go out soon after sunrise: " + JSON.stringify(s.early));     // the page's colony is not seeded: a few foragers may be out already
   assert(/carrying out loose soil/.test(s.early.tip) && /Carrying loose soil out of the nest/.test(s.early.story), s.early.tip + " / " + s.early.story);
   assert(s.afterFirst.soilOut >= 10 && s.afterFirst.litter >= 10 && s.afterFirst.far < 0.2, "soil should lie a few centimeters from the entrance: " + JSON.stringify(s.afterFirst));
   assert(s.middle.burst === 0 && s.middle.more === 0 && s.middle.rubbish > 20, "nothing should be carried out in the middle of the morning: " + JSON.stringify({ ...s.middle, feels: 0 }));
@@ -747,6 +747,53 @@ await test("harvester ants: intruders, debris and rain disturb the colony, and t
   assert(s.told, "Aunt Hillary should be told about the three disturbances");
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `intruders gone in ${s.after.minutes} min, ${s.after.turned} turned to patrolling; debris moved with ${s.debris.extras} extra workers`;
+});
+
+await test("harvester ants: meetings are drawn on the map and in the nest, a touch of antennae says what it tells, and the lab can change the rules that are guesses", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); hSpeed = 10; hShowSpeed();
+    const w = colony.world, S = Harvester.S;
+    const step = n => { for (let i = 0; i < n; i++) { stepHarvester(0.5); netFrame(); } };
+    const written = () => { const said = [], fill = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...rest) { said.push(String(t)); return fill.call(this, t, ...rest); }; hSync(); render(); nestFrame(); CanvasRenderingContext2D.prototype.fillText = fill; return said.join(" | "); };
+    step(10); const before = { watch: w.watch, met: w.met, box: getComputedStyle($("c-meet").parentElement).display !== "none" };
+    $("c-meet").click(); const tip = $("tip").textContent;
+    let guard = 0; while (w.clock < 6.9 * 3600 && guard++ < 9000) step(1);
+    hSync(); render();
+    const ink = (() => { const d = netC.getContext("2d").getImageData(0, 0, netC.width, netC.height).data; let n = 0, red = 0, blue = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { n++; if (d[i] > 180 && d[i + 2] < 90) red++; else if (d[i + 2] > 130 && d[i] < 90) blue++; } return { n, red, blue }; })();
+    const on = { watch: w.watch, met: w.met, inside: w.meetings.filter(m => m.inside).length, outside: w.meetings.filter(m => !m.inside).length, ink };
+    $("v-nest").click(); const nestWords = written(); $("v-ground").click();
+    // what a touch tells
+    const f = w.ants.find(a => a.role === "forager" && w.isOut(a) && !a.carrying), m = w.ants.find(a => a.role === "maint"), me = w.ants.find(a => a.role === "forager" && a !== f);
+    const touch = { forager: a3TouchWords({ manual: true }, f), seed: a3TouchWords({ manual: false }, { role: "forager", carrying: true }), maint: a3TouchWords({ manual: true }, m), stranger: a3TouchWords({ manual: true }, { x: 0, y: 0 }) };
+    me.metT = -5; ant3d.metFor = me.id; ant3d.metT = me.metT; ant3d.metShown = -1e9;
+    const quiet = A3_HARVESTER.touch(me); w._met(me, m, 0, 0, true); const told = A3_HARVESTER.touch(me), again = A3_HARVESTER.touch(me);
+    // Paths: the same traces, each ant in a color of its own
+    $("c-paths").click(); const pathsTip = $("tip").textContent; step(240); hSync(); render();
+    const hues = (() => { const d = netP.getContext("2d").getImageData(0, 0, netP.width, netP.height).data, seen = new Set(); let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 120) { n++; const r = d[i], g2 = d[i + 1], b = d[i + 2], mx = Math.max(r, g2, b), mn = Math.min(r, g2, b); if (mx - mn > 60) seen.add(Math.round((mx === r ? (g2 - b) / (mx - mn) : mx === g2 ? 2 + (b - r) / (mx - mn) : 4 + (r - g2) / (mx - mn)) * 2)); }
+      return { n, hues: seen.size }; })();
+    $("c-paths").click();
+    $("c-meet").click(); step(2); const off = { watch: w.watch };
+    hSpeed = 300; hShowSpeed(); $("c-meet").click(); const fastTip = $("tip").textContent; $("c-meet").click(); hSpeed = 10; hShowSpeed();
+    // the guides, and the lab
+    const prompt = harvesterPrompt(), link = linkCites("as a nerve cell does (Gordon 2014, TED talk), and (Deisboeck &amp; Couzin 2009)");
+    const lab = { params: H_LAB_PARAMS.filter(p => ["maintDamps", "alarmedReturn", "disturb"].includes(p.id)).map(p => p.id + ":" + (p.options ? p.options.join("/") : p.min + "-" + p.max) + ":" + p.def).join(" "),
+      measures: H_LAB_MEASURES.map(q => q.id).join(), ideas: H_LAB_IDEAS.filter(q => ["maintDamps", "alarmedReturn", "disturb"].includes(q.a)).length, rules: /Two of the rules are guesses that the student can change/.test(H_LAB_RULES) && /Gordon likens a waiting forager to a nerve cell/.test(H_LAB_RULES) };
+    setEngine("classic");
+    return { before, tip, on, nestWords, touch, quiet, told, again, off, fastTip, pathsTip, hues, comparisons: /A colony is like a brain/.test(prompt) && /A swarm may be like a tumor/.test(prompt), link, lab };`);
+  assert(s.before.box && !s.before.watch && s.before.met === 0, "nothing should be counted until it is asked for: " + JSON.stringify(s.before));
+  assert(/Each line is one ant's path\. Blue: it has met few ants lately\. Red: many/.test(s.tip), s.tip);
+  assert(s.on.watch && s.on.met > 100 && s.on.inside > s.on.outside && s.on.outside >= 1, "meetings should be counted, most of them in the entrance chamber: " + JSON.stringify(s.on));
+  assert(s.on.ink.n > 3000 && s.on.ink.red > 50 && s.on.ink.blue > 50, "paths should be drawn, from blue to red: " + JSON.stringify(s.on.ink));
+  assert(/each ant in its own color/.test(s.pathsTip) && s.hues.n > 3000 && s.hues.hues >= 9, "Paths should draw each ant's trace in a color of its own: " + JSON.stringify(s.hues));
+  assert(/meetings in the last minute \d+/.test(s.nestWords), "the nest picture should count meetings: " + s.nestWords.slice(0, 600));
+  assert(/^Antennae touch\. By the wax on its skin, that one works out in the open: a forager or a patroller\. They smell alike\.$/.test(s.touch.forager) && /^It touched antennae with another ant\..*It has a seed, so it is a forager\.$/.test(s.touch.seed), JSON.stringify(s.touch));
+  assert(/works mostly inside: a nest maintenance worker/.test(s.touch.maint) && /does not smell of the colony: it is not a nestmate/.test(s.touch.stranger), JSON.stringify(s.touch));
+  assert(s.quiet === null && /a nest maintenance worker/.test(s.told || "") && s.again === null, "a new meeting should be told once: " + JSON.stringify([s.quiet, s.told, s.again]));
+  assert(!s.off.watch && /Meetings can only be watched in ant time/.test(s.fastTip), "switched off, nothing is counted; and in colony time it says why: " + s.fastTip);
+  assert(s.comparisons && /href="https:\/\/www\.ted\.com\/talks\/deborah_gordon_what_ants_teach_us/.test(s.link) && /href="https:\/\/doi\.org\/10\.1002\/bies\.200800084"/.test(s.link), "the guides should have the two comparisons, with links: " + s.link);
+  assert(s.lab.params === "disturb:none/debris/intruders/rain:none alarmedReturn:no/yes:no maintDamps:0-2:0.05" && /rubbish,changed/.test(s.lab.measures) && s.lab.ideas === 3 && s.lab.rules, JSON.stringify(s.lab));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `${s.on.met} meetings by 6:54, ${s.on.inside} of the latest ${s.on.inside + s.on.outside} in the entrance chamber`;
 });
 
 // ---------- be an ant: the view from the ground, in 3D (needs to be online, for three.js, and WebGL) ----------

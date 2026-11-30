@@ -526,6 +526,8 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <div class="checks">
           <label><input type="checkbox" id="c-trails" checked> Trails</label>
           <label><input type="checkbox" id="c-debug"> Headings</label>
+          <label class="harvester-only"><input type="checkbox" id="c-paths"> Paths</label>
+          <label class="harvester-only"><input type="checkbox" id="c-meet"> Meetings</label>
         </div>
       </div>
       <div class="field">
@@ -1386,7 +1388,7 @@ function drawColony(g, gr, tc, tx, ti, trails) {
       g.drawImage(tc, 0, 0, colony.gw * colony.cell, colony.gh * colony.cell); g.restore();
     } else g.drawImage(tc, 0, 0, colony.gw * GRID, colony.gh * GRID);
   }
-  if (colony.kind === "harvester") { drawSeeds(g); drawLitter(g); } else for (const c of colony.crumbs) drawCrumb(g, c);
+  if (colony.kind === "harvester") { drawSeeds(g); drawLitter(g); drawMeetings(g); } else for (const c of colony.crumbs) drawCrumb(g, c);
 
   const s = antScale();
   const stride = STRIDE * TILE * s;
@@ -2674,6 +2676,8 @@ const HOVER = {
   "b-clear": "Sweep everything away and start again on new ground",
   "c-trails": "Show the scent that ants leave on the ground",
   "c-debug": "Show which way each ant is heading, in degrees",
+  "c-paths": "Draw a trace of where every ant has walked since sunrise, each ant in its own color",
+  "c-meet": "Draw every ant's path, colored by how many ants it has met lately, and mark where two touch antennae. Inside the nest, a line joins two ants that have just met.",
   "n-size": "How big the ants are drawn",
   "r-reset": "Put the ants' rules back as they began",
   "sk-classic": "Run the experiment on the playground's own ants",

@@ -88,6 +88,7 @@ function hFrame(dt) {
   } else c.nightT = 0;
   if (ant3d.on) a3Input();
   stepHarvester(dt * speed);
+  netFrame();
 }
 const hSpeedShort = s => s <= 30 ? s + "×" : s < 3600 ? (s / 60) + " min/s" : s < 86400 ? (s / 3600) + " h/s" : "1 day/s";
 const hSpeedWords = s => s === 1 ? "real time" : s <= 30 ? s + " times real time" : s === 60 ? "a minute each second" : s < 3600 ? (s / 60) + " minutes each second" : s === 3600 ? "an hour each second" : s < 86400 ? (s / 3600) + " hours each second" : "a day each second";
@@ -223,6 +224,72 @@ function showView() {
   for (const [id, k] of [["v-ground", "ground"], ["b-be", "ant"], ["v-nest", "nest"]]) $(id).setAttribute("aria-pressed", String(k === v));
   nestFrame();
 }
+// ---- who meets whom ----
+// After Pinter-Wollman et al. 2011, who filmed the entrance chamber of two laboratory colonies and drew every ant's
+// path, where the meetings were thickest, and the network of who met whom. Here, on the map:
+//   Paths     a trace of where each ant has walked since sunrise, each ant in its own color, as in their figure of
+//             all the ants' paths (the slide in Gordon's 2014 talk);
+//   Meetings  the same traces colored by how many ants each has met lately (blue few, red many), with a ring where
+//             two touch antennae; and in the nest picture a line between two ants that have just met.
+// The engine keeps count only while Meetings is on or the view beside one ant is open, and counting changes nothing
+// the ants do. Both pictures are drawn while either is on, so one can be changed for the other.
+let meetOn = false, pathsOn = false, netC = null, netG = null, netP = null, netPG = null, netKey = "";
+const antColor = id => `hsla(${(id * 137.508) % 360}, 85%, ${38 + (id * 7) % 18}%, 0.85)`;      // a color of its own for each ant
+const MEET_RAMP = [[28, 42, 140], [47, 143, 220], [242, 209, 46], [240, 138, 28], [212, 42, 26]];
+function meetColor(t, alpha = 0.85) {
+  const u = Math.max(0, Math.min(0.9999, t)) * (MEET_RAMP.length - 1), i = Math.floor(u), f = u - i, a = MEET_RAMP[i], b = MEET_RAMP[i + 1];
+  return `rgba(${Math.round(a[0] + (b[0] - a[0]) * f)}, ${Math.round(a[1] + (b[1] - a[1]) * f)}, ${Math.round(a[2] + (b[2] - a[2]) * f)}, ${alpha})`;
+}
+function netFrame() {
+  const c = colony, w = c.world, antTime = hClockSpeed() <= H_ANT_TIME;
+  w.watch = antTime && (meetOn || ant3d.on);
+  if (!(meetOn || pathsOn) || !c.W) return;
+  const key = c.fit + ":" + w.seed + ":" + w.day;          // new ground, a new colony or a new day: a clean sheet
+  if (!netC || netKey !== key || netC.width !== c.W || netC.height !== c.H) {
+    if (!netC) { netC = document.createElement("canvas"); netG = netC.getContext("2d"); netP = document.createElement("canvas"); netPG = netP.getContext("2d"); }
+    netC.width = netP.width = c.W; netC.height = netP.height = c.H; netKey = key;
+    for (const a of w.ants) if (a.view) a.view.nx = undefined;
+  }
+  if (!antTime) return;
+  let top = 1; for (const a of w.ants) if (w.isOut(a)) top = Math.max(top, w.meetRate(a));
+  netG.lineWidth = netPG.lineWidth = 1.2; netG.lineCap = netPG.lineCap = "round";
+  for (const a of w.ants) {
+    const v = a.view; if (!v) continue;
+    if (!w.isOut(a)) { v.nx = undefined; continue; }
+    const x = hX(a.x), y = hY(a.y);
+    if (v.nx === undefined || Math.hypot(x - v.nx, y - v.ny) > 40) { v.nx = x; v.ny = y; continue; }
+    if (Math.abs(x - v.nx) + Math.abs(y - v.ny) < 0.8) continue;
+    netG.strokeStyle = meetColor(Math.sqrt(w.meetRate(a) / top)); netG.beginPath(); netG.moveTo(v.nx, v.ny); netG.lineTo(x, y); netG.stroke();
+    netPG.strokeStyle = antColor(a.id); netPG.beginPath(); netPG.moveTo(v.nx, v.ny); netPG.lineTo(x, y); netPG.stroke();
+    v.nx = x; v.ny = y;
+  }
+}
+function drawMeetings(g) {
+  if (!(meetOn || pathsOn) || !netC || !netC.width) return;
+  const w = hWorld();
+  g.fillStyle = "rgba(250, 246, 238, .8)"; g.fillRect(0, 0, colony.W, colony.H);       // a pale sheet, so the colors read
+  g.drawImage(meetOn ? netC : netP, 0, 0);
+  if (!meetOn) return;
+  g.lineWidth = 1.4;
+  for (let i = w.meetings.length - 1; i >= 0; i--) {         // two ants touched antennae here in the last half minute
+    const m = w.meetings[i], age = w.time - m.t; if (age > 30) break; if (m.inside) continue;
+    g.strokeStyle = `rgba(26, 21, 17, ${0.8 * (1 - age / 30)})`; g.beginPath(); g.arc(hX(m.x), hY(m.y), 4 + age * 0.25, 0, 7); g.stroke();
+  }
+}
+$("c-paths").onchange = e => {
+  const had = meetOn || pathsOn; pathsOn = e.target.checked; if (!had) netKey = "";
+  if (colony.kind !== "harvester") return;
+  hSay(!pathsOn ? restTip() : hSpeed > H_ANT_TIME ? "Paths can only be drawn in ant time. Slow the clock to a minute each second or less."
+    : "Each line is where one ant has walked since you switched this on, each ant in its own color. Scientists drew ants in the entrance chamber this way. Tick Meetings to color the paths by how many ants each has met.");
+};
+$("c-meet").onchange = e => {
+  const had = meetOn || pathsOn; meetOn = e.target.checked; if (!had) netKey = "";
+  if (colony.kind !== "harvester") return;
+  hSay(!meetOn ? restTip() : hSpeed > H_ANT_TIME ? "Meetings can only be watched in ant time. Slow the clock to a minute each second or less."
+    : "Each line is one ant's path. Blue: it has met few ants lately. Red: many. A ring is two ants touching antennae. Most meetings are out of sight, in the entrance chamber: look Inside the nest.");
+  if (nestOn) drawNest();
+};
+
 // ---- things to disturb the colony with, as in the field experiments ----
 function hSay(words) { $("tip").textContent = words; clearTimeout(tipTimer); tipTimer = setTimeout(() => { $("tip").textContent = restTip(); }, 9000); }
 function hDisturb(kind) {
@@ -509,7 +576,7 @@ function drawNest() {
     let glow = 0, seed = false;
     if (st === S.UNLOAD) { seed = colonyTime ? a.readyAt - now > 15 : a.t > 15; busy++; }
     else if (st === S.LEAVING) { glow = 1; waiting++; }
-    else { glow = colonyTime ? 0 : Math.min(1, a.e / p.leaveAt); waiting++; }
+    else { glow = colonyTime ? 0 : Math.max(0, Math.min(1, w.stirred(a) / p.leaveAt)); waiting++; }
     if (shown++ > 44 && !mine(a)) continue;
     const x = rx + rw * (0.12 + 0.76 * hash01(a.id + 1)) + Math.sin(now * 0.4 + a.id) * L * 0.05, y = ry + rh * (0.22 + 0.56 * hash01(a.id * 3 + 7)) + Math.cos(now * 0.33 + a.id * 2) * L * 0.05;
     put(a, x, y, 360 * hash01(a.id * 5 + 2), L, sc, seed, glow);
@@ -532,6 +599,19 @@ function drawNest() {
     g.strokeStyle = "#fff4d6"; g.lineWidth = 2.5; g.beginPath(); g.arc(me.x, me.y, ring, 0, 7); g.stroke();
     if (!reduceMotion) { g.strokeStyle = "rgba(255, 244, 214, .4)"; g.lineWidth = 2; g.beginPath(); g.arc(me.x, me.y, ring + 5 + 3 * Math.sin(performance.now() / 300), 0, 7); g.stroke(); }
   }
+  // who has just met whom: a line between the two, fading over a quarter of a minute (see "who meets whom" above)
+  let metLately = 0;
+  if (meetOn && !colonyTime) {
+    const at = new Map(hits.map(h => [h.id, h]));
+    g.lineWidth = 1.6; g.lineCap = "round";
+    for (let i = w.meetings.length - 1; i >= 0; i--) {
+      const m = w.meetings[i], age = now - m.t; if (age > 60) break;
+      if (!m.inside) continue;
+      metLately++;
+      const p1 = at.get(m.a), p2 = at.get(m.b); if (age > 15 || !p1 || !p2) continue;
+      g.strokeStyle = `rgba(255, 214, 120, ${0.85 * (1 - age / 15)})`; g.beginPath(); g.moveTo(p1.x, p1.y); g.lineTo(p2.x, p2.y); g.stroke();
+    }
+  }
   // the words
   const words = (t, x, y, align = "left", dim = false) => { g.textAlign = align; g.fillStyle = dim ? "#d9c9b0" : "#f3e7d3"; g.fillText(t, x, y); };
   g.font = "600 10.5px JetBrains Mono, monospace"; g.textBaseline = "alphabetic"; g.shadowColor = "rgba(20, 12, 4, .8)"; g.shadowBlur = 3;
@@ -543,7 +623,7 @@ function drawNest() {
   const turned = hTurned(w), gone = turned.filter(c => c.from === "maint").length, under = `nest maintenance ${tidying}` + (gone ? ` · ${gone} went foraging today` : "");
   if (!narrow) words(under, Math.min(side.x + 2, W - 6 - g.measureText(under).width), side.y + side.h + 13, "left", true);
   words(narrow ? "seeds" : "seeds to go down", larder.x + larder.w - 2, larder.y - 6, "right", true);
-  const tally = `waiting ${waiting} · putting down seeds ${busy}`, key = "glow: stirred by meeting foragers with seeds";
+  const tally = `waiting ${waiting} · putting down seeds ${busy}` + (meetOn && !colonyTime ? ` · meetings in the last minute ${metLately}` : ""), key = meetOn ? "line: two ants that have just met" : "glow: stirred by meeting foragers with seeds";
   words(tally, rx + 4, ry + rh + 15);
   if (!colonyTime && W - 10 - g.measureText(key).width > rx + 18 + g.measureText(tally).width) words(key, W - 10, ry + rh + 15, "right", true);
   words(narrow ? "JUST BELOW" : "JUST BELOW · where the outside workers rest", rooms.rest.x + 4, restY - 7);
@@ -629,8 +709,18 @@ function hSense() {
 // "Gordon 2002" in anything she says becomes a link to the paper
 function escHtml(t) { return t.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
 function citeLink(s) { return `<a class="cite" href="${s.link}" target="_blank" rel="noopener" title="${escHtml(s.title)}">${escHtml(s.cite)}</a>`; }
+// Sources for comparisons the guides may draw. They are not findings about harvester ants, so they are not in the table of facts.
+// (A function, because the page turns names into links while it is still loading, before a constant here would be ready.)
+function hMoreSources() { return {
+  gordonTalk2014: { cite: "Gordon 2014, TED talk", title: "What ants teach us about the brain, cancer and the Internet. A talk given at TED in 2014", link: "https://www.ted.com/talks/deborah_gordon_what_ants_teach_us_about_the_brain_cancer_and_the_internet" },
+  deisboeck2009: { cite: "Deisboeck & Couzin 2009", title: "Collective behavior in cancer cell populations. BioEssays 31: 190", link: "https://doi.org/10.1002/bies.200800084" },
+  yong2013: { cite: "Yong 2013, Wired", title: "How the science of swarms can help us fight cancer and predict the future. Wired, 19 March 2013", link: "https://www.wired.com/2013/03/powers-of-swarms/" },
+}; }
+const H_COMPARISONS = `Two comparisons you may draw when they fit. They are comparisons, not findings about your ants, and you should say so:
+- A colony is like a brain. Deborah Gordon puts it this way: as a nerve cell adds up what reaches it from other nerve cells before it fires, an ant adds up its meetings with other ants before it goes out to forage. No ant knows what the colony is doing, as no nerve cell knows what the brain is thinking. With ants you can watch the whole network as it happens. (Gordon 2014, TED talk)
+- A swarm may be like a tumor. Thomas Deisboeck and Iain Couzin have argued that the cells of a tumor may move and sense together, as swarms of animals do, and that understanding how could help in treating cancer (Deisboeck & Couzin 2009). Gordon has suggested that ants which call one another to food might show how cancer cells gather where they find what they need (Gordon 2014, TED talk). These are ideas that scientists are testing, not things that are known. A piece written for general readers tells the story (Yong 2013, Wired). Bring this up only if you are asked about cancer or about what ants can teach people, and then briefly and gently.`;
 function linkCites(html) {
-  const list = linkCites.list || (linkCites.list = Object.values(Harvester.SOURCES).sort((a, b) => b.cite.length - a.cite.length));
+  const list = linkCites.list || (linkCites.list = [...Object.values(Harvester.SOURCES), ...Object.values(hMoreSources())].sort((a, b) => b.cite.length - a.cite.length));
   const re = linkCites.re || (linkCites.re = new RegExp(list.map(s => escHtml(s.cite).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g"));
   return html.replace(re, m => citeLink(list.find(s => escHtml(s.cite) === m)));
 }
@@ -665,6 +755,8 @@ Saying where facts come from:
 - Use only the facts and names listed above. Never invent a source, a number or a finding. If you are asked something about real harvester ants that is not listed, say that you don't know, and that it would be a good thing to look up.
 - When something is marked unchecked, say plainly that it is a guess this page makes.
 - You are still a made-up character. Real colonies don't talk. What is true of you is how your ants behave.
+
+${H_COMPARISONS}
 
 ` + base.slice(base.indexOf("What you feel right now is given"));
 }
@@ -715,6 +807,8 @@ const H_LAB_MEASURES = [
   { id: "tripMin", name: "Average trip (minutes)" },
   { id: "first", name: "Minutes after sunrise until the first forager left" },
   { id: "outMax", name: "Most foragers out at once" },
+  { id: "rubbish", name: "Loads of rubbish carried to the midden" },
+  { id: "changed", name: "Ants that changed task" },
   { id: "antsEnd", name: "Ants at the end" },
   { id: "starved", name: "Ants that starved" },
   { id: "pantryEnd", name: "Pantry at the end (%)" },
@@ -724,6 +818,9 @@ const H_LAB_IDEAS = [
   { ask: "What happens if the patrollers are taken away?", a: "takeAway", av: "none, mound, trail, both", show: "trips" },
   { ask: "Does a hotter day mean fewer seeds?", a: "tempPeak", av: "45, 55, 62, 70", show: "home" },
   { ask: "How many meetings should a forager wait for before it leaves?", a: "leaveAt", av: "1, 2, 4, 8, 12", show: "trips" },
+  { ask: "Does it matter how much nest maintenance holds foragers back? Try it on a dry morning and after rain.", a: "maintDamps", av: "0, 0.05, 0.5, 1, 2", b: "disturb", bv: "none, rain", show: "trips" },
+  { ask: "If a patroller that has met an intruder still counts as a safe return, when does foraging start?", a: "alarmedReturn", av: "no, yes", b: "disturb", bv: "none, intruders", show: "first" },
+  { ask: "What does each disturbance do to a morning's rubbish?", a: "disturb", av: "none, debris, intruders, rain", show: "rubbish" },
   { ask: "How many seeds must there be to keep the pantry from running down?", a: "seedDensity", av: "0.5, 1, 2.5, 5", len: "100", show: "pantryEnd" },
 ];
 // a grade, the sentence and the papers, for a setting in the form
@@ -742,7 +839,7 @@ function hLabStep(clock) { if (clock === "ant") colony.world.step(H_LAB_DT); els
 async function hLabRunOne(c, seed, plan) {
   hLabSetup(c, seed);
   const w = colony.world, S = Harvester.S, steps = hLabSteps(plan), every = plan.clock === "ant" ? 120 : 1;
-  const m = { home: 0, trips: 0, tripMin: "", first: "", outMax: 0, antsEnd: 0, starved: 0, pantryEnd: 0, survived: "yes" };
+  const m = { home: 0, trips: 0, tripMin: "", first: "", outMax: 0, rubbish: 0, changed: 0, antsEnd: 0, starved: 0, pantryEnd: 0, survived: "yes" };
   let last = performance.now();
   for (let i = 0; i < steps && !w.dead && !labStop; i++) {
     hLabStep(plan.clock);
@@ -755,6 +852,7 @@ async function hLabRunOne(c, seed, plan) {
   }
   if (w.dead) m.survived = "no";
   m.home = w.delivered; m.trips = w.tally.departures; m.antsEnd = w.ants.length; m.starved = w.tally.starved;
+  m.rubbish = w.midden; m.changed = w.tally.maintToForager + w.tally.patrolToForager + w.tally.maintToPatrol;
   m.pantryEnd = Math.round(1000 * w.pantry / w.pantryMax) / 10;
   if (w.trips.length) m.tripMin = Math.round(w.trips.reduce((s, t) => s + t.t1 - t.t0, 0) / w.trips.length / 6) / 10;
   return m;
@@ -766,10 +864,12 @@ const H_LAB_RULES = `How the simulated ants work. These are red harvester ants, 
 - Back in the nest, a forager waits in the entrance chamber. It goes out again when it has met enough foragers coming in with seeds ("meetings needed"). So the more foragers return with seeds, the more go out. Damp air makes each meeting more likely to count.
 - When the ground gets hotter than "too hot to forage", no forager leaves and those outside come home. The ground warms from sunrise to its hottest at two in the afternoon. The colony does not come out again that day.
 - Every seed carried home goes into the pantry, which holds about ten months of food. Each ant eats from it every day. With food to spare new ants are raised; with an empty pantry ants starve.
-- Ants change task one way only: from nest maintenance to patrolling or foraging, and from patrolling to foraging. In these runs nobody drops a pile of seeds, so the only changes are these: each new ant starts in nest maintenance and the one longest at that task goes on to foraging, and a lost patroller's place is taken at sunrise by a nest maintenance worker.
+- Ants change task one way only: from nest maintenance to patrolling or foraging, and from patrolling to foraging. In these runs nobody drops a pile of seeds, so the only changes are these: each new ant starts in nest maintenance and the one longest at that task goes on to foraging, a lost patroller's place is taken at sunrise by a nest maintenance worker, and with intruders some nest maintenance workers go out as patrollers.
+- Nest maintenance workers carry loose soil out soon after sunrise and the morning's rubbish to the midden as the morning ends. "Disturbance each morning" adds one of three things every morning: debris dumped by the entrance at 7:30, which nest maintenance workers carry to the edge of the mound; ants of another species on the mound as the patrollers come out, which patrollers chase off; or silt washed in by rain at sunrise, which is carried out before any rubbish. Intruders are only there in a run of one morning.
+- Two of the rules are guesses that the student can change. "Nest maintenance holds foragers back": a waiting forager counts its meetings with nest maintenance workers against its meetings with foragers, this many for one; at 0 nest maintenance has no effect on foraging. It is known that more nest maintenance brings less foraging; how is not known. "Patroller back from an intruder is a safe return": yes or no. It is known that patrollers coming back is the sign that it is safe; whether one that met an intruder gives the same sign is not known. These are good things to experiment on, because nobody knows the answer.
 - Each run is a fresh colony on ground 12 meters square with the nest in the middle. A run is either one morning, from just before sunrise to two in the afternoon, with every ant walking, or a number of days in which trips are not walked out but timed, and foragers leave by a rule fitted to real colonies. Repeat number 1 always starts from the same random numbers, repeat 2 from another set, and so on.
 
-What was measured in each run: seeds brought home; foraging trips begun; the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.
+What was measured in each run: seeds brought home; foraging trips begun; the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; loads of rubbish carried to the midden; ants that changed task; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.
 
 What field studies have measured in real red harvester ants. Each line ends with who found it:
 ${Harvester.FACTS.filter(f => f.grade === "measured").map(f => `- ${f.says} (${Harvester.cite(f)})`).join("\n")}
@@ -778,4 +878,5 @@ Saying where facts come from:
 - Your job is still to help the student think, so don't recite these. But if the student asks whether real ants do something, or how anybody knows, you may give the one line above that bears on it, and then ask how their own results compare with it.
 - Whenever you state a fact about real ants, name who found it, in brackets, exactly as written above, like this: (Beverly et al. 2009). The page turns the name into a link to the paper.
 - Use only the facts and names above. Never invent a source, a number or a finding. If it is not listed, say that you don't know and that it would be a good thing to look up.
-- A setting marked "derived" or "unchecked" in the student's experiment is not a measurement of real ants. Say so if it matters.`;
+- A setting marked "derived" or "unchecked" in the student's experiment is not a measurement of real ants. Say so if it matters.
+- A comparison that may help a student think about "meetings needed": Deborah Gordon likens a waiting forager to a nerve cell, which adds up what reaches it from other cells and fires when it has had enough. It is a comparison, not a finding. (Gordon 2014, TED talk)`;

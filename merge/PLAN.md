@@ -1,7 +1,7 @@
 # Merge plan: a harvester ant engine and a 3D "be an ant" view for the playground
 
 Kept up to date as the work goes. Written so that a session starting cold can pick it up.
-Last change: 30 November 2026, step six: things that disturb the colony.
+Last change: 30 November 2026, step seven: meetings, and rules the lab can change.
 
 ## Aim
 
@@ -22,6 +22,7 @@ Users may be anywhere in the world and any age in the range.
 - **Step four, done (30 November).** Nest maintenance workers: a third kind of ant in the engine, with rubbish, loose soil and a midden. See `STEP4.md`.
 - **Step five, done (30 November).** Ants change task, one way only: from inside to nest maintenance, from there to patrolling or foraging, from patrolling to foraging, never back. A pile of seeds draws nest maintenance workers and patrollers into foraging; empty places are filled at sunrise from the task before; growth goes through nest maintenance. See `STEP5.md`. Before building it I reread Gordon 1989 and read the bars of its figures, and Ken sent the transcripts of Gordon's two TED talks; both are in `FACTS-tasks.md`.
 - **Step six, done (30 November).** Three things to disturb the colony with, as in the field: debris by the entrance, ants of another species on the mound, and silt washed in by rain. See `STEP6.md`. The fact sheet has how each was done in the field.
+- **Step seven, done (30 November).** Paths and Meetings on the map; a line in Be an ant for what a touch of antennae tells; two guessed rules and a disturbance each morning as Science lab settings; two comparisons for the guides (a colony and a brain, a swarm and a tumor). See `STEP7.md`.
 - **Asked a real AI.** Aunt Hillary named a source for every fact, called guesses guesses, and invented none. See `tests/hillary-harvester-transcript.md`.
 - **README and the making-of page** describe the harvester ants and Be an ant (21 November).
 - **Spelling is American** throughout, in the app's words and in these notes. Titles of papers are left as published.
@@ -88,9 +89,11 @@ Next, in the order the fact sheet suggests:
 2. **A young colony**, where nest maintenance workers forage even when left alone. Test 6. Colony age becomes a setting.
 3. **Science lab experiments**: seed piles (who changes task), the three disturbances, and colored beads, as Das and Gordon did.
 4. **Midden workers**, the fourth task seen outside.
-5. **How one task holds back another.** The rule built in step six (a forager that meets nest maintenance workers is less ready to go out) is weak on purpose. Made strong it would also give "nest maintenance before foraging begins" by itself, but every fitted number would need fitting again. Worth trying on its own.
-6. **Barriers on the trails**, the fourth of Gordon's disturbances, and taking ants of one task away (test 12).
-7. **Ants that age.** No ant here dies of age, so the colony shown only grows; the page stops ants changing task at 200 shown. Belongs with the brood fact sheet.
+5. **How a morning starts.** Patrollers stop once fifteen foragers have left. If those first foragers come home to a chamber where nobody can be stirred (heavy nest maintenance, with the rule from step seven set high), foraging does not start again that day. A real colony would recover. Mend this before making the rule stronger.
+6. **A larger colony**, each ant standing for one. Ken asked. The engine is quick enough; the rules in the entrance chamber were fitted with each ant standing for five acting together and need fitting again. It would let the page show that larger colonies answer more steadily.
+7. **Different kinds of intruder.** Ken asked whether the ants could answer differently to each. Feasible; needs a fact sheet first (a neighbor of their own species, a predator, a strange object).
+8. **Barriers on the trails**, the fourth of Gordon's disturbances, and taking ants of one task away (test 12).
+9. **Ants that age.** No ant here dies of age, so the colony shown only grows; the page stops ants changing task at 200 shown. Belongs with the brood fact sheet.
 
 ## An idea of Ken's, for after the current work (30 November)
 
@@ -125,8 +128,8 @@ So the answer is still not a view for each task, but the views matter differentl
 ## Working notes
 
 - Build: `python3 tools/build.py` (`python` on Ken's Windows machine). It puts `src/harvester.js` and `src/harvester-page.js` into the page.
-- Engine tests: `node tests/harvester.mjs`. No page, about seven minutes. 30 checks pass.
-- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the four "be an ant" checks need to be online, for three.js). 38 checks pass on this branch.
+- Engine tests: `node tests/harvester.mjs`. No page, about seven minutes. 33 checks pass. If it runs much longer, an ant has probably failed to come home and a day is not ending: see "the lost forager, again" in `STEP7.md`.
+- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the four "be an ant" checks need to be online, for three.js). 39 checks pass on this branch.
 - A real AI: `node tests/hillary-harvester.mjs` (needs the key in `ANT-PLAYGROUND-ANTHROPIC-KEY`; 14 requests).
 - Is the playground engine still the same? Save an earlier build as `baseline.html` beside `index.html` and run `node merge/compare.mjs`.
 - Prototype tests: `node merge/prototype/test.js`.

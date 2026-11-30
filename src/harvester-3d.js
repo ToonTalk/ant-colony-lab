@@ -47,6 +47,15 @@ const A3_HARVESTER = {
   take: a => colony.world.take(a), release: a => colony.world.release(a),
   input(a, k) { a.inFwd = k.w ? 1 : 0; a.inTurn = ((k.a ? 1 : 0) - (k.d ? 1 : 0)) * A3.TURN / hClockSpeed(); },     // a turn takes the same time on the screen whatever the clock
   story: a => a3Story(a, colony.world),
+  // It has just touched antennae with another ant: what that tells it. Said for meetings since you came to this ant,
+  // and not more than one every six seconds.
+  touch(a) {
+    if (a.metT === ant3d.metT && a.id === ant3d.metFor) return null;
+    const mine = a.id === ant3d.metFor; ant3d.metT = a.metT; ant3d.metFor = a.id;
+    if (!mine || a.metT < 0 || performance.now() - (ant3d.metShown || 0) < 6000) return null;
+    ant3d.metShown = performance.now();
+    return a3TouchWords(a, a.metWho);
+  },
   home(a) { const w = colony.world, far = Math.hypot(a.hx, a.hy);
     if (a.role === "maint" && a.load === "husk") { const dx = w.middenXY.x - a.x, dy = w.middenXY.y - a.y, d = Math.hypot(dx, dy);
       return { rel: Math.atan2(dy, dx) - a.h, words: d < 0.1 ? "right here" : `about ${Math.round(d * 100)} cm`, label: "The way to the midden", guess: false, why: "The midden is the heap of husks on the mound. Where on the mound it lies is this page's guess." }; }
@@ -543,6 +552,16 @@ function a3MaintStory(a, w) {
   }
   return "Its load is down. It is going straight back in.";
 }
+// What one ant learns of another when their antennae touch (Wagner et al. 1998; Greene & Gordon 2003): whether it is a
+// nestmate, and from the wax on its skin whether it works out in the open or mostly inside. Foragers and patrollers
+// smell alike. A seed in its jaws tells the rest.
+function a3TouchWords(a, o) {
+  const lead = a.manual ? "Antennae touch. " : "It touched antennae with another ant. ";
+  if (!o || o.role === undefined) return lead + "That one does not smell of the colony: it is not a nestmate.";
+  if (o.role === "maint") return lead + "By the wax on its skin, that one works mostly inside: a nest maintenance worker.";
+  const seed = o.carrying || (o.role === "forager" && o.state === Harvester.S.UNLOAD);
+  return lead + "By the wax on its skin, that one works out in the open: a forager or a patroller. They smell alike." + (seed ? " It has a seed, so it is a forager." : "");
+}
 // An ant that has changed task: one more sentence, saying what it was and why it changed.
 const A3_WAS = { maint: "a nest maintenance worker", mound: "a nest mound patroller", trail: "a trail patroller" };
 function a3Past(a, w) {
@@ -652,6 +671,7 @@ function a3Frame(dt) {
     if (a.manual && w.today.over && w.isOut(a)) { ant3d.hotT += dt * hClockSpeed(); if (ant3d.hotT > 900) { ant3d.hotT = 0; a3Steer(false); a3Toast("Too hot to stay out any longer: your ant has turned for home by itself."); } } else ant3d.hotT = 0;
   }
   $("a-story").textContent = K.story(a);
+  if (K.touch) { const told = K.touch(a); if (told) a3Toast(told); }
   const out = K.out(a), needle = ant3d.steer && out;
   if (ant3d.under === out) a3Hint();                        // it has gone in or come out
   $("a-home").style.display = needle ? "" : "none";
