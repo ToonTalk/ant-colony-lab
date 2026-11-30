@@ -594,6 +594,37 @@ test("a forager that has lost its way gets home in the end, even when it believe
   return `home in ${minutes} minutes: a quarter of an hour circling where it thought the nest was, then in by the lie of the land`;
 });
 
+// ---------- a colony of any size (merge/STEP8.md) ----------
+test("a colony shown one for one forages by the rate rule measured in the field, at about the pace of the smaller one, with every count scaled", () => {
+  const big = new World(3, { standIn: 1, leaveRule: "rate", layPerDay: 0 }), small = new World(3, { layPerDay: 0 });
+  assert(big.ants.length === 690 && big.count("forager") === 600 && big.count("maint") === 60 && big.count("mound") === 10 && big.count("trail") === 20 && big.n(big.p.maxAnts) === 800 && small.n(small.p.maxAnts) === 160,
+    `a colony shown one for one should have 600 foragers, 30 patrollers and 60 nest maintenance workers: ${big.ants.length} ants`);
+  let mostF = 0, mostM = 0, tick = 0;
+  wholeDay(big, "ant", () => { if (tick++ % 20) return; let f = 0, m = 0; for (const a of big.ants) if (big.isOut(a)) { if (a.role === "forager") f++; else if (a.role === "maint") m++; } if (f > mostF) mostF = f; if (m > mostM) mostM = m; });
+  wholeDay(small);
+  const trips = big.today.departures, ratio = trips / (small.today.departures * 5), first = (big.today.firstForager - big.today.start) / 60;
+  const done = big.trips.filter(t => t.t0 > big.today.firstForager + 1800), tripMin = mean(done.map(t => t.t1 - t.t0)) / 60, c = big.husks.at(-1), same = 1 - c.left / c.made;
+  assert(ratio > 0.7 && ratio < 1.3 && first > 4 && first < 30, `${trips} trips against ${small.today.departures * 5} real trips in the smaller colony; first forager ${first.toFixed(0)} min after sunrise`);
+  assert(mostF > 450 && mostF < 600 && mostM >= 5 && mostM <= 50, `at most ${mostF} foragers out at once (measured: about 600) and ${mostM} nest maintenance workers (measured: rarely more than 50)`);
+  assert(tripMin > 7 && tripMin < 27 && same > 0.35 && same < 0.9, `mean trip ${tripMin.toFixed(1)} min; ${pct(same)} of the day's rubbish out the same day`);
+  // what is dumped, let loose or washed in is scaled too
+  assert(big.addDebris() === 200 && big.flood() === 11750, "a dump of debris should be 200 pieces and a flood 11,750 loads");
+  // the guessed rule cannot get such a colony going: it only worked when each ant stood for several acting together
+  const stuck = new World(3, { standIn: 1, layPerDay: 0 }); stuck.run(3 * HOUR);
+  assert(stuck.today.departures < 150, "with the guessed rule a colony shown one for one should hardly forage: " + stuck.today.departures);
+  // changing clocks loses nobody
+  const v = new World(5, { standIn: 1, leaveRule: "rate", layPerDay: 0 }); until(v, 8); const d0 = v.today.departures; v.stepColony(900); const d1 = v.today.departures; v.run(900);
+  assert(v.ants.length === 690 && d1 > d0 && v.today.departures > d1, "going to colony time and back, the colony should go on foraging");
+  return `${trips} trips in a morning (${Math.round(ratio * 100)}% of the smaller colony's, counted in real ants), first forager ${first.toFixed(0)} min after sunrise, at most ${mostF} foragers out, trips of ${tripMin.toFixed(1)} min, ${pct(same)} of rubbish out the same day`;
+});
+
+test("colonies differ less from one another under the rate rule than under the guessed one", () => {
+  const spread = options => { const t = [3, 5, 8, 12, 21, 33].map(seed => { const w = new World(seed, { layPerDay: 0, ...options }); wholeDay(w); return w.today.departures; }), m = mean(t); return { m, cv: Math.sqrt(mean(t.map(x => (x - m) ** 2)) * 6 / 5) / m }; };
+  const guess = spread({}), rate = spread({ leaveRule: "rate" });
+  assert(rate.cv < guess.cv && rate.cv < 0.06 && Math.abs(rate.m / guess.m - 1) < 0.15, `six colonies' morning trips differ by ${pct(guess.cv)} under the guessed rule and ${pct(rate.cv)} under the rate rule`);
+  return `six colonies, one morning each: trips differ by ${(100 * guess.cv).toFixed(1)}% under the guessed rule and ${(100 * rate.cv).toFixed(1)}% under the rate rule, with about the same number of trips`;
+});
+
 // ---------- who meets whom, and the lab's settings for the rules that are guesses (merge/STEP7.md) ----------
 test("meetings: watching them changes nothing the ants do; most are in the entrance chamber, and a few ants have far more than the rest", () => {
   const plain = new World(5), seen = new World(5); seen.watch = true;

@@ -467,9 +467,9 @@ await test("Science lab, harvester ants: the form shows each setting's source; a
     const back = { kind: labKind, params: $("s-a").options.length, mins: $("s-mins-box").style.display, empty: $("s-empty").style.display };
     location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
     return { form, idea, plan: { kind: plan.kind, clock: plan.clock, seconds: plan.seconds, fixed: plan.fixed }, rows, same: JSON.stringify(rows) === JSON.stringify(again), restored: before === live(), busy: labBusy, back, secs: Math.round(ms / 100) / 10 };`);
-  assert(s.form.kind === "harvester" && s.form.params.includes("seedDensity") && s.form.params.includes("takeAway") && ["disturb", "alarmedReturn", "maintDamps"].every(id => s.form.params.includes(id)) && s.form.params.length === 12 && s.form.ideas === 8, JSON.stringify(s.form.params));
+  assert(s.form.kind === "harvester" && s.form.params.includes("seedDensity") && s.form.params.includes("takeAway") && ["disturb", "alarmedReturn", "maintDamps", "standIn", "leaveRule"].every(id => s.form.params.includes(id)) && s.form.params.length === 14 && s.form.ideas === 10, JSON.stringify(s.form.params));
   assert(s.form.measures.includes("Foraging trips") && s.form.measures.includes("Average trip (minutes)") && s.form.mins === "none" && s.form.len === "" && /how sure we are/.test(s.form.grade), JSON.stringify(s.form.measures));
-  assert(s.form.fixed.length === 12 && s.form.fixed.every(f => /^https?:/.test(f.link) || /unchecked/.test(f.grade)), "each setting should show a source or say unchecked: " + JSON.stringify(s.form.fixed));
+  assert(s.form.fixed.length === 14 && s.form.fixed.every(f => /^https?:/.test(f.link) || /unchecked/.test(f.grade)), "each setting should show a source or say unchecked: " + JSON.stringify(s.form.fixed));
   assert(s.idea.a === "takeAway" && s.idea.av === "none, mound, trail, both" && s.idea.len === "morning" && /Choose from: none, mound, trail, both/.test(s.idea.hint) && /stanford/.test(s.idea.link) && /12 colonies/.test(s.idea.count), JSON.stringify(s.idea));
   assert(s.plan.kind === "harvester" && s.plan.clock === "ant" && s.plan.seconds === 29100 && s.plan.fixed.foragers === 120 && s.plan.fixed.seedDensity === 5, JSON.stringify(s.plan));
   assert(s.rows.length === 2 && s.same, "the same plan should give the same rows");
@@ -520,7 +520,7 @@ await test("Science lab, harvester ants: days by the rate rule, with chart, tabl
   const [poor, rich] = s.rows;
   assert(s.rows.length === 2 && poor.seedDensity === 0.5 && rich.seedDensity === 5 && rich.home > poor.home * 3 && rich.pantryEnd > poor.pantryEnd + 10 && rich.tripMin < poor.tripMin, JSON.stringify(s.rows));
   assert(s.head.includes("Seeds per square meter") && s.head.includes("Seeds brought home") && /each run for 30 days/.test(s.summary) && s.title === "Pantry at the end (%)" && s.dots === 2, s.head.join(" | ") + " / " + s.summary);
-  assert(/^Run,Foragers,Walking speed \(m\/s\),Seeds per square meter,/.test(s.csvHead) && /Length of run/.test(s.csvHead) && /,30 days,/.test(s.csvFirst), s.csvHead + " / " + s.csvFirst);
+  assert(/^Run,Foragers,Real ants per ant shown,What sends a forager out,Walking speed \(m\/s\),Seeds per square meter,/.test(s.csvHead) && /Length of run/.test(s.csvHead) && /,30 days,/.test(s.csvFirst), s.csvHead + " / " + s.csvFirst);
   assert(/Changed: Seeds per square meter, values 0.5, 5/.test(s.brief) && /About "Seeds per square meter" \(it starts at 5\):.*\[derived: Beverly et al. 2009\]/.test(s.brief) && /Each colony ran for 30 days;/.test(s.brief) && /More seeds, more ants/.test(s.brief), s.brief);
   assert(s.guide, "the guide should get the harvester ants' rules: " + s.sys);
   for (const [name, o] of [["days", s.days], ["morning", s.morning]]) {
@@ -794,6 +794,40 @@ await test("harvester ants: meetings are drawn on the map and in the nest, a tou
   assert(s.lab.params === "disturb:none/debris/intruders/rain:none alarmedReturn:no/yes:no maintDamps:0-2:0.05" && /rubbish,changed/.test(s.lab.measures) && s.lab.ideas === 3 && s.lab.rules, JSON.stringify(s.lab));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `${s.on.met} meetings by 6:54, ${s.on.inside} of the latest ${s.on.inside + s.on.outside} in the entrance chamber`;
+});
+
+await test("harvester ants: Every ant shows the whole outside workforce, which forages by the measured rate rule; the lab can set the size and the rule", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); hSpeed = 10; hShowSpeed();
+    const pressed = () => $("z-five").getAttribute("aria-pressed") + "/" + $("z-all").getAttribute("aria-pressed");
+    const before = { ants: colony.world.ants.length, pressed: pressed(), rule: colony.world.p.leaveRule };
+    $("z-all").click(); showPopulation();
+    const w = colony.world, step = n => { for (let i = 0; i < n; i++) stepHarvester(0.5); };
+    const big = { ants: w.ants.length, foragers: w.count("forager"), standIn: w.p.standIn, rule: w.p.leaveRule, pressed: pressed(), tip: $("tip").textContent, slider: $("n-ants").max, shown: $("o-ants").textContent, maxa: A3.MAXA };
+    let guard = 0; while (w.clock < 6.75 * 3600 && guard++ < 6000) step(1);
+    hSync(); render();
+    const seeds0 = w.seeds.length; hDrop({ x: colony.W / 2 + 160, y: colony.H / 2 }, 45);
+    const run1 = { clock: w.clockText(), departures: w.today.departures, out: w.ants.filter(a => w.isOut(a)).length, drawn: colony.ants.filter(v => !v.hidden).length, pile: w.seeds.length - seeds0,
+      feels: hSense().split("\\n").find(l => l.startsWith("Ants:")), prompt: /leave by the rule measured in the field/.test(harvesterPrompt()) && /every ant that works outside is shown/.test(harvesterPrompt()),
+      story: a3Story(w.ants.find(a => a.role === "forager" && a.state === Harvester.S.CHAMBER) || { role: "forager", state: Harvester.S.CHAMBER, e: 0 }, w) };
+    $("b-clear").click(); const kept = { ants: colony.world.ants.length, standIn: colony.world.p.standIn };
+    $("z-five").click(); showPopulation(); const back = { ants: colony.world.ants.length, pressed: pressed(), slider: $("n-ants").max, rule: colony.world.p.leaveRule };
+    // the lab: a starter question that holds two settings at other than the usual
+    location.hash = "#science"; await new Promise(r => setTimeout(r, 100)); $("sk-harvester").click();
+    const chip = [...$("s-ideas").children].find(b => /Is a bigger colony steadier/.test(b.textContent)); chip.click();
+    const lab = { a: $("s-a").value, av: $("s-a-values").value, standIn: $("f-standIn").value, rule: $("f-leaveRule").value, reps: $("s-reps").value, measure: $("s-measure").value };
+    $("sk-classic").click(); location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
+    setEngine("classic"); showPopulation();
+    return { before, big, run1, kept, back, lab, classicSlider: $("n-ants").max };`);
+  assert(s.before.ants === 138 && s.before.pressed === "true/false" && s.before.rule === "meetings", JSON.stringify(s.before));
+  assert(s.big.ants === 690 && s.big.foragers === 600 && s.big.standIn === 1 && s.big.rule === "rate" && s.big.pressed === "false/true" && s.big.slider === "800" && s.big.shown === "690" && s.big.maxa >= 700, JSON.stringify(s.big));
+  assert(/every ant that works outside shown: about 700/.test(s.big.tip), s.big.tip);
+  assert(s.run1.departures > 150 && s.run1.out > 100 && s.run1.drawn === s.run1.out && s.run1.pile === 225, "it should be foraging by 6:45, and a pile should be five times as many seeds: " + JSON.stringify({ ...s.run1, feels: 0, story: 0 }));
+  assert(/which is every one of my ants that works outside/.test(s.run1.feels) && s.run1.prompt && /the likelier it is to be the next to go/.test(s.run1.story), s.run1.feels + " / " + s.run1.story);
+  assert(s.kept.ants === 690 && s.kept.standIn === 1, "New ground should keep the size chosen: " + JSON.stringify(s.kept));
+  assert(s.back.ants === 138 && s.back.pressed === "true/false" && s.back.slider === "160" && s.back.rule === "meetings" && s.classicSlider === "160", JSON.stringify(s.back));
+  assert(s.lab.a === "foragers" && s.lab.standIn === "1" && s.lab.rule === "rate" && s.lab.reps === "5" && s.lab.measure === "tripsReal", JSON.stringify(s.lab));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `690 ants; ${s.run1.departures} foragers had left by ${s.run1.clock}, ${s.run1.out} ants out`;
 });
 
 // ---------- be an ant: the view from the ground, in 3D (needs to be online, for three.js, and WebGL) ----------

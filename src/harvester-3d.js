@@ -13,7 +13,7 @@ const ant3d = {
 };
 // M: centimeters for one unit of the ant drawing. CX, CZ: where the middle of the playground ants' ground is put,
 // away from the harvester ants' mound. NEST_PX: the playground nest's hole on the map, in pixels.
-const A3 = { M: 0.23, MAXA: 170, MAXSEED: 3000, STEER_SPEED: 4, START_SPEED: 2, CX: -380, CZ: 300, NEST_PX: 15, TURN: 2.4 };
+const A3 = { M: 0.23, MAXA: 760, MAXSEED: 3000, STEER_SPEED: 4, START_SPEED: 2, CX: -380, CZ: 300, NEST_PX: 15, TURN: 2.4 };
 // every ant needs a number to be known by: harvester ants have one, the playground's ants are given one here
 const a3Ids = new WeakMap(); let a3IdN = 0;
 const a3Key = a => a.id !== undefined ? a.id : (a3Ids.get(a) ?? (a3Ids.set(a, --a3IdN), a3IdN));
@@ -591,6 +591,7 @@ function a3StoryNow(a, w) {
         : a.tripsToday ? "You are a trail patroller, back inside for a moment before your next walk."
         : "You are a trail patroller, resting just below the entrance chamber. You go out when mound patrollers have come back safely. You don't decide when.";
       case S.CHAMBER: return d.firstForager === null && !d.tpReturns ? "You are waiting in the entrance chamber. Nobody forages until the patrollers come back safely."
+        : p.leaveRule === "rate" ? "You are waiting in the entrance chamber. Each forager that comes in with a seed makes it likelier that someone goes out. The more of them you meet, the likelier it is to be you."
         : `You are waiting in the entrance chamber. You have met ${met} returning foragers you need. You don't decide when to go: the meetings do.`;
       case S.LEAVING: return "You have met enough foragers coming in with seeds. Up the tunnel you go.";
       case S.UNLOAD: return "You are in the entrance chamber, putting your seed down. The foragers waiting here have felt you come in.";
@@ -606,7 +607,7 @@ function a3StoryNow(a, w) {
   if (a.flee > 0) return "Running from danger.";
   switch (a.state) {
     case S.DEEP: return "Resting below the entrance chamber. It will come up to it later.";
-    case S.CHAMBER: return `Waiting in the entrance chamber. It has met ${met} returning foragers it needs before it goes out.`;
+    case S.CHAMBER: return p.leaveRule === "rate" ? "Waiting in the entrance chamber. The more returning foragers it meets, the likelier it is to be the next to go." : `Waiting in the entrance chamber. It has met ${met} returning foragers it needs before it goes out.`;
     case S.LEAVING: return "It has met enough foragers coming in with seeds, and is on its way up the tunnel.";
     case S.UNLOAD: return "In the entrance chamber, putting its seed down.";
     case S.ENTER: return a.carrying ? "Going down the tunnel with its seed." : "Going down the tunnel.";

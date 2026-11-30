@@ -87,7 +87,10 @@ const Harvester = (() => {
     // ---- settings the engine uses ----
     { id: "foragers", value: 120, unit: "ants", grade: D, set: true, lab: { min: 20, max: 160, whole: true, name: "Foragers at the start", short: "Foragers", values: "30, 60, 120, 160" },
       says: "Each forager on the screen stands for five real ones: about 120 stand in for about 600.", sources: ["schafer2006"] },
-    { id: "standIn", value: 5, unit: "real ants per ant shown", grade: D, set: true, says: "How many real foragers one ant on the screen stands for.", sources: ["schafer2006"] },
+    { id: "standIn", value: 5, unit: "real ants per ant shown", grade: D, set: true, lab: { min: 1, max: 5, whole: true, name: "Real ants that each ant shown stands for (1 = every ant is shown)", short: "Real ants per ant shown", values: "5, 1" },
+      says: "How many real ants one ant on the screen stands for. At 5, about 140 ants are shown; at 1, about 700, one for each of the ants that work outside. Every count on this page that was set for the smaller colony (foragers, patrollers, loads of soil, how many extra workers) is scaled up to match.", sources: ["schafer2006"] },
+    { id: "leaveRule", value: "meetings", unit: "", grade: U, set: true, lab: { options: ["meetings", "rate"], name: "What sends a waiting forager out", short: "What sends a forager out", values: "meetings, rate" },
+      says: "Two rules for when a waiting forager leaves. Meetings: it goes when it has had enough meetings lately with foragers bringing seeds (see meetings needed); the number is a guess, and it only works when each ant shown stands for several that act together. Rate: the colony's leaving rate rises with each forager that comes back with food and falls with each that leaves, as measured in the field; which forager goes is then a matter of chance, the more stirred the likelier. A colony shown one for one needs the second.", sources: ["pinter2013", "prabhakar2012"] },
     { id: "trailPatrollers", value: 4, unit: "ants", grade: D, set: true, says: "About 50 patrollers are active against about 1,000 foragers, so 6 here: 4 on the trails and 2 on the mound. How the 50 divide between the two kinds was not found.", sources: ["gordon2002"] },
     { id: "moundPatrollers", value: 2, unit: "ants", grade: D, set: true, says: "Nest mound patrollers: see trail patrollers.", sources: ["gordon2002"] },
     { id: "speed", value: 0.03, unit: "m/s", grade: D, set: true, lab: { min: 0.01, max: 0.08, name: "Walking speed (meters a second)", short: "Walking speed (m/s)", values: "0.015, 0.03, 0.045, 0.06" },
@@ -221,6 +224,7 @@ const Harvester = (() => {
   class World {
     constructor(seed = 1, options = {}) {
       const p = this.p = { ...DEFAULTS, ...options };
+      this.k = 5 / p.standIn;                              // how many ants are shown for each one of the one-for-five colony the numbers were set for
       this.seed = seed; this.rand = makeRng(seed); this._spare = null;
       this.time = 0; this.day = 0; this.clock = p.sunrise - 300;      // five minutes before sunrise
       this.clockKind = "ant";
@@ -237,12 +241,12 @@ const Harvester = (() => {
       const turn = this.rand() * Math.PI * 2;
       this.trails = Array.from({ length: 6 }, (_, i) => turn + i * Math.PI / 3 + (this.rand() - 0.5) * 0.5);
       this._makePatches(); this._scatterSeeds(Math.round(p.seedDensity * this.area));
-      for (let i = 0; i < p.foragers; i++) this._newAnt("forager");
-      for (let i = 0; i < p.moundPatrollers; i++) this._newAnt("mound");
-      for (let i = 0; i < p.trailPatrollers; i++) this._newAnt("trail");
-      for (let i = 0; i < p.maintWorkers; i++) this._newAnt("maint");
+      for (let i = 0; i < this.n(p.foragers); i++) this._newAnt("forager");
+      for (let i = 0; i < this.n(p.moundPatrollers); i++) this._newAnt("mound");
+      for (let i = 0; i < this.n(p.trailPatrollers); i++) this._newAnt("trail");
+      for (let i = 0; i < this.n(p.maintWorkers); i++) this._newAnt("maint");
       // what waits inside to be carried out, and what has been put down outside
-      this.soil = Math.round(p.soilPerDay * 0.75); this._soilAcc = 0; this.husks = []; this._huskAcc = 0; this.rubbish = 0; this.buried = 0;      // a night's loose soil is waiting on the first morning
+      this.soil = Math.round(p.soilPerDay * this.k * 0.75); this._soilAcc = 0; this.husks = []; this._huskAcc = 0; this.rubbish = 0; this.buried = 0;      // a night's loose soil is waiting on the first morning
       this.midden = 0; this.moundSoil = 0; this.litter = []; this.maintTimes = []; this._burst = 0;
       // disturbances: silt washed in by rain, debris by the entrance (at: 0 lying there, 1 an ant is coming for it or has it, 2 put down at the mound's edge), intruders
       this.silt = 0; this.debris = []; this.debrisWaiting = 0; this.intruders = []; this._callAcc = 0; this._dampNow = 0;
@@ -257,6 +261,8 @@ const Harvester = (() => {
     }
 
     // ---------- numbers ----------
+    // a count that was set for the one-for-five colony, as it is in this one
+    n(count) { return this.k === 1 ? count : Math.max(1, Math.round(count * this.k)); }
     gauss() {
       if (this._spare !== null) { const s = this._spare; this._spare = null; return s; }
       let u = 0; while (u === 0) u = this.rand();
@@ -388,7 +394,7 @@ const Harvester = (() => {
         if (this.isOut(a) || a.state === S.HELD || a.role === "maint") continue;            // a straggler finishes its trip
         a.wentDown = false; a.tripsToday = 0; a.seen = 0; a.e = 0;
         if (a.role === "forager") a.state = S.DEEP;
-        else { a.state = S.REST; a.need = 1 + ((this.rand() * 2) | 0); a.wakeAt = a.role === "mound" ? this.time + this.rand() * 480 : Infinity; }
+        else { a.state = S.REST; a.need = this.n(1 + ((this.rand() * 2) | 0)); a.wakeAt = a.role === "mound" ? this.time + this.rand() * 480 : Infinity; }
       }
       this.note("The sun is up.");
     }
@@ -399,7 +405,7 @@ const Harvester = (() => {
       return p.tempDawn + (p.tempPeak - p.tempDawn) * (1 - Math.cos(Math.PI * k)) / 2;
     }
     note(text) { this.events.push({ t: this.time, text }); if (this.events.length > 40) this.events.shift(); }
-    get patrolling() { const d = this.today; return !d.over && d.departures < 15 && this.time - d.start < 2.5 * 3600; }
+    get patrolling() { const d = this.today; return !d.over && d.departures < 15 * this.k && this.time - d.start < 2.5 * 3600; }
 
     // the clock, the heat, the pantry: the same in both kinds of time
     _tick(dt) {
@@ -413,7 +419,7 @@ const Harvester = (() => {
         const why = this.clock >= p.dusk ? "The light went" : "The ground grew too hot";
         this.note(d.departures ? why + ", and foraging stopped for the day." : why + ". No forager went out today.");
       }
-      this._soilAcc += p.soilPerDay * dt / DAY;
+      this._soilAcc += p.soilPerDay * this.k * dt / DAY;
       if (this._soilAcc >= 1) { const n = Math.floor(this._soilAcc); this._soilAcc -= n; this.soil += n; }
       this._burst = this.maintBurst();
       if (p.disturb !== "none" && this.day > 0 && !d.over && !d.disturbed) this._disturbToday();
@@ -462,7 +468,7 @@ const Harvester = (() => {
       a.was = from; a.role = to; a.since = this.day; a.changed = this.time; a.why = why; a.load = null;
       a.wentDown = false; a.tripsToday = 0; a.seen = 0; a.e = 0; a.mem = null; a.dir = -1; a.plan = "";
       if (to === "forager") { a.state = S.DEEP; a.readyAt = this.time; }
-      else { a.state = S.REST; a.need = 1 + ((this.rand() * 2) | 0); a.wakeAt = to === "mound" ? this.time + this.rand() * 480 : Infinity; }
+      else { a.state = S.REST; a.need = this.n(1 + ((this.rand() * 2) | 0)); a.wakeAt = to === "mound" ? this.time + this.rand() * 480 : Infinity; }
       this.tally[key]++; this.today[key]++;
       this.changes.push({ t: this.time, day: this.day, id: a.id, from, to, why }); if (this.changes.length > 600) this.changes.splice(0, 200);
       return true;
@@ -479,15 +485,15 @@ const Harvester = (() => {
     _fillPlaces() {
       const p = this.p;
       if (this.count("forager") === 0) return;
-      for (const [role, want] of [["mound", p.moundPatrollers], ["trail", p.trailPatrollers]])
+      for (const [role, want] of [["mound", this.n(p.moundPatrollers)], ["trail", this.n(p.trailPatrollers)]])
         for (let n = this.count(role); n < want; n++) {
           const a = p.fillFromMaint ? this._eldestMaint() : null;
           if (!a || !this.changeTask(a, role, "place")) { this._newAnt(role); this.tally.promoted++; this.today.cameUp++; }
         }
-      for (let n = this.count("maint"); n < p.maintWorkers; n++) { this._newAnt("maint"); this.tally.promoted++; this.today.cameUp++; }
+      for (let n = this.count("maint"); n < this.n(p.maintWorkers); n++) { this._newAnt("maint"); this.tally.promoted++; this.today.cameUp++; }
       // extra workers that came up for urgent work rest inside again, once it is done (a guess, see extraPer)
       if (this.silt + this.debrisWaiting === 0)
-        for (let i = this.ants.length - 1, over = this.count("maint") - p.maintWorkers; i >= 0 && over > 0; i--) {
+        for (let i = this.ants.length - 1, over = this.count("maint") - this.n(p.maintWorkers); i >= 0 && over > 0; i--) {
           const a = this.ants[i];
           if (a.role === "maint" && a.extra && a.state === S.IDLE && !a.manual) { this.ants.splice(i, 1); this.tally.rested++; over--; }
         }
@@ -497,7 +503,7 @@ const Harvester = (() => {
     // number of meetings, close together, that sends it out as a forager. Its number is fixed by which ant it is.
     _bar(a) { const r = a.role === "maint" ? this.p.drawMaint : this.p.drawPatrol; return r[0] + (r[1] - r[0]) * ((a.id * 0.6180339887) % 1); }
     _drawToFood() {
-      const p = this.p, d = this.today, chance = Math.min(1, p.meetChance * p.humidity), full = this.ants.length >= p.maxShown;
+      const p = this.p, d = this.today, chance = Math.min(1, p.meetChance * p.humidity), full = this.ants.length >= this.n(p.maxShown);
       for (const b of this.ants) {
         if (b.role === "forager" || (b.state !== S.IDLE && b.state !== S.REST)) continue;
         b.e += this._binomial(p.standIn, chance);
@@ -531,7 +537,7 @@ const Harvester = (() => {
     // by the entrance is taken up at any time of the working day, and more readily than the heap inside (see debrisPull).
     _waitingInside() { return this._burst ? this.silt + this.soil + this.rubbish : 0; }
     _waitingOut() { return this.p.debrisPull * this.debrisWaiting; }
-    _maintChance(dt) { return this.day === 0 || this.today.over || this.dead ? 0 : dt * this.p.maintFind * (this._waitingInside() + this._waitingOut()); }
+    _maintChance(dt) { return this.day === 0 || this.today.over || this.dead ? 0 : dt * this.p.maintFind / this.k * (this._waitingInside() + this._waitingOut()); }
     // which load is taken: silt first, then loose soil, then the newest rubbish
     _takeLoad() {
       if (!this._burst) return null;
@@ -569,6 +575,8 @@ const Harvester = (() => {
       const p = this.p; if (!p.maintDamps) return;
       const chance = Math.min(1, p.meetChance);
       for (const b of this.ants) if (b.role === "forager" && b.state === S.CHAMBER) { const n = this._binomial(p.standIn, chance); b.mm += n; if (n && this.watch && who) this._met(who, b, 0, 0, true); }
+      this._returned(-p.maintDamps);                       // in the rate rule, a pass counts against a return
+      if (this.alpha < 0) this.alpha = 0;
     }
     // how stirred a waiting forager is: its meetings with foragers bringing seeds, less its meetings with nest maintenance workers
     stirred(a) { return a.e - this.p.maintDamps * a.mm; }
@@ -577,9 +585,9 @@ const Harvester = (() => {
     _callUp(dt) {
       const p = this.p, d = this.today;
       if (this.day === 0 || d.over || this.dead) return;
-      this._callAcc += dt; if (this._callAcc < 30) return; this._callAcc = 0;
-      const want = Math.min(p.extraMost, Math.ceil((this.silt + this.debrisWaiting) / p.extraPer));
-      if (this.count("maint") - p.maintWorkers >= want || this.ants.length >= p.maxShown || this.count("forager") === 0) return;
+      this._callAcc += dt; if (this._callAcc < 30 / this.k) return; this._callAcc = 0;
+      const want = Math.min(this.n(p.extraMost), Math.ceil((this.silt + this.debrisWaiting) / p.extraPer));
+      if (this.count("maint") - this.n(p.maintWorkers) >= want || this.ants.length >= this.n(p.maxShown) || this.count("forager") === 0) return;
       this._newAnt("maint").extra = true; this.tally.promoted++; d.extras++;
       if (!d.extraSaid) { d.extraSaid = true; this.note("More ants are coming up from inside to help with nest maintenance."); }
     }
@@ -622,7 +630,7 @@ const Harvester = (() => {
       this._dampNow = 0;
       const waiting = this._waitingInside() + this._waitingOut();
       if (this.day === 0 || this.today.over || waiting <= 0 || !workers) return;
-      const p = this.p, each = p.maintFind * waiting, far = this.debrisWaiting > 0 ? p.moundEdge : this.silt + this.soil > 0 ? (p.soilDrop[0] + p.soilDrop[1]) / 2 : p.middenAt;
+      const p = this.p, each = p.maintFind / this.k * waiting, far = this.debrisWaiting > 0 ? p.moundEdge : this.silt + this.soil > 0 ? (p.soilDrop[0] + p.soilDrop[1]) / 2 : p.middenAt;
       const trip = 2 * p.tunnelTime + 2.1 * far / p.speed;               // a worker out with a load cannot take another
       let k = Math.min(this._waitingInside() + this.debrisWaiting, this._poisson(slot * workers * each / (1 + each * trip)));
       this._dampNow = 2 * k;                                             // each load is two passes through the entrance chamber
@@ -642,10 +650,11 @@ const Harvester = (() => {
       const f = this.pantry / this.pantryMax;
       // the queen: eggs cost food, so she lays only with food to spare, faster the fuller the pantry.
       // A tiny colony's queen lays whenever she can, or it would never recover.
-      const perDay = n < 5 ? (this.pantry >= p.eggCost ? p.layPerDay : 0) : f > p.layFrom ? p.layPerDay * (f - p.layFrom) / (1 - p.layFrom) : 0;
-      if (perDay > 0 && n < p.maxAnts) {
+      const lay = p.layPerDay * this.k, most = this.n(p.maxAnts);
+      const perDay = n < 5 * this.k ? (this.pantry >= p.eggCost ? lay : 0) : f > p.layFrom ? lay * (f - p.layFrom) / (1 - p.layFrom) : 0;
+      if (perDay > 0 && n < most) {
         this.hatchAcc += perDay * days;
-        while (this.hatchAcc >= 1 && this.ants.length < p.maxAnts && this.pantry >= p.eggCost) { this.hatchAcc -= 1; this.pantry -= p.eggCost; this.hatch(); }
+        while (this.hatchAcc >= 1 && this.ants.length < most && this.pantry >= p.eggCost) { this.hatchAcc -= 1; this.pantry -= p.eggCost; this.hatch(); }
       } else this.hatchAcc = 0;
       if (this.pantry <= 0 && n) {
         if (this.starvingFor === 0) this.famineFrom = n;
@@ -684,6 +693,7 @@ const Harvester = (() => {
       this._tick(dt);
       this._fade(dt);
       this._decay = Math.exp(-dt / this.p.exciteLife);
+      if (this.p.leaveRule === "rate") this._rateLeave(dt);
       for (let i = 0; i < this.ants.length; i++) this._stepAnt(this.ants[i], dt);
       for (const sp of this.spiders) this._stepSpider(sp, dt);
       if (this.watch) this._watchOutside();
@@ -760,7 +770,7 @@ const Harvester = (() => {
         d.tpReturns++;
         if (!d.opened) { d.opened = true; this.note("Patrollers have come back safely."); }
         if (a.plan === "trail" && a.dir >= 0 && !d.openDirs.includes(a.dir)) d.openDirs.push(a.dir);
-        this._meet(false, a);
+        this._meet(false, a); this._returned();           // a returning patroller counts as a return in the rate rule
         a.state = S.REST; a.wakeAt = this.time + 60 + this.rand() * 60;
         return;
       }
@@ -769,11 +779,32 @@ const Harvester = (() => {
       this.retTimes.push(this.time);
       if (a.carrying) {
         a.carrying = false; this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1); this._husk();
-        this._meet(a.lays, a);
+        this._meet(a.lays, a); this._returned();
         if (a.lays) this._drawToFood();
         a.lays = false; a.state = S.UNLOAD; a.t = p.unloadTime * (0.7 + 0.6 * this.rand());
       } else { this.tally.emptyTrips++; this._wait(a); }
     }
+    // THE RULE as measured in the field (Prabhakar, Dektar & Gordon 2012), used with every ant walking when leaveRule is
+    // "rate": the colony's leaving rate, in real ants a second, goes up by rateC for each forager that comes back with
+    // food and down by rateQ for each that leaves, and never below rateFloor once patrollers are back. How many leave in
+    // a moment is a matter of chance at that rate. Which of the waiting foragers go is this page's addition: the more
+    // meetings one has had lately, the likelier it is. (Colony time uses the same rule without walking the ants.)
+    _rateLeave(dt) {
+      const p = this.p, d = this.today;
+      if (this.day === 0 || d.over) { this.alpha = 0; return; }
+      if (d.opened && this.alpha < p.rateFloor) this.alpha = p.rateFloor;
+      let go = this.alpha > 0 ? this._poisson(this.alpha * dt / p.standIn) : 0; if (!go) return;
+      const waiting = []; let total = 0;
+      for (const a of this.ants) if (a.role === "forager" && a.state === S.CHAMBER) { waiting.push(a); total += 1 + Math.max(0, this.stirred(a)); }
+      while (go-- > 0 && waiting.length) {
+        let r = this.rand() * total, i = 0;
+        for (; i < waiting.length - 1; i++) { r -= 1 + Math.max(0, this.stirred(waiting[i])); if (r <= 0) break; }
+        const a = waiting[i]; total -= 1 + Math.max(0, this.stirred(a)); waiting[i] = waiting[waiting.length - 1]; waiting.pop();
+        a.state = S.LEAVING; a.t = this._range(p.leaveDelay) + p.tunnelTime;
+        this.alpha = Math.max(d.opened ? p.rateFloor : 0, this.alpha - p.rateQ * p.standIn);
+      }
+    }
+    _returned(n = 1) { if (this.p.leaveRule === "rate") this.alpha = Math.min(this.p.rateMax, this.alpha + this.p.rateC * this.p.humidity * this.p.standIn * n); }
     _wait(a) { a.state = S.CHAMBER; a.e = 0; a.mm = 0; a.lastStim = this.time; a.patience = this._range(this.p.patience); }
     // One ant shown stands for `standIn` real ones, so each arrival is that many chances to meet.
     _meet(fromPile, who) {
@@ -794,7 +825,7 @@ const Harvester = (() => {
         case S.CHAMBER:
           a.e *= this._decay; if (a.mm) a.mm = a.mm < 0.01 ? 0 : a.mm * this._decay;
           if (d.over) a.state = S.DEEP;
-          else if (a.e - p.maintDamps * a.mm >= p.leaveAt) { a.state = S.LEAVING; a.t = this._range(p.leaveDelay) + p.tunnelTime; }
+          else if (p.leaveRule !== "rate" && a.e - p.maintDamps * a.mm >= p.leaveAt) { a.state = S.LEAVING; a.t = this._range(p.leaveDelay) + p.tunnelTime; }
           else if (this.time - a.lastStim > a.patience) { a.state = S.DEEP; a.wentDown = true; }
           return;
         case S.LEAVING:
@@ -1174,17 +1205,17 @@ const Harvester = (() => {
       else if (p.disturb === "intruders") { if (d.nmpOut) { d.disturbed = true; this.addIntruders(); } }
     }
     // Debris dumped by the entrance, as Gordon dumped toothpicks. Nest maintenance workers carry it to the mound's edge.
-    addDebris(n = this.p.debrisLoads) {
+    addDebris(n = this.n(this.p.debrisLoads)) {
       const t0 = this.rand() * 6.283;
       for (let i = 0; i < n; i++) { const t = t0 + this.gauss() * 0.6, r = 0.07 + this.rand() * 0.11; this.debris.push({ x: Math.cos(t) * r, y: Math.sin(t) * r, rot: this.rand() * 3.1416, at: 0 }); }
       this.debrisWaiting += n; this.note("Debris has been dumped by the nest entrance.");
       return n;
     }
     // Rain: silt washed into the entrance and the tunnels. It is carried out before anything else.
-    flood(n = this.p.floodLoads) { this.silt += n; this.note("Rain has washed silt into the nest entrance."); return n; }
+    flood(n = this.n(this.p.floodLoads)) { this.silt += n; this.note("Rain has washed silt into the nest entrance."); return n; }
     // Ants of another species, put on the mound. They circle about, dodge the patrollers, and leave when they have been
     // chased enough, or within the hour.
-    addIntruders(n = this.p.intruders) {
+    addIntruders(n = this.n(this.p.intruders)) {
       if (this.clockKind !== "ant") return 0;
       for (let i = 0; i < n; i++) { const t = this.rand() * 6.283, r = 0.15 + this.rand() * 0.15; this.intruders.push({ id: -(++this._pileId) - 1000, x: Math.cos(t) * r, y: Math.sin(t) * r, h: this.rand() * 6.283, walked: 0, t: 0, harried: 0, leaving: false, gone: false }); }
       this.note("Ants of another species are on the nest mound."); this.today.alarms++;
@@ -1233,7 +1264,7 @@ const Harvester = (() => {
         if (b.role === "mound" && b.state === S.REST) { b.wakeAt = Math.min(b.wakeAt, this.time + 2 + this.rand() * 8); continue; }
         if (b.role !== "maint" || b.state !== S.IDLE) continue;
         b.al = (b.al || 0) + this._binomial(p.standIn, chance);
-        if (b.al < this._alarmBar(b) || patrollers >= p.patrolMost || this.ants.length >= p.maxShown) continue;
+        if (b.al < this._alarmBar(b) || patrollers >= this.n(p.patrolMost) || this.ants.length >= this.n(p.maxShown)) continue;
         if (!this.changeTask(b, "mound", "alarm")) continue;
         patrollers++; b.al = 0; b.wakeAt = this.time + 2 + this.rand() * 8;
         if (!d.alarmSaid) { d.alarmSaid = true; this.note("A nest maintenance worker has gone out as a patroller, to the intruders."); }
