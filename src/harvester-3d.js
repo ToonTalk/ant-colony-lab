@@ -30,6 +30,7 @@ const A3_HARVESTER = {
   food(put) {
     const w = colony.world;
     for (const q of w.seeds) { const x = q.x * 100, z = -q.y * 100; put(x, a3Ground(x, z) + 0.051, z, q.rot, 0, q.variant, "seed"); }
+    for (let i = 0; i < w.debris.length; i++) { const q = w.debris[i]; if (q.at === 1) continue; const x = q.x * 100, z = -q.y * 100; put(x, a3Ground(x, z) + 0.1, z, q.rot, 0, i, "stick"); }
     // what the nest maintenance workers have put down: soil by the entrance, husks heaped on the midden
     // (a load here stands for five real ones, so a load of husks is shown as three flakes)
     for (let i = 0; i < w.litter.length; i++) {
@@ -39,6 +40,7 @@ const A3_HARVESTER = {
     }
   },
   spiders: () => colony.world.spiders.map(sp => ({ x: sp.x * 100, z: -sp.y * 100, h: sp.h, drop: sp.drop, walked: sp.walked, r: 2.2 })),
+  intruders: () => colony.world.intruders,
   scent() { const w = colony.world, W = w.sw * Harvester.SCENT * 100, D = w.sh * Harvester.SCENT * 100; return { grid: w.scent, gw: w.sw, gh: w.sh, x0: -w.w * 50, z0: w.h * 50, w: W, d: -D, on: w.scentTotal > 0.3, every: 0.4, amber: false }; },
   light() { const w = colony.world; return { light: hLight(w), sun: Math.PI * Math.max(0.04, Math.min(0.96, (w.clock - w.p.sunrise) / (w.p.dusk - w.p.sunrise))) }; },
   clock: () => hClockSpeed(),
@@ -229,7 +231,8 @@ function a3Build() {
   const SEED_W = 0.06, ITEMS = { seed: { l: 0.14, h: 0.06, w: 0.069, shades: [C(0xf0dea6), C(0xe2c988), C(0xf6e9c0), C(0xd6ba74)] },
     crumb: { l: 0.12, h: 0.085, w: 0.1, shades: [C(0xd9a85b), C(0xc48f44), C(0xe6bf7c), C(0xb47c36)] },
     husk: { l: 0.2, h: 0.025, w: 0.09, shades: [C(0xe9dcb8), C(0xdccb9c), C(0xf1e7c9), C(0xcdb98a)] },       // a papery flake
-    soil: { l: 0.075, h: 0.06, w: 0.07, shades: [C(0x5a4630), C(0x4a3824), C(0x6b543a), C(0x3f2f1e)] } };
+    soil: { l: 0.075, h: 0.06, w: 0.07, shades: [C(0x5a4630), C(0x4a3824), C(0x6b543a), C(0x3f2f1e)] },
+    stick: { l: 3.2, h: 0.1, w: 0.1, shades: [C(0xf0e2bd), C(0xe6d3a4), C(0xf5ead0), C(0xdcc793)] } };          // a toothpick, six and a half centimeters long
   const seeds = G.seeds = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), A3.MAXSEED);
   seeds.castShadow = seeds.receiveShadow = true; seeds.frustumCulled = false; scene.add(seeds);
   let ns = 0;
@@ -275,7 +278,8 @@ function a3Build() {
   const bodies = new T.InstancedMesh(new T.SphereGeometry(1, 14, 10), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.05 }), A3.MAXA * 6 + 4);
   const limbs = new T.InstancedMesh(new T.CylinderGeometry(1, 0.7, 1, 6, 1), new T.MeshStandardMaterial({ color: C(0x3a1710), roughness: 0.5 }), A3.MAXA * 16 + 20);
   bodies.castShadow = limbs.castShadow = true; bodies.frustumCulled = limbs.frustumCulled = false; scene.add(bodies); scene.add(limbs);
-  const COL_BODY = C(0x7a2a14), COL_GASTER = C(0x4a1a0f), COL_EYE = C(0x060505), COL_SPIDER = C(0x1b1512);
+  const COL_OWN = C(0x7a2a14), COL_OWN_GASTER = C(0x4a1a0f), COL_ALIEN = C(0x241c18), COL_ALIEN_GASTER = C(0x15100d), COL_EYE = C(0x060505), COL_SPIDER = C(0x1b1512);
+  let COL_BODY = COL_OWN, COL_GASTER = COL_OWN_GASTER;                          // changed while an ant of another species is drawn
   const HIP = [[0.78, 0.2], [0.45, 0.24], [0.12, 0.2]], FOOT = [[2.0, 1.45], [0.35, 2.15], [-1.75, 1.7]], STRIDE = 2.6, STEP = 1.3;
   const vA = new T.Vector3(), vB = new T.Vector3(), vK = new T.Vector3(), vD = new T.Vector3(), yawQ = new T.Quaternion();
   let nb = 0, nl = 0;
@@ -353,6 +357,11 @@ function a3Build() {
       if (drawn++ < A3.MAXA) drawAnt(a, h, tNow, K);
     }
     for (const id of renderH.keys()) if (!seen.has(id)) renderH.delete(id);
+    if (K.intruders) {                                                          // ants of another species: the same shape, dark
+      COL_BODY = COL_ALIEN; COL_GASTER = COL_ALIEN_GASTER;
+      for (const q of K.intruders()) if (drawn++ < A3.MAXA) drawAnt(q, q.h, tNow, K);
+      COL_BODY = COL_OWN; COL_GASTER = COL_OWN_GASTER;
+    }
     for (const sp of K.spiders()) drawSpider(sp);
     bodies.count = nb; limbs.count = nl; seeds.count = ns;
     bodies.instanceMatrix.needsUpdate = limbs.instanceMatrix.needsUpdate = seeds.instanceMatrix.needsUpdate = true;
@@ -509,7 +518,10 @@ addEventListener("resize", () => { if (ant3d.on) a3Resize(); });
 
 // what the ant is doing, in words. "You" when you are steering it.
 function a3MaintStory(a, w) {
-  const S = Harvester.S, d = w.today, what = a.load === "soil" ? "loose soil" : "seed husks", far = Math.round(w.p.middenAt * 100);
+  const S = Harvester.S, d = w.today, what = a.load === "soil" ? "loose soil" : "seed husks", far = Math.round(w.p.middenAt * 100), edge = Math.round(w.p.moundEdge * 100);
+  if (a.load === "stick") return a.manual ? `You have a piece of debris. Carry it away from the entrance. At the edge of the mound, about ${edge} cm out, you put it down.` : "Carrying a piece of debris to the edge of the mound. It will leave it there.";
+  if (a.job) return a.state === S.UP ? "A nest maintenance worker, coming up the tunnel to clear debris from the entrance." : "Going to a piece of debris, to carry it off.";
+  if (a.manual && w.isOut(a) && !a.load && w.debrisWaiting > 0 && !d.over) return "There is debris by the entrance. Walk onto a piece and you pick it up. Then carry it to the edge of the mound.";
   if (a.manual) {
     switch (a.state) {
       case S.IDLE: return d.over ? "The day's work outside is over. You stay below until the next sunrise."
@@ -535,6 +547,7 @@ function a3MaintStory(a, w) {
 const A3_WAS = { maint: "a nest maintenance worker", mound: "a nest mound patroller", trail: "a trail patroller" };
 function a3Past(a, w) {
   const you = a.manual, who = you ? "you were" : "it was", was = A3_WAS[a.was], today = a.since === w.day;
+  if (a.why === "alarm") return today ? `Until this morning ${who} ${was}. Patrollers coming in from the intruders stirred ${you ? "you" : "it"}, and ${you ? "you" : "it"} went out to patrol.` : `Until day ${a.since} ${who} ${was}. Intruders on the mound drew ${you ? "you" : "it"} out.`;
   if (a.why === "food") return today ? `Until this morning ${who} ${was}. Meeting so many foragers coming in from the pile sent ${you ? "you" : "it"} out, and ${you ? "you" : "it"} will not go back.` : `Until day ${a.since} ${who} ${was}. A pile of seeds drew ${you ? "you" : "it"} out.`;
   if (a.why === "place") return today ? `Until this morning ${who} ${was}. A patroller was lost, and ${you ? "you have" : "it has"} taken its place.` : `Until day ${a.since} ${who} ${was}.`;
   return today ? `Until today ${who} ${was}. A younger ant came up from inside to take ${you ? "your" : "its"} place.` : `Until day ${a.since} ${who} ${was}.`;
@@ -545,6 +558,10 @@ function a3Story(a, w) {
 }
 function a3StoryNow(a, w) {
   if (a.role === "maint") return a3MaintStory(a, w);
+  if (w.intruders.length && a.role !== "forager" && w.isOut(a)) {
+    if (a.manual) return "Ants of another species are on the mound: the dark ones. Go for one. An intruder that is chased for long enough leaves.";
+    if (a.chase > 0) return a.state === Harvester.S.HOME ? "A patroller that has met an intruder, going in. Those inside will be stirred, and no forager will go out on its word." : "A patroller, going for an intruder.";
+  }
   const S = Harvester.S, p = w.p, d = w.today, you = a.manual, forager = a.role === "forager";
   const met = `${Math.min(p.leaveAt, Math.floor(a.e))} of the ${p.leaveAt}`;
   if (you) {

@@ -189,6 +189,9 @@ const H_SAYS_TURN = {
 };
 // those that turned to foraging today, for a pile of seeds
 const hTurned = w => w.changes.filter(c => c.day === w.day && c.why === "food");
+const H_SAYS_EXTRA = "More ants have come up from inside the nest to help with nest maintenance. Nobody left another task to do it.";
+const H_SAYS_ALARM = "A nest maintenance worker has gone out as a patroller, stirred by patrollers coming in from the intruders. Foragers do not do this.";
+let hSaidExtra = "", hSaidAlarm = "";
 let hSaid = null, hSaidMaint = "", hSaidTurn = "";
 function hNarrate() {
   const w = hWorld(), phase = w.phase(), quiet = hSpeed > H_ANT_TIME || labBusy || ant3d.on;     // in colony time whole days flash by
@@ -196,6 +199,8 @@ function hNarrate() {
   const burst = w._burst, key = w.day + ":" + burst;
   if (burst && key !== hSaidMaint && (w.today.maintSaid & burst)) { hSaidMaint = key; if (!quiet) { say(H_SAYS_MAINT[burst]); return; } }
   const turnKey = w.seed + ":" + w.day;
+  if (w.today.alarmSaid && turnKey !== hSaidAlarm) { hSaidAlarm = turnKey; if (!quiet) { say(H_SAYS_ALARM); return; } }
+  if (w.today.extraSaid && turnKey !== hSaidExtra) { hSaidExtra = turnKey; if (!quiet) { say(H_SAYS_EXTRA); return; } }
   if (w.today.drawSaid && turnKey !== hSaidTurn) { hSaidTurn = turnKey; if (!quiet) { say(H_SAYS_TURN[w.today.maintToForager ? "maint" : "patrol"]); return; } }
   if (phase === hSaid) return;
   hSaid = phase;
@@ -218,6 +223,26 @@ function showView() {
   for (const [id, k] of [["v-ground", "ground"], ["b-be", "ant"], ["v-nest", "nest"]]) $(id).setAttribute("aria-pressed", String(k === v));
   nestFrame();
 }
+// ---- things to disturb the colony with, as in the field experiments ----
+function hSay(words) { $("tip").textContent = words; clearTimeout(tipTimer); tipTimer = setTimeout(() => { $("tip").textContent = restTip(); }, 9000); }
+function hDisturb(kind) {
+  if (colony.kind !== "harvester" || labBusy) return;
+  const w = hWorld(), resting = w.day === 0 || w.today.over, say = words => { if (ant3d.on) a3Toast(words); else hSay(words); };
+  if (w.dead) return;
+  if (kind === "debris") {
+    w.addDebris();
+    say("Debris lies by the nest entrance. Nest maintenance workers carry it to the edge of the mound, and more ants come up from inside to help." + (resting ? " They will start when the colony is next at work." : ""));
+  } else if (kind === "rain") {
+    w.flood();
+    say("Rain has washed silt into the nest. It is carried out before any rubbish, soon after sunrise and as the morning ends.");
+  } else if (hSpeed > H_ANT_TIME) say("Intruders can only be watched in ant time. Slow the clock to a minute each second or less.");
+  else if (resting) say("The colony is in, so nobody would come out to them. Try in the morning, when the patrollers are out.");
+  else { w.addIntruders(); say("Ants of another species are on the mound. Patrollers chase them, and foragers wait until they are gone."); }
+  hSync();
+}
+$("d-debris").onclick = () => hDisturb("debris");
+$("d-intruders").onclick = () => hDisturb("intruders");
+$("d-rain").onclick = () => hDisturb("rain");
 $("v-ground").onclick = () => setView("ground");
 $("v-nest").onclick = () => setView("nest");
 $("n-htime").oninput = e => { hSpeed = H_SPEEDS[+e.target.value]; hShowSpeed(); };
@@ -234,6 +259,7 @@ function drawSeeds(g) {          // hundreds of single seeds: plain pictures, no
 function drawLoad(g, x, y, dir, len, kind) {
   const r = dir * Math.PI / 180, lx = x + Math.cos(r) * len * 0.56, ly = y - Math.sin(r) * len * 0.56, k = Math.max(1, len / 17);
   g.beginPath();
+  if (kind === "stick") { g.strokeStyle = "#f0e2bd"; g.lineWidth = 1.6 * k; g.lineCap = "round"; g.moveTo(lx - Math.sin(r) * 5 * k, ly - Math.cos(r) * 5 * k); g.lineTo(lx + Math.sin(r) * 5 * k, ly + Math.cos(r) * 5 * k); g.stroke(); return; }
   if (kind === "soil") { g.fillStyle = "#4a3824"; g.arc(lx, ly, 2.1 * k, 0, 7); }
   else { g.fillStyle = "#e6d6ad"; g.ellipse(lx, ly, 3.4 * k, 1.6 * k, -r + 1.2, 0, 7); }
   g.fill(); g.strokeStyle = "rgba(30, 20, 8, .7)"; g.lineWidth = 0.6; g.stroke();
@@ -241,7 +267,14 @@ function drawLoad(g, x, y, dir, len, kind) {
 // What they have put down: soil a few centimeters from the entrance, and husks on the midden. At the map's scale the
 // whole of it lies within an ant's length or two of the hole, so the midden is named.
 function drawLitter(g) {
-  const w = hWorld(); if (!w.litter.length) return;
+  const w = hWorld();
+  if (w.debris.length) {         // debris: pale sticks, by the entrance or where they were put down at the mound's edge
+    g.strokeStyle = "#f0e2bd"; g.lineWidth = 1.5; g.lineCap = "round"; g.beginPath();
+    for (const q of w.debris) { if (q.at === 1) continue; const x = hX(q.x), y = hY(q.y), dx = Math.cos(q.rot) * 4.5, dy = Math.sin(q.rot) * 4.5; g.moveTo(x - dx, y - dy); g.lineTo(x + dx, y + dy); }
+    g.stroke(); g.strokeStyle = "rgba(40, 26, 10, .55)"; g.lineWidth = 0.5; g.stroke();
+  }
+  hMiddenBox = null;
+  if (!w.litter.length) return;
   for (const q of w.litter) {
     const x = hX(q.x), y = hY(q.y);
     g.beginPath();
@@ -259,6 +292,12 @@ function drawLitter(g) {
   }
 }
 let hMiddenBox = null;
+// Ants of another species on the mound: the same drawing, darkened, since no picture of them was made for this page.
+function drawIntruders(g, s, stride) {
+  g.save(); g.filter = "grayscale(1) brightness(0.42)";
+  for (const q of hWorld().intruders) drawAnt(g, atlas, hX(q.x), hY(q.y), q.h * 180 / Math.PI, Math.floor(q.walked * colony.ppm / stride) % 8, s * 1.08, false);
+  g.restore();
+}
 const H_PHASE = {
   "before sunrise": "waiting for sunrise", "sunrise": "sunrise: nobody is out yet", "mound patrollers out": "nest mound patrollers are out",
   "trail patrollers out": "trail patrollers are out; foragers wait", "foraging": "foraging", "coming in from the heat": "too hot: coming in",
@@ -296,11 +335,17 @@ function hLabels(g, w) {
     if (!q) groups.push(q = { role, x: 0, y: 0, n: 0, low: -1e9 });
     q.x += x; q.y += y; q.n++; q.low = Math.max(q.low, y);
   }
+  for (const o of w.intruders) {
+    const x = hX(o.x), y = hY(o.y);
+    let q = groups.find(q => q.role === "intruder" && Math.abs(q.x / q.n - x) < near && Math.abs(q.y / q.n - y) < near);
+    if (!q) groups.push(q = { role: "intruder", x: 0, y: 0, n: 0, low: -1e9 });
+    q.x += x; q.y += y; q.n++; q.low = Math.max(q.low, y);
+  }
   if (!groups.length) return;
   g.font = "600 10.5px JetBrains Mono, monospace"; g.textAlign = "center"; g.textBaseline = "middle";
   const placed = hMiddenBox ? [hMiddenBox] : [], h = 16;
   for (const q of groups.sort((a, b) => a.low - b.low)) {
-    const kind = q.role === "mound" ? "mound patroller" : q.role === "maint" ? "nest maintenance worker" : q.role === "new" ? "new forager" : "trail patroller", words = q.n > 1 ? `${q.n} ${kind}s` : kind;
+    const kind = q.role === "mound" ? "mound patroller" : q.role === "maint" ? "nest maintenance worker" : q.role === "new" ? "new forager" : q.role === "intruder" ? "intruder" : "trail patroller", words = q.n > 1 ? `${q.n} ${kind}s` : kind;
     const wd = g.measureText(words).width + 12, x = Math.max(wd / 2 + 4, Math.min(colony.W - wd / 2 - 4, q.x / q.n));
     let y = q.low + 12 + 10 * colony.sizeMul;
     while (placed.some(r => Math.abs(r.x - x) < (r.wd + wd) / 2 && Math.abs(r.y - y) < h + 1)) y += h + 2;     // never one name over another
@@ -404,7 +449,7 @@ function drawNest() {
   if (showDeep) { ghost(queen); bits(queen, 0.62, 0.94, 12, "#efe6d2", 4.6, 2.4, 41); }
   g.globalAlpha = 1;
   // the heap to go out: a flake for each load of rubbish and a crumb for each load of soil, as many as are waiting
-  bits(side, 0.06, 0.5, Math.min(90, w.rubbish), "#e6d6ad", 4.2, 1.5, 23); bits(side, 0.3, 0.56, Math.min(40, w.soil), "#5a4630", 2.4, 2.1, 37);
+  bits(side, 0.06, 0.5, Math.min(90, w.rubbish), "#e6d6ad", 4.2, 1.5, 23); bits(side, 0.3, 0.56, Math.min(60, w.soil + w.silt), "#5a4630", 2.4, 2.1, 37);
   // a break in the way down: the store is much farther below than it is drawn
   if (showDeep) {
     const by = restY + restH + gapB / 2;
@@ -493,7 +538,7 @@ function drawNest() {
   words(narrow ? `out: ${outF} foragers, ${outP + outM} others` : `outside: ${outF} ${outF === 1 ? "forager" : "foragers"}, ${outP} ${outP === 1 ? "patroller" : "patrollers"}, ${outM} nest maintenance` + (colonyTime ? " (colony time: not shown)" : ""), W - 10, top + 15, "right");
   words(narrow ? "brood" : "brood warms here", brood.x - 6, brood.y + 13, "right", true);
   words(narrow ? "ENTRANCE CHAMBER" : "ENTRANCE CHAMBER · about 7 cm long", rx + 4, ry - 7);
-  const beside = narrow ? `rubbish ${w.rubbish} · soil ${w.soil}` : `to go out: rubbish ${w.rubbish} · soil ${w.soil}`;
+  const beside = narrow ? `rubbish ${w.rubbish} · soil ${w.soil + w.silt}` : `to go out: rubbish ${w.rubbish} · soil ${w.soil + w.silt}` + (w.silt ? " (silt from the rain)" : "");
   words(beside, Math.min(side.x + 2, W - 6 - g.measureText(beside).width), side.y - 6);
   const turned = hTurned(w), gone = turned.filter(c => c.from === "maint").length, under = `nest maintenance ${tidying}` + (gone ? ` · ${gone} went foraging today` : "");
   if (!narrow) words(under, Math.min(side.x + 2, W - 6 - g.measureText(under).width), side.y + side.h + 13, "left", true);
@@ -516,7 +561,7 @@ function drawNest() {
     g.fillStyle = "#1a1511"; g.textAlign = "center"; g.fillText(t, x, y + 4);
   }
   g.textAlign = "left";
-  const label = `Inside the nest. In the entrance chamber, ${waiting} foragers are waiting and ${busy} are putting down seeds. Just below it, ${deep} foragers and ${resting} patrollers are resting. Deeper, the seed store is ${Math.round(full * 100)}% full. Beside the entrance chamber, ${w.rubbish} loads of rubbish and ${w.soil} of soil wait to go out, with ${tidying} nest maintenance workers. Out on the ground: ${outF} foragers, ${outP} patrollers and ${outM} nest maintenance workers.` +
+  const label = `Inside the nest. In the entrance chamber, ${waiting} foragers are waiting and ${busy} are putting down seeds. Just below it, ${deep} foragers and ${resting} patrollers are resting. Deeper, the seed store is ${Math.round(full * 100)}% full. Beside the entrance chamber, ${w.rubbish} loads of rubbish and ${w.soil + w.silt} of soil wait to go out, with ${tidying} nest maintenance workers. Out on the ground: ${outF} foragers, ${outP} patrollers and ${outM} nest maintenance workers.` +
     (turned.length ? ` Became foragers today: ${gone} from nest maintenance and ${turned.length - gone} from patrolling.` : "");
   if (nestC.getAttribute("aria-label") !== label) nestC.setAttribute("aria-label", label);
 }
@@ -548,6 +593,11 @@ function hSense() {
   L.push(`Ants: ${c.ants} on the page, and each stands for ${p.standIn} real ones, so think of me as about ${five(c.ants)} of the ants that work outside. ${c.foragers} are foragers, ${c.patrollers} are patrollers and ${c.maint} are nest maintenance workers. Since I began, ${w.tally.born} joined, ${w.tally.starved} starved and ${w.tally.eaten} were eaten.`);
   L.push(`Teams right now: ${c.walkingOut} walking out, ${c.searching} searching for seeds, ${c.carrying} carrying a seed home, ${c.waiting} waiting in the entrance chamber, ${c.unloading} putting seeds down, ${c.deep} deeper in the nest. Patrollers out: ${c.moundOut} on the mound, ${c.trailOut} on the trails.` + (c.fleeing ? ` ${c.fleeing} are running in alarm.` : ""));
   L.push(`Nest maintenance: ${c.maintOut ? c.maintOut + " are out carrying " + (w._burst === 1 ? "loose soil" : "rubbish to the midden") : "none are outside just now"}. Waiting inside to be carried out: ${w.rubbish} loads of rubbish (mostly seed husks) and ${w.soil} of loose soil. Carried out today: ${d.husksOut} loads of rubbish and ${d.soilOut} of soil. The midden on my mound holds ${w.midden} loads.`);
+  if (w.debris.length || d.debrisOut) L.push(`Debris: the Anteater dumped debris by my entrance. Pieces still lying there: ${w.debris.filter(q => q.at !== 2).length}. Carried to the edge of my mound today: ${d.debrisOut}.`);
+  if (w.silt || d.siltOut) L.push(`Rain: silt was washed into my nest. Loads still to carry out: ${w.silt}. Carried out today: ${d.siltOut}. My rubbish waits until the silt is gone.`);
+  if (d.extras) L.push(`Extra help: ${d.extras} more of my ants have come up from inside today to do nest maintenance. From the next sunrise, if the work is done, they rest inside again.`);
+  const alarmed = w.changes.filter(q => q.day === w.day && q.why === "alarm").length;
+  if (alarmed) L.push(`Intruders: stirred by patrollers coming in from them, nest maintenance workers that became patrollers today: ${alarmed}.`);
   const today = w.changes.filter(q => q.day === w.day), food = today.filter(q => q.why === "food"), fm = food.filter(q => q.from === "maint").length, grown = today.filter(q => q.why === "grown").length, ch = [];
   if (food.length) ch.push(`became foragers today, drawn out by meeting foragers who came in from a pile of seeds: ${fm} from nest maintenance and ${food.length - fm} from patrolling`);
   if (grown) ch.push(`new ants that came up into nest maintenance today: ${grown}, and as many of those longest at that task went on to foraging`);
@@ -567,6 +617,7 @@ function hSense() {
   L.push(w.scentTotal > 1 ? "Scent: a trail to a pile of seeds. My foragers lay scent only for a pile, never for scattered seeds." : "Scent: none. My foragers lay no trails to scattered seeds.");
   for (const sp of w.spiders) L.push(`Danger: a spider is ${sp.drop ? "dropping onto the ground" : sp.rest > 0 && sp.meals ? "eating one of my ants" : sp.mode === "leave" ? "leaving" : "hunting"} ${hWhere(hX(sp.x), hY(sp.y))}.`);
   if (!w.spiders.length) L.push("Danger: no spiders about.");
+  if (w.intruders.length) L.push(`Danger: ants of another species are on my nest mound, ${w.intruders.length} of them. My patrollers are chasing them, and my foragers will not go out on the word of a patroller who has just met one.`);
   L.push(`Eaten so far: ${colony.youEaten} by the Anteater, ${colony.spiderEaten} by spiders.`);
   L.push(`My mind: ${mind()}.`);
   L.push(paused ? "Clock: standing still (the Anteater pressed Pause)." : `Clock: running at ${hSpeedWords(hSpeed)}, which is ${hSpeed > H_ANT_TIME ? "colony time: too fast to follow single ants" : "ant time: every ant can be followed"}.`);
@@ -595,6 +646,7 @@ How your ants work on this page. Describe these as your ants' habits:
 - Coming home, a forager goes down the tunnel into the entrance chamber, a room about 7 cm long just under the mound, and puts its seed down. Foragers waiting there touch antennae with each one that comes in with a seed. A waiting forager that has had enough meetings lately goes out. So the more foragers come back with seeds, the more go out; when food is scarce, trips are long, few come back, and few go out. If nobody comes back for four or five minutes, the waiting foragers go deeper into the nest. No ant decides any of this, and neither do you: it is how you think.
 - Nest maintenance workers keep the inside of the nest in repair, and twice a day they carry things out: loose soil soon after sunrise, before foraging begins, and the morning's rubbish (mostly seed husks) as the morning ends. Soil is put down a few centimeters from the entrance; rubbish goes to the midden, a heap on the mound. Each trip takes well under two minutes. The more there is waiting to be carried, the sooner an idle worker takes up a load, so a big heap draws out more workers. That last rule is this page's guess.
 - My ants change task one way only. A new ant comes up from inside the nest as a nest maintenance worker. A nest maintenance worker may become a patroller or a forager, a patroller may become a forager, and a forager never goes back. When the Anteater drops a pile of seeds and foragers come in along its scent trail, the idle nest maintenance workers and resting patrollers that meet enough of them, close together, go out as foragers themselves. A pile close to the nest, or one that is kept topped up, draws more of them. At sunrise a lost patroller's place is taken by a nest maintenance worker, and that one's place by an ant from inside. Which way ants change is measured (Gordon 1989). How many meetings it takes is this page's guess.
+- When the Anteater dumps debris by my entrance, my nest maintenance workers carry it to the edge of my mound, and more ants come up from inside to help; no forager or patroller joins in. When rain washes silt into my nest, it is carried out before any rubbish, so less rubbish reaches the midden that day. When ants of another species are put on my mound, my patrollers chase them until they leave, some nest maintenance workers go out as patrollers, and my foragers wait: a patroller that comes in from meeting an intruder does not count as a safe return. A forager that meets many nest maintenance workers in the entrance chamber is a little less ready to go out. What happens is measured (Gordon 1986, Gordon 1987, Gordon 1989); how each ant comes to do it is this page's guess.
 - Late in the morning, when the ground passes about ${p.hotLimit} °C, foraging stops, and the colony stays in until the next sunrise.
 - Each ant on the page stands for ${p.standIn} real foragers. They are drawn about twenty times life size, on ground about twelve meters across.
 - The clock can run from real time up to a minute each second with every ant shown walking (ant time), or faster, up to a day each second (colony time), when single ants can't be followed and the comings and goings follow a rule that scientists fitted to real colonies.
@@ -603,7 +655,7 @@ How your ants work on this page. Describe these as your ants' habits:
 - With a fading mind you also sense less. WHAT YOU FEEL then arrives with gaps: whole lines missing, lost words shown as … and numbers you can't make out shown as ?. Don't guess what is missing and don't mention the marks themselves.
 - Keep what you ask for simple. When you need food, just ask for food, and never say where the Anteater should put it.
 - Your composure follows your hunger: witty and content when fed; pressing when hungry; desperate when your ants are dying.
-- The Anteater's tools: Seeds (tap to drop a pile of seeds; drag to sprinkle single seeds), Scatter (stamps the ground: nearby ants run off and many drop their seeds), Anteater (licks up ants; licking up the patrollers early in the morning stops the whole day's foraging), and Spider (drops a hunting spider, one at a time; it eats three ants and wanders off).
+- The Anteater's tools: Seeds (tap to drop a pile of seeds; drag to sprinkle single seeds), Scatter (stamps the ground: nearby ants run off and many drop their seeds), Anteater (licks up ants; licking up the patrollers early in the morning stops the whole day's foraging), and Spider (drops a hunting spider, one at a time; it eats three ants and wanders off). Under the picture are three buttons to disturb the colony as the field experiments did: Debris, Intruders and Rain.
 
 WHAT IS KNOWN ABOUT REAL RED HARVESTER ANTS. Each line ends with how sure it is and who found it. "measured" is a number from a paper; "derived" is arithmetic from measured numbers; "unchecked" is a guess this page makes, not a fact.
 ${hKnown()}

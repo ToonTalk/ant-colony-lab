@@ -697,6 +697,58 @@ await test("harvester ants: a pile of seeds kept up near the nest draws a nest m
   return `the first went at ${s.first.clock}, after ${s.first.piles} ${s.first.piles === 1 ? "pile" : "piles"}`;
 });
 
+await test("harvester ants: intruders, debris and rain disturb the colony, and the page shows and says it", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); hSpeed = 10; hShowSpeed();
+    const w = colony.world, S = Harvester.S, vis = id => getComputedStyle($(id)).display !== "none";
+    const step = n => { for (let i = 0; i < n; i++) stepHarvester(0.5); };
+    const written = () => { const said = [], fill = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...rest) { said.push(String(t)); return fill.call(this, t, ...rest); }; hSync(); render(); CanvasRenderingContext2D.prototype.fillText = fill; return said.join(" | "); };
+    const shown = vis("d-debris") && vis("d-intruders") && vis("d-rain");
+    // before sunrise nobody would come out to intruders, so the page does not put them down
+    $("d-intruders").click(); const early = { n: w.intruders.length, tip: $("tip").textContent };
+    // intruders, as the first mound patrollers come out
+    let guard = 0; while (!w.today.nmpOut && guard++ < 4000) step(1);
+    $("d-intruders").click(); const put = { n: w.intruders.length, tip: $("tip").textContent };
+    step(20); const names = written(), danger = hSense();
+    const t0 = w.time; guard = 0; while (w.intruders.length && guard++ < 9000) step(1);
+    hSync(); render(); hSaidAlarm = ""; hNarrate();
+    const turned = w.ants.find(a => a.why === "alarm");
+    const after = { gone: !w.intruders.length, minutes: Math.round((w.time - t0) / 60), turned: w.today.maintToPatrol, tip: $("tip").textContent, story: turned ? a3Story(turned, w) : "", feels: hSense(), foragers: w.count("forager") };
+    // debris, once foraging has begun
+    guard = 0; while (w.today.firstForager === null && guard++ < 6000) step(1);
+    $("d-debris").click(); const debris = { lying: w.debris.length, tip: $("tip").textContent };
+    guard = 0; while (!w.ants.some(a => a.load === "stick" && w.isOut(a)) && guard++ < 6000) step(1);
+    const carrier = w.ants.find(a => a.load === "stick"); hSync();
+    debris.story = carrier ? a3Story(carrier, w) : ""; debris.role = carrier && carrier.role; debris.inJaws = colony.ants.some(v => !v.hidden && v.load === "stick");
+    guard = 0; while (!w.today.extraSaid && guard++ < 4000) step(1);
+    hSync(); render(); hSaidExtra = ""; hNarrate(); debris.extraTip = $("tip").textContent;
+    guard = 0; while (w.debris.some(q => q.at !== 2) && !w.today.over && guard++ < 20000) step(1);
+    debris.moved = w.today.debrisOut; debris.extras = w.today.extras; debris.far = Math.min(...w.debris.map(q => Math.hypot(q.x, q.y))); debris.feels = hSense(); debris.changed = w.changes.filter(c => c.why !== "alarm").length;
+    // rain
+    $("d-rain").click(); const rain = { silt: w.silt, tip: $("tip").textContent };
+    $("v-nest").click(); rain.nest = $("nest").getAttribute("aria-label"); $("v-ground").click();
+    rain.feels = hSense();
+    const told = harvesterPrompt().includes("When the Anteater dumps debris by my entrance") && hKnown().includes("Gordon 1987");
+    setEngine("classic");
+    return { shown, early, put, names, danger, after, debris, rain, told };`);
+  assert(s.shown, "the three buttons should be there for harvester ants");
+  assert(s.early.n === 0 && /Try in the morning/.test(s.early.tip), "before sunrise: " + JSON.stringify(s.early));
+  assert(s.put.n === 2 && /Ants of another species are on the mound/.test(s.put.tip), JSON.stringify(s.put));
+  assert(/intruder/.test(s.names) && /Danger: ants of another species are on my nest mound, 2 of them/.test(s.danger), "the map and Aunt Hillary should name them: " + s.names);
+  assert(s.after.gone && s.after.minutes < 60 && s.after.foragers === 120, "they should be chased off within the hour, and no forager should change task: " + JSON.stringify({ ...s.after, feels: 0 }));
+  if (s.after.turned) assert(/went out to patrol/.test(s.after.story) && /has gone out as a patroller/.test(s.after.tip) && /nest maintenance workers that became patrollers today: [1-9]/.test(s.after.feels), s.after.story + " / " + s.after.tip);
+  assert(s.debris.lying === 40 && /Debris lies by the nest entrance/.test(s.debris.tip), JSON.stringify({ ...s.debris, feels: 0 }));
+  assert(s.debris.role === "maint" && s.debris.inJaws && /Carrying a piece of debris to the edge of the mound/.test(s.debris.story), "a nest maintenance worker should carry it: " + s.debris.story);
+  assert(s.debris.extras >= 1 && /More ants have come up from inside the nest to help/.test(s.debris.extraTip), "extra workers should come up, and the page say so: " + s.debris.extraTip);
+  assert(s.debris.moved === 40 && s.debris.far > 0.4 && s.debris.changed === 0, "all of it should end at the mound's edge, with nobody changing task: " + JSON.stringify({ ...s.debris, feels: 0 }));
+  assert(/Debris: the Anteater dumped debris by my entrance\. Pieces still lying there: 0\. Carried to the edge of my mound today: 40\./.test(s.debris.feels) && /Extra help: \d+ more of my ants have come up/.test(s.debris.feels), s.debris.feels.slice(0, 1500));
+  const soil = +(/and (\d+) of soil wait to go out/.exec(s.rain.nest) || [])[1];
+  assert(s.rain.silt === 2350 && /Rain has washed silt into the nest/.test(s.rain.tip) && soil >= 2350, "rain: " + JSON.stringify({ silt: s.rain.silt, tip: s.rain.tip, soil }));
+  assert(/Rain: silt was washed into my nest\. Loads still to carry out: \d+/.test(s.rain.feels), s.rain.feels.slice(0, 1500));
+  assert(s.told, "Aunt Hillary should be told about the three disturbances");
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `intruders gone in ${s.after.minutes} min, ${s.after.turned} turned to patrolling; debris moved with ${s.debris.extras} extra workers`;
+});
+
 // ---------- be an ant: the view from the ground, in 3D (needs to be online, for three.js, and WebGL) ----------
 await test("be an ant: choose one on the map, go down beside it in 3D, and Aunt Hillary can't be spoken to meanwhile", async () => {
   const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400);

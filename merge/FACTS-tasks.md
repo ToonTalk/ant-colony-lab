@@ -167,6 +167,26 @@ The rules that come out of it:
 - **The rate of meetings is the signal.** Glass beads carrying a patroller's surface wax, dropped into the entrance one every ten seconds, started foraging in colonies whose patrollers had been taken away. Beads carrying a nest maintenance worker's wax were the comparison, and the paper calls the effect specific to the task. It also took the right place (just inside the entrance), the right time of day, and beads arriving one after another. (Greene & Gordon 2003) Measured, nine colonies.
 - **The same for midden work, in the laboratory.** The more midden workers an ant had met while away from the midden, the more time it spent on midden work; and an ant doing something else was more likely to start midden work when it was meeting midden workers at a high rate. (Gordon & Mehdiabadi 1999) Measured (laboratory). No threshold number is given.
 
+## The disturbances, as they were done
+
+Added 30 November, before building them, from Gordon 1986 and Gordon 1987 (the methods and results read in full this time).
+
+| | What was done | What the ants did | What it did to the numbers outside |
+|---|---|---|---|
+| **Toothpicks** | 100, 200, then 300 in successive weeks (1986); 200 for an older colony and 150 for a younger (1987). Put near the entrance between 7 and 9, once at least nine nest maintenance workers were at work on the mound. Taken away by Gordon at the end of each day | Carried them all to the edge of the mound, usually within an hour, and did not touch them again | More nest maintenance; more patrolling and convening; less foraging |
+| **Barriers** | Plastic strips, 15 by 10 cm, with notches an ant could pass easily one way and hardly the other, across a foraging trail 1.5 and 1.8 m out | Went back and forth along them, or round | Less foraging; more nest maintenance, patrolling and midden work |
+| **Both at once** | | | The colony foraged, and nest maintenance gave way |
+| **Commotion** | Ten workers of *Novomessor cockerelli* (five to seven for a younger colony) let go on the mound by the entrance as the patrollers first came out; and a cardboard cylinder, 5 cm long, on a wire stake, resting on the entrance | The strangers circled about, were chased, and were always gone within the hour. Patrollers looked the cylinder over, climbed on it and in the end ignored it. It had all died down before most of the day's work was under way | More patrolling; less foraging (in all but one experiment) |
+
+All measured.
+
+- **How big the changes were is hard to say.** Counts were of ants within 1.3 m of the entrance, once an hour from 6 to 1, turned into shares of the most ants ever seen outside that colony. The effects are drawn as differences of about a hundredth of that. So they are real, by her statistics, and small.
+- **They lasted.** Colonies still differed from the undisturbed ones in the quiet weeks between experiments.
+- **Patrolling goes up first, foraging after.** When a disturbance raised foraging, it was late in the morning, after a rise in patrolling.
+- **The rain.** Nothing was done: the summer of 2022 was wet, and floods washed silt into the entrances (Das & Gordon 2025). Wagner et al. 1998 say more ants do nest maintenance when summer rain floods a nest. In her 2003 talk Gordon says the damage is great and extra ants are needed to clean up.
+
+Not found: how many extra nest maintenance workers come up; how a nest maintenance worker comes to patrol; how the foragers know to stay in. Barriers are not built.
+
 ## Numbers
 
 | Fact | Value | Grade | Source |
@@ -203,7 +223,9 @@ The hour-by-hour curve for each activity, midden work and patrolling included, i
 
 Nest maintenance workers, rubbish, loose soil and the midden: `STEP4.md`. Tests 7, 8, 9, 14 and 15 below are in `tests/harvester.mjs`.
 
-Changing task: `STEP5.md`. Tests 1, 2 and 3 are in `tests/harvester.mjs` (2 without midden workers, which are not built). Tests 4, 5 and 13 wait for things to disturb the colony with, 6 for a young colony, 10 for midden workers, 11 for ants that age, and 12 for one task's numbers to change another's.
+Changing task: `STEP5.md`. Tests 1, 2 and 3 are in `tests/harvester.mjs` (2 without midden workers, which are not built).
+
+Things that disturb the colony: `STEP6.md`. Tests 4, 5 and 13 are in `tests/harvester.mjs`, each only in part: in 4, foraging falls too little to check; in 5, foraging starts late but is not reliably less over the whole morning. Test 6 waits for a young colony, 10 for midden workers, 11 for ants that age, and 12 for taking ants of one task away.
 
 ## What this changes in our design
 
@@ -266,8 +288,8 @@ Read in full by me, from the copy on Gordon's lab site:
 
 Read in part by me (abstract, definitions, and the passages cited):
 
-- Gordon 1986. The dynamics of the daily round of the harvester ant colony. *Animal Behaviour* 34: 1402. https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf
-- Gordon 1987. Group-level dynamics in harvester ants: young colonies and the role of patrolling. *Animal Behaviour* 35: 833. https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf
+- Gordon 1986. The dynamics of the daily round of the harvester ant colony. *Animal Behaviour* 34: 1402. https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf (the interference experiments read in full; the removal experiments and the figures not)
+- Gordon 1987. Group-level dynamics in harvester ants: young colonies and the role of patrolling. *Animal Behaviour* 35: 833. https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf (the perturbations and their main results read; the figures not)
 - Gordon & Mehdiabadi 1999. Encounter rate and task allocation in harvester ants. *Behavioral Ecology and Sociobiology* 45: 370. https://web.stanford.edu/~dmgordon/previous/GordonMehdiabadi1999.pdf
 - Wagner, Brown, Broun, Cuevas, Moses, Chao & Gordon 1998. Task-related differences in the cuticular hydrocarbon composition of harvester ants, *Pogonomyrmex barbatus*. *Journal of Chemical Ecology* 24: 2021. https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf
 

@@ -466,6 +466,121 @@ test("changing task: lost patrollers are replaced from nest maintenance and thos
   return `4 trail patrollers lost: 4 nest maintenance workers took their places and 4 ants came up from inside; with the page full, ${full.piles} piles changed nobody`;
 });
 
+// ---------- things that disturb the colony (merge/FACTS-tasks.md, merge/STEP6.md) ----------
+// A colony's second morning with one thing done to it, every ant marked by its task at sunrise.
+const disturbed = (seed, what, options = {}) => {
+  const w = new World(seed, { layPerDay: 0, ...options }); wholeDay(w); nextDawn(w);
+  const r = { w, mark: new Map(w.ants.map(a => [a.id, a.role])), t0: null, cleared: null, gone: null, mostMaint: 0, mostPatrol: 0, by7: null, siltGone: null, firstHusk: null, carriers: new Set() };
+  let done = false;
+  while (!(w.today.over && !w.ants.some(a => w.isOut(a)))) {
+    w.step(0.5);
+    if (!done && (what === "debris" ? w.clock >= 7.5 * HOUR : what === "intruders" ? w.today.nmpOut : true)) {
+      done = true; r.t0 = w.time;
+      if (what === "debris") w.addDebris(); else if (what === "intruders") w.addIntruders(); else if (what === "flood") w.flood();
+    }
+    if (what === "debris" && done) { for (const a of w.ants) if (a.load === "stick") r.carriers.add(a.id); if (r.cleared === null && w.debris.every(q => q.at === 2)) r.cleared = (w.time - r.t0) / 60; }
+    if (what === "intruders" && done && r.gone === null && !w.intruders.length) r.gone = (w.time - r.t0) / 60;
+    if (what === "flood" && done && r.siltGone === null && w.silt === 0) r.siltGone = w.time;
+    if (r.firstHusk === null && w.today.husksOut > 0) r.firstHusk = w.time;
+    if (r.by7 === null && w.clock >= 7 * HOUR) r.by7 = w.today.departures;
+    let m = 0, p = 0; for (const a of w.ants) if (w.isOut(a)) { if (a.role === "maint") m++; else if (a.role !== "forager") p++; }
+    if (m > r.mostMaint) r.mostMaint = m; if (p > r.mostPatrol) r.mostPatrol = p;
+  }
+  r.first = w.today.firstForager === null ? null : (w.today.firstForager - w.today.start) / 60;
+  return r;
+};
+const stillForagers = r => r.w.ants.every(a => r.mark.get(a.id) !== "forager" || a.role === "forager");
+
+test("tasks 4. debris dumped by the entrance is carried to the mound's edge within about an hour by nest maintenance workers and ants from inside; nobody changes task", () => {
+  const got = [];
+  for (const seed of SEEDS) {
+    const r = disturbed(seed, "debris"), w = r.w, edge = w.p.moundEdge;
+    assert(r.cleared !== null && r.cleared < 100, `seed ${seed}: the debris was not all moved (${w.debris.filter(q => q.at === 2).length} of 40)`);
+    assert(w.debris.length === 40 && w.today.debrisOut === 40 && w.debrisWaiting === 0 && w.debris.every(q => Math.abs(Math.hypot(q.x, q.y) - edge) < 0.1), "every piece should lie at the edge of the mound");
+    assert(r.carriers.size >= 6 && [...r.carriers].every(id => !r.mark.has(id) || r.mark.get(id) === "maint"), "only nest maintenance workers, old or newly come up, should carry debris");
+    assert(w.today.extras >= 2 && w.count("maint") === 12 + w.today.extras && [...r.carriers].some(id => !r.mark.has(id)), `extra workers should come up from inside and help: ${w.today.extras}`);
+    assert(w.changes.length === 0 && stillForagers(r), "nobody should change task for debris");
+    got.push(`${Math.round(r.cleared)} min with ${w.today.extras} extra`);
+    if (seed === SEEDS[0]) {                               // at the next sunrise the extra workers rest inside again and the debris is gone
+      const extras = w.today.extras; nextDawn(w);
+      assert(w.count("maint") === 12 && w.tally.rested === extras && w.debris.length === 0 && w.ants.length === 138, `the next day: ${w.count("maint")} nest maintenance workers, ${w.debris.length} pieces`);
+    }
+  }
+  // the rule that ties the two tasks: a waiting forager that meets nest maintenance workers is less ready to go out
+  const w = new World(3); w.run(START + 60); const waiting = w.ants.filter(a => a.role === "forager").slice(0, 20); for (const a of waiting) w.comeUp(a);      // twenty foragers brought up to wait
+  for (const a of waiting) a.e = 3;
+  for (let i = 0; i < 5; i++) w._meetMaint();
+  const drop = 3 - mean(waiting.map(a => a.e)), each = drop / 5;
+  assert(waiting.every(a => a.state === S.CHAMBER) && each > 0.2 && each < 0.6 && waiting.every(a => a.e >= 0 && a.e <= 3), `each pass should take about 0.4 of a meeting off a waiting forager: ${each.toFixed(2)}`);
+  return `cleared in ${got.join(", ")}; each nest maintenance worker passing takes ${each.toFixed(2)} of a meeting off a waiting forager`;
+});
+
+test("tasks 5. intruders on the mound are chased off within the hour; nest maintenance workers turn to patrolling, foragers do not, and foraging starts late", () => {
+  const got = [];
+  let first = null;
+  for (const seed of SEEDS) {
+    const r = disturbed(seed, "intruders"), base = disturbed(seed, "none"), w = r.w; if (!first) first = r;
+    assert(r.gone !== null && r.gone < 60, `seed ${seed}: the intruders were still there after an hour`);
+    assert(w.today.maintToPatrol >= 1 && w.changes.length === w.today.maintToPatrol && w.changes.every(c => c.from === "maint" && c.to === "mound" && c.why === "alarm"), `seed ${seed}: ${JSON.stringify(w.changes.slice(0, 2))}`);
+    assert(stillForagers(r), "a forager took up another task");
+    assert(r.mostPatrol > base.mostPatrol && w.count("mound") + w.count("trail") <= w.p.patrolMost, `more should patrol: at most ${r.mostPatrol} out against ${base.mostPatrol}`);
+    assert(r.first !== null && r.first > base.first + 5 && r.by7 <= base.by7, `foraging should start late: first forager ${r.first && r.first.toFixed(0)} min against ${base.first.toFixed(0)}; by 7:00, ${r.by7} trips against ${base.by7}`);
+    got.push(`gone in ${Math.round(r.gone)} min, ${w.today.maintToPatrol} turned to patrolling, first forager ${Math.round(r.first)} min after sunrise (${Math.round(base.first)} when left alone)`);
+  }
+  // the next day they are still patrollers, and their places in nest maintenance are filled from inside
+  const w = first.w, turned = w.ants.filter(a => a.why === "alarm"); nextDawn(w);
+  assert(turned.length && turned.every(a => a.role === "mound") && w.count("maint") === 12 && w.today.cameUp === turned.length, "the day after: " + w.count("maint") + " nest maintenance workers, " + w.today.cameUp + " came up");
+  wholeDay(w); assert(w.today.departures > 300 && w.today.maintToPatrol === 0, "and the colony forages as usual");
+  return got.join("; ");
+});
+
+test("tasks 13. rain washes silt in: it is carried out before any rubbish, more ants do nest maintenance, and about a third of the day's rubbish goes out that day", () => {
+  const same = [], next = [];
+  for (const seed of SEEDS) {
+    const r = disturbed(seed, "flood"), w = r.w, c = w.husks.at(-1);
+    assert(r.siltGone !== null && w.today.siltOut === w.p.floodLoads && (r.firstHusk === null || r.firstHusk >= r.siltGone), `seed ${seed}: silt should go before any rubbish`);
+    assert(w.today.extras === w.p.extraMost && r.mostMaint > 6 && w.changes.length === 0, `more should do nest maintenance: ${w.today.extras} came up, at most ${r.mostMaint} out at once`);
+    same.push(1 - c.left / c.made);
+    nextDawn(w); assert(w.count("maint") === 12, "the extra workers should rest inside again: " + w.count("maint")); wholeDay(w);
+    next.push(1 - c.left / c.made);
+  }
+  assert(mean(same) > 0.2 && mean(same) < 0.5 && same.every(s => s < 0.6), "share of rubbish out on the day of the flood: " + same.map(pct).join(", ") + " (measured 32%)");
+  assert(mean(next) > 0.55 && mean(next) < 0.85, "share out by the end of the next day: " + next.map(pct).join(", ") + " (measured 71%)");
+  return `rubbish out the same day ${same.map(pct).join(", ")} (measured 32% in a wet summer), and by the end of the next ${next.map(pct).join(", ")} (measured 71%)`;
+});
+
+test("disturbances: colony time clears debris and silt too; the tongue and a stamp deal with intruders; a worker taken in hand carries debris to the edge", () => {
+  // colony time
+  const c = new World(5, { layPerDay: 0 }); wholeDay(c, "colony"); nextDawn(c, "colony");
+  while (c.clock < 7.5 * HOUR) c.stepColony(60);
+  c.addDebris(); assert(c.addIntruders() === 0 && c.intruders.length === 0, "there are no intruders in colony time");
+  for (let i = 0; i < 120; i++) c.stepColony(60);
+  assert(c.today.debrisOut === 40 && c.debris.every(q => q.at === 2) && c.today.extras >= 1, `colony time moved ${c.today.debrisOut} of 40 pieces`);
+  c.flood(300); wholeDay(c, "colony");
+  assert(c.silt < 300 && c.today.siltOut > 100, "colony time should carry silt out as the morning ends: " + c.today.siltOut);
+  // the Anteater's tools
+  const w = new World(8); until(w, 6.2); assert(w.addIntruders(3) === 3, "three intruders");
+  const q = w.intruders[0], got = w.lick(q.x, q.y, 0.05); w.step(0.5);
+  assert(got.intruders >= 1 && w.intruders.length === 3 - got.intruders, "the tongue should take an intruder");
+  const o = w.intruders[0]; w.scatter(o.x, o.y, 0.3); assert(o.leaving, "a stamp should send an intruder off");
+  w.run(600); assert(w.intruders.every(i => i.leaving) || !w.intruders.length, "and it should go");
+  // changing clocks with debris in hand loses none of it
+  const v = new World(12); until(v, 7); v.addDebris();
+  let a = null, guard = 0; while (!a && guard++ < 6000) { v.step(0.5); a = v.ants.find(a => a.load === "stick") || null; }
+  assert(a, "nobody picked up a piece of debris");
+  // taken in hand with a piece: walk out, and it is put down at the edge
+  v.take(a); const steer = (goal, done) => { let n = 0; while (!done() && n++ < 20000) { const g = goal(), dd = Math.atan2(Math.sin(Math.atan2(g.y - a.y, g.x - a.x) - a.h), Math.cos(Math.atan2(g.y - a.y, g.x - a.x) - a.h)); a.inTurn = Math.max(-2, Math.min(2, dd * 4)); a.inFwd = Math.abs(dd) < 0.5 ? 1 : 0; v.step(0.1); } a.inFwd = a.inTurn = 0; };
+  const away = Math.atan2(a.y, a.x); steer(() => ({ x: Math.cos(away) * 2, y: Math.sin(away) * 2 }), () => !a.load);
+  assert(!a.load && a.state === S.HOME && Math.hypot(a.x, a.y) > v.p.moundEdge - 0.06, "at the edge of the mound it should put the piece down");
+  // and with empty jaws, walking onto a piece picks it up
+  const nearest = () => v.debris.filter(q => q.at === 0).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];      // others are taking them too
+  if (nearest()) { steer(() => nearest() || { x: 0.3, y: 0 }, () => a.load === "stick" || !nearest()); assert(!nearest() || (a.load === "stick" && a.stick && a.stick.at === 1), "walking onto a piece of debris should pick it up"); }
+  const waiting = v.debrisWaiting, moved = v.debris.filter(q => q.at === 2).length;
+  v.stepColony(60);
+  assert(v.ants.every(b => !b.load && !b.job && !b.stick) && v.debris.filter(q => q.at === 1).length === 0 && v.debrisWaiting + v.debris.filter(q => q.at === 2).length === 40, "going to colony time, every piece should be either lying by the entrance or put down at the edge");
+  return `colony time moved all 40 pieces; the tongue took ${got.intruders} intruder; taken in hand, a worker put its piece down ${Math.round(100 * (v.p.moundEdge))} cm out`;
+});
+
 test("FACTS: every setting says where it comes from, or says it is unchecked", () => {
   const ids = new Set();
   for (const f of FACTS) {
