@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ant Playground: Teacher Guide</title>
+<meta name="description" content="A teacher's guide to the harvester ants in Ant Playground: each feature of the page set beside the field research it follows, with sources, grades of certainty, lesson outlines, Science lab investigations and open questions.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='24.5' rx='5' ry='6.5' fill='%232a1a10'/%3E%3Ccircle cx='16' cy='15.8' r='3.3' fill='%23a8431c'/%3E%3Ccircle cx='16' cy='10' r='3.2' fill='%23a8431c'/%3E%3Cpath d='M16 1.5 29 6 16 10.5 3 6z' fill='%232a1a10'/%3E%3Cpath d='M27 6.5v6' stroke='%23b07a12' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --loam: #ebe2d1; --burrow: #f6f0e4; --line: #d3c5ad; --fg: #2a2119; --muted: #6f604c;
+  --ant: #a8431c; --amber: #b07a12; --amber-ink: #7a5406; --chip-bg: #e4d8c3;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --loam: #1a1511; --burrow: #241d17; --line: #3b3128; --fg: #efe4d2; --muted: #a8977f; --ant: #e0703c; --amber: #e8b04c; --amber-ink: #e8b04c; --chip-bg: #2f261e; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --loam: #1a1511; --burrow: #241d17; --line: #3b3128; --fg: #efe4d2; --muted: #a8977f; --ant: #e0703c; --amber: #e8b04c; --amber-ink: #e8b04c; --chip-bg: #2f261e; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--loam); color: var(--fg); font-family: var(--body); font-size: 17px; line-height: 1.6; overflow-wrap: break-word; }
+main { max-width: 860px; margin: 0 auto; padding: 32px 16px 80px; }
+header.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; margin-bottom: 36px; }
+.kicker { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 8px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 6vw, 54px); line-height: 1.02; letter-spacing: -0.02em; margin: 0 0 16px; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--ant); }
+.lede { font-size: 20px; color: var(--muted); margin: 0 0 28px; max-width: 62ch; }
+h2 { font-family: var(--display); font-weight: 800; font-size: 28px; letter-spacing: -0.01em; line-height: 1.15; margin: 56px 0 12px; text-wrap: balance; }
+h2 .n { font-family: var(--mono); font-weight: 600; font-size: 13px; color: var(--ant); display: block; letter-spacing: .08em; margin-bottom: 4px; }
+h3 { font-family: var(--display); font-size: 21px; line-height: 1.2; margin: 28px 0 8px; }
+h4 { font-family: var(--display); font-size: 17px; margin: 20px 0 6px; }
+p { margin: 0 0 14px; }
+a { color: var(--ant); text-underline-offset: 2px; }
+ul, ol { padding-left: 22px; margin: 0 0 16px; }
+li { margin: 5px 0; }
+b.ctl { font-weight: 700; }
+.g { display: inline-block; font-family: var(--mono); font-size: 11px; line-height: 1.5; text-transform: uppercase; letter-spacing: .05em; padding: 0 7px; border-radius: 999px; border: 1.5px solid; margin-right: 4px; vertical-align: 1px; white-space: nowrap; }
+.g.m { color: var(--fg); border-color: var(--fg); }
+.g.d { color: var(--amber-ink); border-color: var(--amber-ink); }
+.g.u { color: var(--ant); border-color: var(--ant); border-style: dashed; }
+.g.x { color: var(--muted); border-color: var(--muted); border-style: dotted; }
+.key { list-style: none; padding: 0; }
+.key li { margin: 8px 0; }
+.note { background: var(--burrow); border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 10px; padding: 12px 16px; margin: 16px 0 22px; }
+.note p:last-child, .note ul:last-child { margin-bottom: 0; }
+nav.toc ol { font-size: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; margin: 18px 0 26px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); }
+thead th { font-family: var(--mono); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); border-bottom: 2px solid var(--line); }
+tbody th { font-family: var(--display); font-weight: 700; font-size: 16px; }
+table.features th:first-child { width: 20%; } table.features td:nth-child(2) { width: 32%; } table.features td:nth-child(3) { width: 16%; }
+table.small th:first-child { width: 36%; }
+@media (max-width: 720px) {
+  table.features thead, table.small thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.features, table.features tbody, table.features tr, table.features th, table.features td,
+  table.small, table.small tbody, table.small tr, table.small th, table.small td { display: block; width: auto !important; }
+  table.features tr, table.small tr { background: var(--burrow); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; }
+  table.features th, table.features td, table.small th, table.small td { border: 0; padding: 3px 0; }
+  table.features td::before, table.small td::before { display: block; font-family: var(--mono); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-top: 6px; }
+  table.features td:nth-child(2)::before { content: "What was found"; }
+  table.features td:nth-child(3)::before { content: "Source"; }
+  table.features td:nth-child(4)::before { content: "How sure"; }
+  table.small td::before { content: attr(data-l); }
+}
+.lesson { background: var(--burrow); border: 1px solid var(--line); border-radius: 16px; padding: 4px 20px 8px; margin: 22px 0; }
+.lesson h3 .n { font-family: var(--mono); font-weight: 600; font-size: 12px; color: var(--ant); letter-spacing: .08em; display: block; margin-bottom: 2px; }
+dl.plan { margin: 0; }
+dl.plan dt { font-family: var(--mono); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 16px 0 4px; }
+dl.plan dd { margin: 0; }
+dl.plan dd ul, dl.plan dd ol { margin-bottom: 6px; }
+.refs li { margin: 9px 0; }
+.cta { display: inline-block; font-family: var(--display); font-weight: 700; text-decoration: none; background: var(--fg); color: var(--loam); padding: 9px 16px; border-radius: 10px; }
+footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="index.html">← Play Ant Playground</a>
+    <span><a href="student-guide.html">Student guide</a> · <a href="making-of.html">How it was made</a></span>
+  </header>
+
+  <p class="kicker">Teacher guide · the harvester ants</p>
+  <h1>From the page to <em>the papers</em></h1>
+  <p class="lede">This guide sets each harvester ant feature of Ant Playground beside the field research it follows: what was found, which paper says so, and what on the page is measured, worked out, or a guess. It then outlines seven lessons, the Science lab, and the questions that are still open.</p>
+
+  <nav class="toc" aria-label="Contents">
+    <ol>
+      <li><a href="#what">What the app is, and what it is not</a></li>
+      <li><a href="#grades">Grades of certainty</a></li>
+      <li><a href="#features">Feature by feature</a></li>
+      <li><a href="#lessons">Seven lessons</a></li>
+      <li><a href="#lab">The Science lab</a></li>
+      <li><a href="#comparisons">Two comparisons: a brain and a tumor</a></li>
+      <li><a href="#open">Open questions</a></li>
+      <li><a href="#refs">References</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="what"><span class="n">01</span>What the app is, and what it is not</h2>
+  <p><a href="index.html">Ant Playground</a> is a single web page with two kinds of ants, chosen with two buttons above the colony.</p>
+  <ul>
+    <li><b class="ctl">Harvester ants</b> follow what field studies have found about the red harvester ant, <i>Pogonomyrmex barbatus</i>, in the colonies that Deborah Gordon and her colleagues have followed near Rodeo, New Mexico since 1985. They are the subject of this guide.</li>
+    <li><b class="ctl">Playground ants</b> have made-up rules, chosen to be simple and easy to change. None of their numbers is a measurement of real ants. They are useful as a contrast (they lay scent trails to food; harvester ants in ordinary foraging do not) and are not covered further here.</li>
+  </ul>
+  <p>Three views show the harvester colony: <b class="ctl">Ground</b> (the map from above), <b class="ctl">Be an ant</b> (the same colony in 3D from beside one ant, at true size), and <b class="ctl">Inside the nest</b> (the nest cut open like an ant farm). The <b class="ctl">Science lab</b> tab runs batches of colonies out of sight and charts the results.</p>
+  <h3>Background on the animal</h3>
+  <ul>
+    <li>A grown colony has about 10,000 workers, reached at about 5 years (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a>). It lives 20 to 30 years, the life of its one queen (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a>; <a class="cite" href="https://bibbase.org/network/publication/gordon-thelifehistoryofharvesterantcolonies-2024" title="The life history of harvester ant colonies">Gordon 2024</a>).</li>
+    <li>A worker lives about a year (<a class="cite" href="https://par.nsf.gov/servlets/purl/10389247" title="Individual variation does not regulate foraging response to humidity in harvester ant colonies. Frontiers in Ecology and Evolution 9: 756204">Nova et al. 2022</a>; <a class="cite" href="https://core.ac.uk/download/194599137.pdf" title="Worker longevity in harvester ants. Psyche 94: 341">Gordon &amp; Hölldobler 1987</a>).</li>
+    <li>About 600 foragers are out at once (<a class="cite" href="https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200" title="Forager activation and food availability in harvester ants. Animal Behavior">Schafer et al. 2006</a>), and a large colony makes more than 5,000 foraging trips in a morning (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a>).</li>
+    <li>Four tasks are seen outside the nest: foraging, patrolling, nest maintenance and midden work. Most of the colony never works outside. Those ants stay in the lower nest, caring for brood, storing food and keeping up the nest (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a>).</li>
+  </ul>
+  <h3>What it is not</h3>
+  <ul>
+    <li><b>It is a model, not a colony.</b> As the page starts, each ant shown stands for five real ones. On the map the ants are drawn about twenty times life size on ground about twelve meters across, and the clock starts at ten times real time, because a real trip takes 13 minutes. Under the picture, Colony shown offers a second choice, <b class="ctl">Every ant</b> (about 700 ants: 600 foragers, 30 patrollers and 60 nest maintenance workers). With it, a waiting forager leaves by the measured rate rule (<a class="cite" href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" title="The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670">Prabhakar et al. 2012</a>) and not by the guessed count of meetings. This guide describes the page as it starts, with <b class="ctl">One ant for five</b>; the counts and results quoted below are for that colony.</li>
+    <li><b>Agreement with the papers is mostly fitted.</b> Many of the page's numbers were set so that a measured result comes out. The build notes say so plainly: the model shows that the measured facts can all hold at once under simple rules, on this ground. It does not show that real ants work this way.</li>
+    <li><b>Many numbers are guesses.</b> The engine could not run without them. The page lists every one in the panel <b class="ctl">Where the numbers come from</b>, with its grade.</li>
+    <li><b>It shows only part of the colony:</b> a grown colony, the ants that work outside, and the morning. There are no midden workers, no brood, no interior workers, and no ant dies of age.</li>
+    <li><b>Colonies do not talk.</b> <b class="ctl">Aunt Hillary</b> is an AI guide that speaks as the colony, after the character in Douglas Hofstadter's <i>Gödel, Escher, Bach</i>. She is given the page's table of facts and told to name the source when she states one. She is make-believe and says so when asked.</li>
+  </ul>
+
+  <h2 id="grades"><span class="n">02</span>Grades of certainty</h2>
+  <p>Every number the harvester ants use carries one of three grades. The page shows them in <b class="ctl">Where the numbers come from</b> and in the Science lab's settings, and Aunt Hillary and the lab guide are given them too.</p>
+  <ul class="key">
+    <li><span class="g m">Measured</span> A number or an observation from a paper that was read.</li>
+    <li><span class="g d">Worked out</span> The page's words are "worked out from measurements". It covers arithmetic from measured numbers, and also numbers fitted so that a measured result comes out.</li>
+    <li><span class="g u">Guess</span> The page's words are "unchecked: a guess". Not found in the literature read so far. It must not be called accurate.</li>
+  </ul>
+  <div class="note">
+    <p><b>How the papers were read.</b> The fact sheets behind the page were written by the AI that built it, and they record how each paper was read. Some were read in full and some in part. Of the sources cited in this guide, two are known only from their abstracts (<a class="cite" href="https://doi.org/10.1111/een.13118" title="Thermal tolerance regulates foraging behavior of ants. Ecological Entomology">Roeder et al. 2022</a>; <a class="cite" href="https://doi.org/10.1002/bies.200800084" title="Collective behavior in cancer cell populations. BioEssays 31: 190">Deisboeck &amp; Couzin 2009</a>), and two were read by a helper program whose report was not checked against the text (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a>; <a class="cite" href="https://core.ac.uk/download/194599137.pdf" title="Worker longevity in harvester ants. Psyche 94: 341">Gordon &amp; Hölldobler 1987</a>). Figures from <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a> were read off printed bars by eye. Before teaching a number as a fact, open the paper. Every citation in this guide is a link.</p>
+  </div>
+
+  <h2 id="features"><span class="n">03</span>Feature by feature</h2>
+  <p>Each row is something students can do or see with <b class="ctl">Harvester ants</b> chosen. "On the page" numbers come from the app's own build notes and are the model's results, not field data.</p>
+  <table class="features">
+    <thead><tr><th scope="col">Feature on the page</th><th scope="col">What was found</th><th scope="col">Source</th><th scope="col">How sure</th></tr></thead>
+    <tbody>
+      <tr>
+        <th scope="row">Patrollers come out first (Ground: each carries its name; a line of words narrates the morning)</th>
+        <td>Nest mound patrollers come out soon after sunrise and stay within a few centimeters of the entrance for up to a few minutes. Trail patrollers follow: zigzag trips of 5 to 10 minutes round the mound, then trips of about 20 minutes along the foraging directions. Foragers come out only when patrollers return safely. Patrollers return about one every 10 seconds, and the return of 10 to 30 can release hundreds of foragers.</td>
+        <td><a class="cite" href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" title="The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)">Gordon 2002</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf" title="How patrollers set foraging direction in harvester ants. American Naturalist 170(6)">Greene &amp; Gordon 2007</a>; <a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a></td>
+        <td><span class="g m">Measured</span> the sequence. <span class="g d">Worked out</span> 2 mound and 4 trail patrollers stand for about 50; the split was not found. <span class="g u">Guess</span> a forager here answers only a returning trail patroller; sunrise is taken as 6 o'clock.</td>
+      </tr>
+      <tr>
+        <th scope="row">Taking the patrollers away (the Anteater tool, early in the morning; a setting in the Science lab)</th>
+        <td>Removing nest mound patrollers stopped foraging in 3 of 3 trials, for at least an hour in two. Removing trail patrollers stopped it in 4 of 5 colonies; in one, no ant left the nest for 11 hours. Glass beads carrying a patroller's surface wax, dropped into the entrance one every ten seconds, started foraging in colonies whose patrollers had been removed. Beads with a nest maintenance worker's wax were the comparison, and the paper calls the effect specific to the task.</td>
+        <td><a class="cite" href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" title="The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)">Gordon 2002</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/greeneandgordon2003.pdf" title="Cuticular hydrocarbons inform task decisions. Nature 423: 32">Greene &amp; Gordon 2003</a></td>
+        <td><span class="g m">Measured</span> On the page no forager leaves without mound patrollers, without trail patrollers, or without both.</td>
+      </tr>
+      <tr>
+        <th scope="row">One seed a trip, and no scent on scattered seeds (Trails)</th>
+        <td>Seeds are scattered by wind and flooding. One ant carries one seed. There are no recruitment trails in ordinary foraging. 115 of 116 followed trips ended with food.</td>
+        <td><a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3071749" title="Colony variation in the collective regulation of foraging by harvester ants. Behavioral Ecology">Gordon et al. 2011</a>; <a class="cite" href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" title="The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670">Prabhakar et al. 2012</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf" title="How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633">Beverly et al. 2009</a></td>
+        <td><span class="g m">Measured</span> On the page 98.5% of trips end with a seed.</td>
+      </tr>
+      <tr>
+        <th scope="row">The trip itself: out, search, home, and back to the same place (Paths; Be an ant)</th>
+        <td>Trips averaged 13.1 minutes (median 9.6, range 1.5 to 47, 110 trips); colony averages run from 7 to 27 minutes. A trip ended 5.4 m from the nest on average (1.4 to 13 m). 56% of a trip was spent searching, and search time, not distance, sets trip time. The next trip ended within about 0.5 m of the last find (median 0.34 m). A forager makes 1 to 25 trips a day; most make a few.</td>
+        <td><a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf" title="How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633">Beverly et al. 2009</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" title="The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)">Gordon 2002</a></td>
+        <td><span class="g m">Measured</span> <span class="g d">Worked out</span> walking speed (about 3 cm a second, never timed) and seed density (fitted to the search time). <span class="g u">Guess</span> how a forager searches. On the page: trips of 12.2 minutes, next find 0.35 m from the last, 44% searching, trips ending about 4.3 m out.</td>
+      </tr>
+      <tr>
+        <th scope="row">Seeds tool: a dropped pile gets a scent trail</th>
+        <td>In the field, recruitment to a new pile of food is done by patrollers, early, before the foragers are out on the trails. Foragers already on their way do not turn aside for food that appears later.</td>
+        <td><a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a></td>
+        <td><span class="g u">Guess</span> The trail is a decision for this page, not a field result, and here foragers lay it, not patrollers.</td>
+      </tr>
+      <tr>
+        <th scope="row">Inside the nest: the entrance chamber and the glow of meetings</th>
+        <td>A returning forager waits in the entrance chamber, a room about 7 cm long, 3 to 8 cm below the surface. About 10 to 35 foragers wait there. A forager leaves 3 to 8 seconds after its contacts with returning, seed-carrying foragers rise. Both the smell of a forager and the smell of a seed are needed. If none return for 4 to 5 minutes the waiting foragers go down deeper; foraging recovers quickly after a stoppage under 5 minutes and slowly after one over 10.</td>
+        <td><a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a>; <a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" title="Harvester ants use interactions to regulate forager activation and availability. Animal Behavior">Pinter-Wollman et al. 2013</a></td>
+        <td><span class="g m">Measured</span> <span class="g u">Guess</span> the number of meetings that sends a forager out (4 here; no threshold has been measured), the chance of a touch, and how long a meeting counts. Where each ant stands is for show.</td>
+      </tr>
+      <tr>
+        <th scope="row">More seeds, more foragers out, with nobody in charge</th>
+        <td>Because trip time is search time, the rate of returns measures how much food is out there: more food, faster returns, more ants sent out.</td>
+        <td><a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3071749" title="Colony variation in the collective regulation of foraging by harvester ants. Behavioral Ecology">Gordon et al. 2011</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf" title="How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633">Beverly et al. 2009</a></td>
+        <td><span class="g m">Measured</span> On the page, doubling the seeds shortened trips from 12.6 to 9.8 minutes and raised returns and departures from 8.5 to 10.7 a minute.</td>
+      </tr>
+      <tr>
+        <th scope="row">Inside the nest: the other rooms</th>
+        <td>Exterior workers spend the night in chambers just below the entrance chamber. Seeds are stored deep. Chambers beside the entrance chamber often hold a pile of rubbish to go out beside a pile of seeds to go down. In the morning brood is carried up to chambers under the edge of the mound, where it warms. When a nest was dug up, the queen was with the youngest brood.</td>
+        <td><a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a></td>
+        <td><span class="g m">Measured</span> by digging up nests. Rooms drawn with a dashed edge are real but the page does not work them out. Who is in each solid room comes from the engine; positions and the depth of the store are for show.</td>
+      </tr>
+      <tr>
+        <th scope="row">The morning ends (the "ground" readout)</th>
+        <td>Foraging ends at about 11 to noon on a clear summer day, when the ground passes about 50 °C and the air dries. As the ground warms toward the limit, trips get shorter in time.</td>
+        <td><a class="cite" href="https://par.nsf.gov/servlets/purl/10389247" title="Individual variation does not regulate foraging response to humidity in harvester ant colonies. Frontiers in Ecology and Evolution 9: 756204">Nova et al. 2022</a>; <a class="cite" href="https://par.nsf.gov/servlets/purl/10486712" title="Harvester ant colonies differ in collective behavioural plasticity to regulate water loss. Royal Society Open Science 10: 230726">Gordon et al. 2023</a>; <a class="cite" href="https://doi.org/10.1111/een.13118" title="Thermal tolerance regulates foraging behavior of ants. Ecological Entomology">Roeder et al. 2022</a></td>
+        <td><span class="g m">Measured</span> the limit (the last source from its abstract only). <span class="g u">Guess</span> the temperature curve through the day, and that the colony stays in afterward: the papers read describe only the morning.</td>
+      </tr>
+      <tr>
+        <th scope="row">Dampness of the air (a setting)</th>
+        <td>On humid days each returning forager has a stronger effect. Colonies differ, year after year, in how much they cut back on dry days.</td>
+        <td><a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3662670" title="Harvester ant colony variation in foraging activity and response to humidity. PLOS ONE 8: e63363">Gordon et al. 2013</a>; <a class="cite" href="https://par.nsf.gov/servlets/purl/10486712" title="Harvester ant colonies differ in collective behavioural plasticity to regulate water loss. Royal Society Open Science 10: 230726">Gordon et al. 2023</a></td>
+        <td><span class="g m">Measured</span> that it matters. <span class="g u">Guess</span> the size of the effect on the page.</td>
+      </tr>
+      <tr>
+        <th scope="row">Nest maintenance workers, loose soil, rubbish and the midden</th>
+        <td>A nest maintenance worker comes out with a load, puts it down a few centimeters from the entrance and goes straight back in; most of its work is inside. Carrying out comes in two bursts a day, before foraging begins and as it ends. The loads are dry soil and rubbish, mostly seed husks. The midden is on the mound and also holds dead ants and bits of rock and soil. Rarely more than 50 such workers are out at once, and trips last under two minutes.</td>
+        <td><a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf" title="Task-related differences in the cuticular hydrocarbon composition of harvester ants, Pogonomyrmex barbatus. Journal of Chemical Ecology 24: 2021">Wagner et al. 1998</a>; <a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/GordonMehdiabadi1999.pdf" title="Encounter rate and task allocation in harvester ants. Behavioral Ecology and Sociobiology 45: 370">Gordon &amp; Mehdiabadi 1999</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a></td>
+        <td><span class="g m">Measured</span> <span class="g d">Worked out</span> 12 workers stand for about 60. <span class="g u">Guess</span> the rule that sends a worker for a load (the more is waiting, the sooner), what starts each burst, how much rubbish a seed leaves, how much soil a day, and where on the mound the midden lies.</td>
+      </tr>
+      <tr>
+        <th scope="row">How fast the rubbish leaves</th>
+        <td>In a dry year 63% of a day's food rubbish was out the same day, about three hours after it came in, 80% by the end of the second day and 81% by the third (oiled beads put out for foragers, 13 colonies). A colony that foraged more did not clear a larger share. Colony age made no difference, but colonies differed from one another.</td>
+        <td><a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a></td>
+        <td><span class="g m">Measured</span> <span class="g d">Worked out</span> one number in the page's rule, and the length of the first burst, were fitted to the two shares. On the page: 66% to 68% the same day and 77% to 83% by the next.</td>
+      </tr>
+      <tr>
+        <th scope="row">Changing task ("new forager" on the map)</th>
+        <td>About 7,500 ants in 44 colonies were marked by task and watched the next day. In older colonies left alone each group kept its task. With piles of seed put out early, patrollers, nest maintenance workers and midden workers turned to foraging; marked foragers took up nothing else. New nest maintenance workers come from inside. Gordon's summary: foraging is a sink and the ants inside are a source.</td>
+        <td><a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a>; <a class="cite" href="https://www.ted.com/talks/deborah_gordon_the_emergent_genius_of_ant_colonies" title="The emergent genius of ant colonies. A talk given at TED in 2003">Gordon 2003, TED talk</a></td>
+        <td><span class="g m">Measured</span> the direction of change. <span class="g x">Not known</span> how many ants changed: sightings were counted, not ants. <span class="g u">Guess</span> what sends an ant out (meetings with foragers coming in along the pile's trail, each ant with its own number), who fills a lost patroller's place, and that a new ant starts in nest maintenance (the usual account, not measured by age).</td>
+      </tr>
+      <tr>
+        <th scope="row">Disturb the colony: Debris</th>
+        <td>100 to 300 toothpicks put by the entrance were carried to the edge of the mound, usually within an hour, and not touched again. More nest maintenance and patrolling that morning, less foraging. Nobody from another task joined in; the extra workers came up from inside; the foragers stayed in.</td>
+        <td><a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a></td>
+        <td><span class="g m">Measured</span> <span class="g d">Worked out</span> 40 pieces stand for 200 toothpicks. <span class="g u">Guess</span> how many extra workers come up, and that they rest again the next day. On the page a dump was cleared in 31 to 66 minutes.</td>
+      </tr>
+      <tr>
+        <th scope="row">Disturb the colony: Intruders</th>
+        <td>Ten workers of another harvester ant, <i>Novomessor cockerelli</i>, let go on the mound as the patrollers first came out, circled about, were chased, and were always gone within the hour. More patrolling, less foraging. Nest maintenance workers turned to patrolling; foragers did not.</td>
+        <td><a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf" title="Group-level dynamics in harvester ants: young colonies and the role of patrolling. Animal Behaviour 35: 833">Gordon 1987</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a></td>
+        <td><span class="g m">Measured</span> <span class="g d">Worked out</span> two intruders stand for ten. <span class="g u">Guess</span> what turns a nest maintenance worker into a patroller, how long an intruder stands being chased, and that a patroller back from an intruder is not a safe return.</td>
+      </tr>
+      <tr>
+        <th scope="row">Disturb the colony: Rain</th>
+        <td>In the wet summer of 2022, floods washed silt into the entrances. 32% of a day's rubbish went out the same day, 71% by the second and 72% by the third (29 colonies). Clearing soil seems to have come first. More ants do nest maintenance when summer rain floods a nest.</td>
+        <td><a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf" title="Task-related differences in the cuticular hydrocarbon composition of harvester ants, Pogonomyrmex barbatus. Journal of Chemical Ecology 24: 2021">Wagner et al. 1998</a></td>
+        <td><span class="g m">Measured</span> the shares; that soil comes first is the authors' suggestion. <span class="g d">Worked out</span> the amount of silt was fitted to the 32%, and the fit is touchy. On the page: 28% to 35% the same day, 57% to 70% by the next.</td>
+      </tr>
+      <tr>
+        <th scope="row">Nest maintenance holds foragers back (a setting in the Science lab)</th>
+        <td>More nest maintenance work means less foraging, but not by switching: no forager took up nest maintenance, and the foragers stayed inside, idle. So one group learns how another group's work is going.</td>
+        <td><a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf" title="Group-level dynamics in harvester ants: young colonies and the role of patrolling. Animal Behaviour 35: 833">Gordon 1987</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a></td>
+        <td><span class="g m">Measured</span> the effect, which is small. <span class="g u">Guess</span> the mechanism. The page follows an example from Gordon's talk (<a class="cite" href="https://www.ted.com/talks/deborah_gordon_the_emergent_genius_of_ant_colonies" title="The emergent genius of ant colonies. A talk given at TED in 2003">Gordon 2003, TED talk</a>), and the strength is a guess.</td>
+      </tr>
+      <tr>
+        <th scope="row">Paths and Meetings (under Show; also Inside the nest)</th>
+        <td>Two laboratory colonies were filmed for five minutes each in the entrance chamber (131 ants and 3,145 meetings; 72 ants and 1,483). A meeting was one ant's antennae touching any part of another. Meetings bunched at the way down into the nest, and a few ants had many more than the rest. In simulations a few well-connected ants spread news as fast as a general rise in meetings would.</td>
+        <td><a class="cite" href="https://doi.org/10.1098/rsif.2011.0059" title="The effect of individual variation on the structure and function of interaction networks in harvester ants. Journal of the Royal Society Interface 8: 1562">Pinter-Wollman et al. 2011</a></td>
+        <td><span class="g m">Measured</span> in the laboratory only. <span class="g d">Worked out</span> the reach at which two ants count as touching outside (1.2 cm). <span class="g x">Differs</span> the page's Paths picture is of the ground outside, not the chamber.</td>
+      </tr>
+      <tr>
+        <th scope="row">Be an ant: what a touch of antennae tells</th>
+        <td>Foragers and patrollers carry more of one kind of wax (straight-chain alkanes) than nest maintenance workers, from being out in the heat and dry air. Foragers and patrollers do not differ from each other.</td>
+        <td><a class="cite" href="https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf" title="Task-related differences in the cuticular hydrocarbon composition of harvester ants, Pogonomyrmex barbatus. Journal of Chemical Ecology 24: 2021">Wagner et al. 1998</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/greeneandgordon2003.pdf" title="Cuticular hydrocarbons inform task decisions. Nature 423: 32">Greene &amp; Gordon 2003</a></td>
+        <td><span class="g m">Measured</span> The page's line for an intruder ("it is not a nestmate") has no source in the fact sheets.</td>
+      </tr>
+      <tr>
+        <th scope="row">Be an ant: steering, the needle home, and the wait in the nest</th>
+        <td>A forager spends 1 to 2 minutes in the nest between trips and drops its seed in the entrance chamber. On trunk trails, visual markers and chemical cues both matter (Texas populations).</td>
+        <td><a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a>; <a class="cite" href="https://zoolstud.sinica.edu.tw/Journals/28.2/87.pdf" title="Home range orientation of the harvester ant Pogonomyrmex barbatus. Bulletin of the Institute of Zoology, Academia Sinica 28: 87">Wu 1989</a></td>
+        <td><span class="g m">Measured</span> the stay in the nest. <span class="g u">Guess</span> homing: the drifting sense of the way home is known for other ants, and no test of it in this species was found. The page marks the needle as a guess.</td>
+      </tr>
+      <tr>
+        <th scope="row">The Clock: ant time and colony time</th>
+        <td>A rule fitted to 62 field trials in 13 colonies: each forager returning with food raises the rate of leaving, each one leaving lowers it, and the rate has a floor.</td>
+        <td><a class="cite" href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" title="The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670">Prabhakar et al. 2012</a></td>
+        <td><span class="g m">Measured</span> the rule's numbers. <span class="g u">Guess</span> the length of its time slot, which the paper does not give (one second is assumed), and a ceiling on the rate that is not in the paper. On the page the two clocks bring home 506 and 552 seeds an hour, and whole mornings agree to about 11%.</td>
+      </tr>
+      <tr>
+        <th scope="row">Scale: each ant stands for five</th>
+        <td>About 600 foragers are out at once (608 ± 269).</td>
+        <td><a class="cite" href="https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200" title="Forager activation and food availability in harvester ants. Animal Behavior">Schafer et al. 2006</a></td>
+        <td><span class="g d">Worked out</span> about 120 foragers shown stand for about 600.</td>
+      </tr>
+      <tr>
+        <th scope="row">The pantry and hunger</th>
+        <td>The seed store lasts at least 9 to 12 months.</td>
+        <td><a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a></td>
+        <td><span class="g d">Worked out</span> the pantry holds about ten months of food. <span class="g u">Guess</span> everything else: how much the colony eats, when the queen lays, what an egg costs, how fast ants starve.</td>
+      </tr>
+      <tr>
+        <th scope="row">Scatter and Spider tools</th>
+        <td>None in the fact sheets.</td>
+        <td>None</td>
+        <td>Not from the field studies. The build notes call the spider "the map's storybook spider".</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="lessons"><span class="n">04</span>Seven lessons</h2>
+  <p>Each outline gives an aim, what to do on the page, questions to ask, what the research says, what on the page is a guess, and misreadings to head off. The misreadings come from the app's own notes on where it falls short. The <a href="student-guide.html">student guide</a> has matching "Try it" steps for each.</p>
+
+  <section class="lesson" id="l1">
+    <h3><span class="n">Lesson 1</span>Who starts the day?</h3>
+    <dl class="plan">
+      <dt>Learning aim</dt>
+      <dd>Students can say that foragers go out only after patrollers return, and can describe the experiment that showed it.</dd>
+      <dt>On the page</dt>
+      <dd><ol>
+        <li>In <b class="ctl">Ground</b>, watch a morning from sunrise. Patrollers carry their names, and a line of words narrates.</li>
+        <li>On another morning, use the <b class="ctl">Anteater</b> tool to lick up the patrollers as they come out.</li>
+        <li>In the <b class="ctl">Science lab</b>, run the starter "What happens if the patrollers are taken away?"</li>
+      </ol></dd>
+      <dt>What to ask</dt>
+      <dd><ul>
+        <li>What would you expect to happen if the patrollers never came back?</li>
+        <li>What might a waiting forager be able to notice about a returning patroller?</li>
+        <li>How could you test whether it is the patroller's smell that matters, and not the patroller?</li>
+      </ul></dd>
+      <dt>What the research says</dt>
+      <dd>Nest mound patrollers come out first, then trail patrollers; foragers follow only when patrollers return safely (<a class="cite" href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" title="The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)">Gordon 2002</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf" title="How patrollers set foraging direction in harvester ants. American Naturalist 170(6)">Greene &amp; Gordon 2007</a>). Removing either kind of patroller stopped foraging in most trials (<a class="cite" href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" title="The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)">Gordon 2002</a>). Glass beads carrying a patroller's surface wax, dropped in one every ten seconds, started foraging in nine colonies whose patrollers had been removed. It also took the right place (just inside the entrance), the right time of day, and beads arriving one after another (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/greeneandgordon2003.pdf" title="Cuticular hydrocarbons inform task decisions. Nature 423: 32">Greene &amp; Gordon 2003</a>).</dd>
+      <dt>What on the page is a guess</dt>
+      <dd>That a forager answers only a returning trail patroller. The number of patrollers of each kind. Sunrise at 6 o'clock. Who replaces a patroller that is lost.</dd>
+      <dt>Misreadings to head off</dt>
+      <dd><ul>
+        <li>"The patrollers tell the foragers to go." What was measured is a rate of returns, sensed by smell in brief touches. No ant gives an order.</li>
+        <li>On the page, removing either kind of patroller always stops the day. In the field, removing trail patrollers stopped foraging in 4 of 5 colonies, not 5 of 5.</li>
+        <li>Six patrollers are shown. They stand for about 50.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="lesson" id="l2">
+    <h3><span class="n">Lesson 2</span>One seed, no trail</h3>
+    <dl class="plan">
+      <dt>Learning aim</dt>
+      <dd>Students can describe one foraging trip, and can explain why the length of a trip depends on the search and not on the distance.</dd>
+      <dt>On the page</dt>
+      <dd><ol>
+        <li>Tick <b class="ctl">Paths</b> and follow one forager for two trips.</li>
+        <li>Press <b class="ctl">Be an ant</b>, tap a forager, and read its line of words while it searches.</li>
+        <li>For contrast, switch to <b class="ctl">Playground ants</b> and watch scent trails form to a crumb pile. Then switch back.</li>
+      </ol></dd>
+      <dt>What to ask</dt>
+      <dd><ul>
+        <li>What is different about the food of the two kinds of ants on the page? What would a trail be good for in each case?</li>
+        <li>What would make a trip longer: a seed that is far away, or a seed that is hard to find? How could you find out?</li>
+        <li>Why might a forager go back to where it last found a seed?</li>
+      </ul></dd>
+      <dt>What the research says</dt>
+      <dd>Seeds lie scattered by wind and flooding; one ant carries one seed; there are no recruitment trails in ordinary foraging (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3071749" title="Colony variation in the collective regulation of foraging by harvester ants. Behavioral Ecology">Gordon et al. 2011</a>; <a class="cite" href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" title="The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670">Prabhakar et al. 2012</a>). Followed trips averaged 13.1 minutes, with 56% of the time spent searching; search time, not distance, sets trip time; the next trip ended within about half a meter of the last find; 115 of 116 trips ended with food (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf" title="How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633">Beverly et al. 2009</a>).</dd>
+      <dt>What on the page is a guess</dt>
+      <dd>How a forager searches. Walking speed is worked out, not timed. Seed density is fitted. The scent trail to a dropped pile is the page's own decision.</dd>
+      <dt>Misreadings to head off</dt>
+      <dd><ul>
+        <li>The page's close matches (a 12.2-minute trip against 13.1; 0.35 m against 0.34 m) are fitted, not predicted.</li>
+        <li>The ground is about 12 m across, so trips end about 4.3 m out, not 5.4 m, and searching is 44% of a trip, not 56%. The two could not both be matched, and the trip length was kept.</li>
+        <li>Every forager on the page works all morning, about 16 trips each. Real foragers make 1 to 25 trips a day, and most make a few (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf" title="How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633">Beverly et al. 2009</a>).</li>
+        <li>A dropped pile gets a trail laid by foragers. In the field it is patrollers that recruit to a new pile, early (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a>).</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="lesson" id="l3">
+    <h3><span class="n">Lesson 3</span>Nobody in charge</h3>
+    <dl class="plan">
+      <dt>Learning aim</dt>
+      <dd>Students can trace the loop that sets how many foragers are out (more food, quicker returns, more meetings, more departures) and can separate what one ant senses from what the colony does.</dd>
+      <dt>On the page</dt>
+      <dd><ol>
+        <li>Press <b class="ctl">Inside the nest</b> and watch the entrance chamber: foragers waiting, and a glow on each that grows with its meetings.</li>
+        <li>In <b class="ctl">Ground</b>, use <b class="ctl">Seeds</b> to sprinkle many single seeds, and watch whether more foragers go out.</li>
+        <li>In the <b class="ctl">Science lab</b>, run "With more seeds on the ground, do trips get shorter?" and then "How many meetings should a forager wait for before it leaves?"</li>
+      </ol></dd>
+      <dt>What to ask</dt>
+      <dd><ul>
+        <li>What does one waiting forager know? What does it not know?</li>
+        <li>If seeds become scarce, what changes first, and what follows from it?</li>
+        <li>What should happen if no forager comes back for five minutes?</li>
+      </ul></dd>
+      <dt>What the research says</dt>
+      <dd>A returning forager waits in the entrance chamber and leaves 3 to 8 seconds after its contacts with returning, seed-carrying foragers rise; if none return for 4 to 5 minutes the waiting foragers go deeper (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" title="Harvester ants use interactions to regulate forager activation and availability. Animal Behavior">Pinter-Wollman et al. 2013</a>; <a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a>). Because trip time is search time, the rate of returns measures the food available (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3071749" title="Colony variation in the collective regulation of foraging by harvester ants. Behavioral Ecology">Gordon et al. 2011</a>). A simple rate rule fitted to 62 field trials reproduces the comings and goings (<a class="cite" href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" title="The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670">Prabhakar et al. 2012</a>).</dd>
+      <dt>What on the page is a guess</dt>
+      <dd>The number of meetings that sends a forager out (4). Measured contact rates run from about 0.7 to 2.7 a second, but no threshold has been measured (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" title="Harvester ants use interactions to regulate forager activation and availability. Animal Behavior">Pinter-Wollman et al. 2013</a>). Also the chance of a touch and how long a meeting counts.</dd>
+      <dt>Misreadings to head off</dt>
+      <dd><ul>
+        <li>The glow and the count of "4 meetings" look exact. They are the page's stand-in for a threshold nobody has measured. The lab lets students vary it for that reason.</li>
+        <li>On the page, foraging recovers slowly after a long stoppage mostly because the foragers that were collected, as in the field trials, are missing, and less because the waiting ones went deeper. The making-of page calls this the weakest of the engine's tests.</li>
+        <li>Where ants stand in the chamber is for show.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="lesson" id="l4">
+    <h3><span class="n">Lesson 4</span>Taking out the rubbish</h3>
+    <dl class="plan">
+      <dt>Learning aim</dt>
+      <dd>Students can describe a task that is done mostly out of sight, and can tell a measured outcome (how fast rubbish leaves) from a guessed mechanism (what makes a worker pick up a load).</dd>
+      <dt>On the page</dt>
+      <dd><ol>
+        <li>Press <b class="ctl">Inside the nest</b> and find the heap beside the entrance chamber, with the idle workers and the counts above it.</li>
+        <li>Watch the two bursts: soon after sunrise, and as the morning ends.</li>
+        <li>Press <b class="ctl">Be an ant</b> and tap a worker carrying a load. With rubbish in its jaws, the needle points to the midden.</li>
+      </ol></dd>
+      <dt>What to ask</dt>
+      <dd><ul>
+        <li>How could you find out how long rubbish stays inside a nest you cannot see into?</li>
+        <li>About a fifth of the beads had not come out by the third day. What might have become of them?</li>
+        <li>The page had to invent a rule for when a worker takes a load. What rule would you try, and how would you check it?</li>
+      </ul></dd>
+      <dt>What the research says</dt>
+      <dd>Nest maintenance workers carry out dry soil and rubbish, mostly seed husks, in two bursts a day, and most of their work is inside (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf" title="Task-related differences in the cuticular hydrocarbon composition of harvester ants, Pogonomyrmex barbatus. Journal of Chemical Ecology 24: 2021">Wagner et al. 1998</a>; <a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>). Using oiled beads that foragers carried in as food, 63% of a day's rubbish was found to leave the same day and 80% by the end of the next, in a dry year; a colony that foraged more did not clear a larger share (<a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>). The midden also holds dead ants (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/GordonMehdiabadi1999.pdf" title="Encounter rate and task allocation in harvester ants. Behavioral Ecology and Sociobiology 45: 370">Gordon &amp; Mehdiabadi 1999</a>).</dd>
+      <dt>What on the page is a guess</dt>
+      <dd>The rule itself: the chance that an idle worker takes up a load grows with how much is waiting. What starts each burst. How much rubbish a seed leaves and how much soil gathers each day. Where the midden lies. What becomes of rubbish never carried out: the paper does not say, and on the page it stays in the nest.</dd>
+      <dt>Misreadings to head off</dt>
+      <dd><ul>
+        <li>"Before foraging begins" is the paper's phrase for the first burst. On the page the burst overlaps the first foraging trips.</li>
+        <li>An idle worker on the page only waits by the heap. The real job is mostly repair and plastering inside.</li>
+        <li>There is no midden work on the page: nobody repiles the midden or brings pebbles.</li>
+        <li>The study is about food rubbish only. It does not mention dead ants, and who carries a dead ant up from deep in a field nest was not found.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="lesson" id="l5">
+    <h3><span class="n">Lesson 5</span>One way only</h3>
+    <dl class="plan">
+      <dt>Learning aim</dt>
+      <dd>Students can state which way ants change task, describe the marking method, and explain what the method can and cannot show.</dd>
+      <dt>On the page</dt>
+      <dd><ol>
+        <li>Early in the morning, use <b class="ctl">Seeds</b> to drop a pile just beyond the mound, and keep it topped up until about half past eight.</li>
+        <li>Watch for "new forager" on the map. In <b class="ctl">Inside the nest</b>, the count under the heap says how many went foraging today.</li>
+        <li>In <b class="ctl">Be an ant</b>, tap a new forager and read what it was until this morning.</li>
+        <li>Run on to the next sunrise and see the empty places filled.</li>
+      </ol></dd>
+      <dt>What to ask</dt>
+      <dd><ul>
+        <li>The paint showed which task an ant had, not which ant it was. What can you conclude from counting sightings? What can you not?</li>
+        <li>Why would an ant that forages be sighted more often than one that carries soil?</li>
+        <li>Why might a colony move ants toward foraging and never back?</li>
+      </ul></dd>
+      <dt>What the research says</dt>
+      <dd>From about 7,500 marked ants in 44 colonies: in older colonies left alone, each group kept its task; with extra seed put out early, patrollers, nest maintenance workers and midden workers turned to foraging and marked foragers did nothing else; ants drawn into foraging foraged or patrolled the next day (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a>). With extra food, the bars of the paper's figures show about 0.65 to 0.7 of the sightings of marked nest maintenance workers were of foraging, read off by eye. Gordon's summary is that foraging is a sink and the ants inside are a source (<a class="cite" href="https://www.ted.com/talks/deborah_gordon_the_emergent_genius_of_ant_colonies" title="The emergent genius of ant colonies. A talk given at TED in 2003">Gordon 2003, TED talk</a>). Nest maintenance workers are the youngest of the exterior workers and foragers the oldest (<a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>).</dd>
+      <dt>What on the page is a guess</dt>
+      <dd>That meetings with foragers coming in from a pile are what draws an ant out, how many meetings it takes (6 to 30 for a nest maintenance worker, 14 to 40 for a patroller), and that each ant has its own number. Who fills a lost patroller's place. These numbers were set so that about two thirds of the nest maintenance workers and about half of the patrollers go, taking the paper's shares of sightings loosely as shares of ants.</dd>
+      <dt>Misreadings to head off</dt>
+      <dd><ul>
+        <li>Counted the paper's way, 95% of sightings of marked nest maintenance workers on the page are of foraging, against about two thirds in the paper. A page worker is outside for only half a minute a trip, so it is hardly ever seen at its own task.</li>
+        <li>On the page an ant has one task at a time. In the field, a marked nest maintenance worker in an older colony left alone was seen at nest maintenance only about half the time (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a>).</li>
+        <li>On the page, foragers find the pile. In the experiment, patrollers found it and recruited.</li>
+        <li>The experiment put seed out early. The page draws ants out at any time of the morning; whether real ants would be drawn later was not found.</li>
+        <li>How near the pile is matters most on the page: piles 1 to 2 m out drew 6 to 9 of 12 nest maintenance workers, and piles 3 m out drew 4 of 12.</li>
+        <li>No ant on the page dies of age, so each pile makes the colony shown a little larger, up to a limit of 200.</li>
+        <li>The page shows only a grown colony. In colonies about two years old, nest maintenance workers were more likely to forage than to do nest maintenance even when left alone (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a>).</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="lesson" id="l6">
+    <h3><span class="n">Lesson 6</span>Getting in the colony's way</h3>
+    <dl class="plan">
+      <dt>Learning aim</dt>
+      <dd>Students can explain how a change in one task changes the others without ants switching into it, and can compare a model's response with a field result and say where the model falls short.</dd>
+      <dt>On the page</dt>
+      <dd><ol>
+        <li>On three separate mornings, press <b class="ctl">Debris</b>, <b class="ctl">Intruders</b> (as the patrollers come out, with the <b class="ctl">Clock</b> at a minute each second or slower) and <b class="ctl">Rain</b>.</li>
+        <li>For each, note who responds, where the extra workers come from, and when the first forager leaves.</li>
+        <li>In the <b class="ctl">Science lab</b>, set "Disturbance each morning" and compare with none.</li>
+      </ol></dd>
+      <dt>What to ask</dt>
+      <dd><ul>
+        <li>The debris is moved by nest maintenance workers and by ants from inside. No forager helps. So why would foraging fall?</li>
+        <li>How could a forager come to know that there is extra nest maintenance going on?</li>
+        <li>Should a patroller that has just met an intruder count as a sign that it is safe?</li>
+      </ul></dd>
+      <dt>What the research says</dt>
+      <dd><ul>
+        <li>Toothpicks by the entrance brought more nest maintenance, more patrolling and less foraging; they were at the mound's edge usually within an hour (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>). The extra workers came from inside, and no forager switched (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a>).</li>
+        <li>Ants of another species on the mound brought more patrolling and less foraging, and were always gone within the hour (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf" title="Group-level dynamics in harvester ants: young colonies and the role of patrolling. Animal Behaviour 35: 833">Gordon 1987</a>). Nest maintenance workers turned to patrolling; foragers did not (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a>).</li>
+        <li>After floods, soil seems to be cleared first, and only 32% of a day's rubbish left the same day (<a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>); more ants do nest maintenance after rain (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf" title="Task-related differences in the cuticular hydrocarbon composition of harvester ants, Pogonomyrmex barbatus. Journal of Chemical Ecology 24: 2021">Wagner et al. 1998</a>).</li>
+        <li>Hinder nest maintenance or foraging alone, and each rises as the other falls. Hinder both, and the colony forages (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>).</li>
+        <li>The changes in numbers were real, by the statistics, and small. Colonies still differed from undisturbed ones in the quiet weeks between experiments (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf" title="Group-level dynamics in harvester ants: young colonies and the role of patrolling. Animal Behaviour 35: 833">Gordon 1987</a>).</li>
+        <li>A colony of five years answers the same disturbance the same way each time, and cuts foraging less, than a colony of two. The ants live about a year, so it cannot be what the ants have learned. The suggested reason is the size of the colony, through how often ants meet (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf" title="Group-level dynamics in harvester ants: young colonies and the role of patrolling. Animal Behaviour 35: 833">Gordon 1987</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/GordonMehdiabadi1999.pdf" title="Encounter rate and task allocation in harvester ants. Behavioral Ecology and Sociobiology 45: 370">Gordon &amp; Mehdiabadi 1999</a>).</li>
+      </ul></dd>
+      <dt>What on the page is a guess</dt>
+      <dd>How many extra workers come up, and that they rest again the next day. What turns a nest maintenance worker into a patroller and how many meetings it takes. That a patroller back from an intruder is not a safe return. How long an intruder stands being chased. How a forager knows about nest maintenance. The amount of silt is fitted.</dd>
+      <dt>Misreadings to head off</dt>
+      <dd><ul>
+        <li><b>Debris does not reduce foraging on the page.</b> In the runs examined, a morning with debris had between 2% fewer and 1% more trips than the same colony left alone, which is no more than chance. In the field foraging fell, by a small amount.</li>
+        <li><b>Intruders delay foraging on the page; they do not reliably reduce it.</b> The first forager left 26 to 29 minutes after sunrise against 11 to 14 when left alone. Over the whole morning, two colonies made about a tenth fewer trips and one made a few more.</li>
+        <li>The number of workers that turn to patrolling is set by a limit of twelve patrollers, not by the rule: six each time.</li>
+        <li>The Rain button works at once, at any hour, and leaves seeds, trails and ants outside untouched. The fit to the 32% is touchy, and one colony in a few does not finish its silt that day.</li>
+        <li>The page has no barriers across a trail and no cardboard cylinder, both of which were used in the field. Patrollers do not gather with open jaws.</li>
+        <li>Yesterday's disturbance has no effect on today on the page. In the field it did.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="lesson" id="l7">
+    <h3><span class="n">Lesson 7</span>Who meets whom, and what a touch tells</h3>
+    <dl class="plan">
+      <dt>Learning aim</dt>
+      <dd>Students can read a picture of paths and meetings, can describe an uneven spread (a few ants have many more meetings than the rest), and can say what an ant can and cannot tell by touch.</dd>
+      <dt>On the page</dt>
+      <dd><ol>
+        <li>With the <b class="ctl">Clock</b> at a minute each second or slower, tick <b class="ctl">Paths</b>, then <b class="ctl">Meetings</b> (blue for few recent meetings, red for many; a ring where two ants touch).</li>
+        <li>Press <b class="ctl">Inside the nest</b>: a line joins two ants that have just met.</li>
+        <li>Press <b class="ctl">Be an ant</b> and read what each touch of antennae tells the ant.</li>
+      </ol></dd>
+      <dt>What to ask</dt>
+      <dd><ul>
+        <li>Where are most of the meetings? Why there?</li>
+        <li>If a few ants have far more meetings than the rest, what difference could that make to how fast news spreads?</li>
+        <li>Your ant cannot tell a forager from a patroller. What can it tell, and how?</li>
+      </ul></dd>
+      <dt>What the research says</dt>
+      <dd>In two filmed laboratory colonies, meetings were bunched at the way down into the nest and a few ants had many more than the rest; in simulations a few well-connected ants spread news as fast as a general rise in meetings would (<a class="cite" href="https://doi.org/10.1098/rsif.2011.0059" title="The effect of individual variation on the structure and function of interaction networks in harvester ants. Journal of the Royal Society Interface 8: 1562">Pinter-Wollman et al. 2011</a>). Foragers and patrollers carry more of one kind of wax than nest maintenance workers, and do not differ from each other (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf" title="Task-related differences in the cuticular hydrocarbon composition of harvester ants, Pogonomyrmex barbatus. Journal of Chemical Ecology 24: 2021">Wagner et al. 1998</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/greeneandgordon2003.pdf" title="Cuticular hydrocarbons inform task decisions. Nature 423: 32">Greene &amp; Gordon 2003</a>). In the laboratory, an ant was more likely to start midden work when it was meeting midden workers at a high rate (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/GordonMehdiabadi1999.pdf" title="Encounter rate and task allocation in harvester ants. Behavioral Ecology and Sociobiology 45: 370">Gordon &amp; Mehdiabadi 1999</a>).</dd>
+      <dt>What on the page is a guess</dt>
+      <dd>Nothing in the drawing changes what the ants do. The reach at which two ants count as touching outside is worked out from the film's rule. The line said on meeting an intruder has no source in the fact sheets.</dd>
+      <dt>Misreadings to head off</dt>
+      <dd><ul>
+        <li>The paper's pictures are of the entrance chamber of a laboratory colony. The page's Paths picture is of the ground outside. Nobody has filmed a whole colony's meetings in a field nest.</li>
+        <li>The page matches the paper in kind, not in numbers: in two and a half hours a colony here has about 5,000 meetings, nearly nine in ten of them in the entrance chamber; the middle forager has about 70 and the six busiest about 140 each.</li>
+        <li>Each ant shown stands for five, so an ant here meets fewer others outside than a real one would. With <b class="ctl">Every ant</b> chosen, each ant is one ant.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <h2 id="lab"><span class="n">05</span>The Science lab</h2>
+  <h3>How a run works</h3>
+  <ul>
+    <li>Open the <b class="ctl">Science lab</b> tab and choose <b class="ctl">Harvester ants</b>. Each run is a fresh colony on ground 12 meters square, with the nest in the middle and seeds scattered all over. It runs out of sight by the same rules as the colony on the main page.</li>
+    <li><b>One morning, with every ant walking.</b> This is ant time, from five minutes before sunrise to two in the afternoon. It takes a couple of seconds for each colony.</li>
+    <li><b>3, 10, 30 or 100 days, by the rate rule.</b> This is colony time. Trips are timed, not walked, and foragers leave by the rule fitted to real colonies (<a class="cite" href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" title="The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670">Prabhakar et al. 2012</a>). On the page the two clocks agree to about 11% over a whole morning.</li>
+    <li><b>Repeats.</b> Each setting can be repeated up to six times with different luck. Repeat 1 always uses the same random numbers, so settings are compared fairly.</li>
+    <li><b>Guess first.</b> The form asks what the student thinks will happen, and why, before the run.</li>
+    <li><b>Results.</b> A chart with one dot per colony and a line through the averages; a table of every run; a spreadsheet to download; a Watch button that replays any run step for step; and a lab guide, an AI that is told to ask before it tells and to name its source when it states a fact about real ants.</li>
+  </ul>
+  <h3>Settings</h3>
+  <p>Each setting in the form shows its grade, a sentence and links to the papers. The last two rows were added with the larger colony.</p>
+  <table class="small">
+    <thead><tr><th scope="col">Setting</th><th scope="col">Grade of its starting value</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Foragers at the start</th><td data-l="Grade"><span class="g d">Worked out</span> about 120 stand for about 600 (<a class="cite" href="https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200" title="Forager activation and food availability in harvester ants. Animal Behavior">Schafer et al. 2006</a>)</td></tr>
+      <tr><th scope="row">Walking speed</th><td data-l="Grade"><span class="g d">Worked out</span> arithmetic from trip measurements (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf" title="How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633">Beverly et al. 2009</a>)</td></tr>
+      <tr><th scope="row">Seeds on the ground</th><td data-l="Grade"><span class="g d">Worked out</span> fitted so that a search takes about the measured time (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf" title="How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633">Beverly et al. 2009</a>)</td></tr>
+      <tr><th scope="row">Meetings a forager needs before it leaves</th><td data-l="Grade"><span class="g u">Guess</span> no threshold has been measured (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" title="Harvester ants use interactions to regulate forager activation and availability. Animal Behavior">Pinter-Wollman et al. 2013</a>)</td></tr>
+      <tr><th scope="row">Dampness of the air</th><td data-l="Grade"><span class="g u">Guess</span> the direction is measured, the size is not (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3662670" title="Harvester ant colony variation in foraging activity and response to humidity. PLOS ONE 8: e63363">Gordon et al. 2013</a>; <a class="cite" href="https://par.nsf.gov/servlets/purl/10486712" title="Harvester ant colonies differ in collective behavioural plasticity to regulate water loss. Royal Society Open Science 10: 230726">Gordon et al. 2023</a>)</td></tr>
+      <tr><th scope="row">Ground too hot to forage</th><td data-l="Grade"><span class="g m">Measured</span> about 50 °C (<a class="cite" href="https://par.nsf.gov/servlets/purl/10389247" title="Individual variation does not regulate foraging response to humidity in harvester ant colonies. Frontiers in Ecology and Evolution 9: 756204">Nova et al. 2022</a>; <a class="cite" href="https://par.nsf.gov/servlets/purl/10486712" title="Harvester ant colonies differ in collective behavioural plasticity to regulate water loss. Royal Society Open Science 10: 230726">Gordon et al. 2023</a>)</td></tr>
+      <tr><th scope="row">Hottest the ground gets</th><td data-l="Grade"><span class="g u">Guess</span> a simple curve, not measured</td></tr>
+      <tr><th scope="row">Seeds eaten a day</th><td data-l="Grade"><span class="g u">Guess</span> not found yet</td></tr>
+      <tr><th scope="row">Patrollers taken away each morning (none, mound, trail, both)</th><td data-l="Grade"><span class="g m">Measured</span> a field experiment (<a class="cite" href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" title="The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)">Gordon 2002</a>)</td></tr>
+      <tr><th scope="row">Disturbance each morning (none, debris, intruders, rain)</th><td data-l="Grade"><span class="g m">Measured</span> two field experiments and one thing the weather did (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf" title="Group-level dynamics in harvester ants: young colonies and the role of patrolling. Animal Behaviour 35: 833">Gordon 1987</a>; <a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>)</td></tr>
+      <tr><th scope="row">A patroller that comes in from meeting an intruder counts as a safe return (no, yes)</th><td data-l="Grade"><span class="g u">Guess</span> not found; starts at no (<a class="cite" href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" title="The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)">Gordon 2002</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf" title="Group-level dynamics in harvester ants: young colonies and the role of patrolling. Animal Behaviour 35: 833">Gordon 1987</a>)</td></tr>
+      <tr><th scope="row">How much meeting a nest maintenance worker holds a waiting forager back (0 to 2)</th><td data-l="Grade"><span class="g u">Guess</span> starts at 0.05; the effect is measured, the mechanism and number are not (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>; <a class="cite" href="https://www.ted.com/talks/deborah_gordon_the_emergent_genius_of_ant_colonies" title="The emergent genius of ant colonies. A talk given at TED in 2003">Gordon 2003, TED talk</a>)</td></tr>
+      <tr><th scope="row">Real ants that each ant shown stands for (5 or 1)</th><td data-l="Grade"><span class="g d">Worked out</span> at 5 about 140 ants are walked; at 1 about 700, every ant that works outside. A run at 1 takes about five times as long (<a class="cite" href="https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200" title="Forager activation and food availability in harvester ants. Animal Behavior">Schafer et al. 2006</a>)</td></tr>
+      <tr><th scope="row">What sends a waiting forager out (meetings, rate)</th><td data-l="Grade"><span class="g u">Guess</span> starts at "meetings", the page's own rule. "Rate" is the rule fitted to real colonies (<a class="cite" href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" title="The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670">Prabhakar et al. 2012</a>); which waiting forager goes is then the page's guess</td></tr>
+    </tbody>
+  </table>
+  <p><b>What is measured in each run:</b> seeds brought home; foraging trips; the same counted in real ants, so that colonies shown at different sizes can be compared; the average trip in minutes; minutes after sunrise until the first forager left; the most foragers out at once; loads of rubbish carried to the midden; ants that changed task; ants at the end; ants that starved; and the pantry at the end.</p>
+  <div class="note">
+    <p><b>Three cautions from the build notes.</b></p>
+    <ul>
+      <li>"Ants at the end" says little over many days: every colony starts with the pantry 70% full and reaches the page's limit within a month whatever the seeds. "Pantry at the end" is the measure that separates them.</li>
+      <li>Dampness has little effect in runs of many days unless it is set very low.</li>
+      <li>Intruders are only there in a run of one morning, because they need every ant to be walking.</li>
+    </ul>
+  </div>
+
+  <h3>Suggested investigations</h3>
+  <p>Each is a starter button in the lab. The expected results below are what the build notes report for this model, from a few seeded colonies. A class's numbers will differ, and none of them is field data.</p>
+
+  <h4>1. With more seeds on the ground, do trips get shorter?</h4>
+  <p>The field finding is that trip time is search time (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf" title="How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633">Beverly et al. 2009</a>) and that more food brings faster returns and more foragers out (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3071749" title="Colony variation in the collective regulation of foraging by harvester ants. Behavioral Ecology">Gordon et al. 2011</a>). Reported for the model, twelve colonies, one morning each:</p>
+  <table class="small">
+    <thead><tr><th scope="col">Seeds per square meter</th><th scope="col">Average trip (minutes)</th><th scope="col">Seeds home</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">1.25</th><td data-l="Average trip (minutes)">24</td><td data-l="Seeds home">940</td></tr>
+      <tr><th scope="row">2.5</th><td data-l="Average trip (minutes)">17</td><td data-l="Seeds home">1,630</td></tr>
+      <tr><th scope="row">5</th><td data-l="Average trip (minutes)">13</td><td data-l="Seeds home">2,300</td></tr>
+      <tr><th scope="row">10</th><td data-l="Average trip (minutes)">9</td><td data-l="Seeds home">3,180</td></tr>
+    </tbody>
+  </table>
+
+  <h4>2. What happens if the patrollers are taken away?</h4>
+  <p>This is Gordon's field experiment (<a class="cite" href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" title="The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)">Gordon 2002</a>). In the model, no forager leaves without the mound patrollers, without the trail patrollers, or without both. Left alone, the first forager leaves 9 to 14 minutes after sunrise, always after a trail patroller is back. A good point for discussion: the model stops every time, and the field result for trail patrollers was 4 of 5.</p>
+
+  <h4>3. Does it matter how much nest maintenance holds foragers back? Try it on a dry morning and after rain.</h4>
+  <p>This setting is one of the page's guesses. That more nest maintenance brings less foraging is measured (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>); how a forager comes to know is not. Reported for the model, one colony, one morning:</p>
+  <ul>
+    <li>Left alone, the first forager leaves 12 minutes after sunrise.</li>
+    <li>After rain, with the rule as set (0.05), 52 minutes. With the rule at 0, 12 minutes: rain then makes no difference to when foraging starts.</li>
+    <li>On an ordinary morning the rule does little until it is set near 1 or more, where the colony makes a tenth to a fifth fewer trips.</li>
+    <li>A known fault: with the rule at 0.15 or more and rain at sunrise, the model's foraging can fail to start at all that day. The build notes say a real colony would surely recover, and that this is a weakness in how a morning starts on the page. If a class meets it, it is the model failing, not a finding.</li>
+  </ul>
+
+  <h4>4. If a patroller that has met an intruder still counts as a safe return, when does foraging start?</h4>
+  <p>The other guess. It is measured that the patrollers' return is the sign that it is safe (<a class="cite" href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" title="The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)">Gordon 2002</a>); whether a patroller that has just met an intruder gives that sign was not found. Reported for the model, one colony, one morning with intruders: the first forager leaves 27 minutes after sunrise with the setting at "no", and 4 minutes after sunrise at "yes". That is earlier than on a quiet morning, because alarmed patrollers come and go quickly and each return counts. Ask students which setting they would expect a real colony to have, and what observation in the field could settle it.</p>
+
+  <h4>5. What does each disturbance do to a morning's rubbish?</h4>
+  <p>The build notes give less to go on here. After rain, about a third of the day's rubbish goes out the same day in the model (28% to 35%; measured 32%, <a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>), and a rainy morning has 10% to 25% fewer foraging trips. No expected figures are given for debris or intruders with this measure.</p>
+
+  <h4>6. Which rule for leaving gives the steadier colony?</h4>
+  <p>The page has two rules for when a waiting forager leaves. "Meetings" is its own guess: a forager goes when it has had four meetings lately. "Rate" is the rule fitted to 62 field trials (<a class="cite" href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" title="The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670">Prabhakar et al. 2012</a>). Reported for the model, six colonies, one morning each: trips differ from colony to colony by 7.7% under the guessed rule and by 2.4% under the rate rule, with about the same number of trips. The starter asks for six repeats so that the spread of the dots can be seen. A point for discussion: the guessed rule looked fine for weeks. Its weakness only showed when every ant was shown, and the colony never got going. With each ant standing for five, one ant coming in is five meetings at a stroke; shown one for one, four meetings in quick succession hardly ever happen until hundreds of foragers are already out.</p>
+
+  <h4>7. Is a bigger colony steadier?</h4>
+  <p>In the field, a colony of five years answers the same disturbance the same way each time, and cuts foraging less, than a colony of two; the suggested reason is the size of the colony, through how often ants meet (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf" title="Group-level dynamics in harvester ants: young colonies and the role of patrolling. Animal Behaviour 35: 833">Gordon 1987</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/GordonMehdiabadi1999.pdf" title="Encounter rate and task allocation in harvester ants. Behavioral Ecology and Sociobiology 45: 370">Gordon & Mehdiabadi 1999</a>). This starter shows every ant, so that a colony of 100 foragers really is small, and varies the number of foragers. The build notes give no expected result: it had not been looked at closely when this guide was written. What the notes do say is that showing more ants did not by itself make the model steadier; the leaving rule did. So treat this one as an open investigation, and note that a young colony differs from an old one in more than size.</p>
+
+  <h2 id="comparisons"><span class="n">06</span>Two comparisons: a brain and a tumor</h2>
+  <p>Aunt Hillary and the lab guide may draw two comparisons, and are told to say that they are comparisons, not findings about these ants. The sources are kept apart from the page's table of facts for that reason.</p>
+  <ul>
+    <li><b>A colony and a brain.</b> Gordon puts it this way: as a nerve cell adds up its inputs before it fires, an ant adds up its meetings before it goes out, and colonies may differ a little in how many meetings an ant needs (<a class="cite" href="https://www.ted.com/talks/deborah_gordon_what_ants_teach_us_about_the_brain_cancer_and_the_internet" title="What ants teach us about the brain, cancer and the Internet. A talk given at TED in 2014">Gordon 2014, TED talk</a>).</li>
+    <li><b>A swarm and a tumor.</b> Deisboeck and Couzin argue that tumor cells may move and sense together as swarms of animals do (<a class="cite" href="https://doi.org/10.1002/bies.200800084" title="Collective behavior in cancer cell populations. BioEssays 31: 190">Deisboeck &amp; Couzin 2009</a>, known here from its abstract). Gordon suggests that ants which call one another to food might show how cancer cells gather where they find what they need (<a class="cite" href="https://www.ted.com/talks/deborah_gordon_what_ants_teach_us_about_the_brain_cancer_and_the_internet" title="What ants teach us about the brain, cancer and the Internet. A talk given at TED in 2014">Gordon 2014, TED talk</a>). An account for general readers is <a class="cite" href="https://www.wired.com/2013/03/powers-of-swarms/" title="How the science of swarms can help us fight cancer and predict the future. Wired, 19 March 2013">Yong 2013, Wired</a>.</li>
+  </ul>
+  <div class="note">
+    <p><b>Cautions.</b> These are ideas that scientists are testing, not things that are known, and they are analogies: nothing in them was measured in harvester ants. The cancer comparison needs care with children, some of whom will know someone who is ill. Aunt Hillary is told to raise it only if asked about cancer or about what ants can teach people, and then briefly and gently. The same rule is a reasonable one for a classroom.</p>
+  </div>
+
+  <h2 id="open"><span class="n">07</span>Open questions</h2>
+  <p>These are marked not found, not known or unchecked in the fact sheets. They are real unknowns that students can reason about, and several can be tried as rules in the Science lab.</p>
+  <h3>The papers themselves say it is not known</h3>
+  <ul>
+    <li><b>The threshold.</b> How many meetings send a waiting forager out. Contact rates were measured; no threshold number was (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" title="Harvester ants use interactions to regulate forager activation and availability. Animal Behavior">Pinter-Wollman et al. 2013</a>).</li>
+    <li><b>How many ants change task.</b> The marking counted sightings, not ants, so the share of ants that changed is not known (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a>).</li>
+    <li><b>Who sorts husks from seeds, and where the seeds are husked,</b> in a field colony. The authors call their own account a speculative scenario (<a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>).</li>
+    <li><b>The missing fifth.</b> About a fifth to a quarter of the beads had not come out by the third day. What became of them is not said (<a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>).</li>
+    <li><b>Where the queen is on an ordinary day</b> (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a>).</li>
+    <li><b>Meetings in a field nest.</b> Nobody has filmed the entrance chamber of a field nest for a whole colony; the network study is from the laboratory (<a class="cite" href="https://doi.org/10.1098/rsif.2011.0059" title="The effect of individual variation on the structure and function of interaction networks in harvester ants. Journal of the Royal Society Interface 8: 1562">Pinter-Wollman et al. 2011</a>).</li>
+    <li><b>Why older colonies are steadier.</b> That they are is measured. The reason offered, colony size acting through how often ants meet, is a suggestion (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf" title="Group-level dynamics in harvester ants: young colonies and the role of patrolling. Animal Behaviour 35: 833">Gordon 1987</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/GordonMehdiabadi1999.pdf" title="Encounter rate and task allocation in harvester ants. Behavioral Ecology and Sociobiology 45: 370">Gordon &amp; Mehdiabadi 1999</a>).</li>
+  </ul>
+  <h3>Not found in the papers read for the page</h3>
+  <p>The answer may exist. The fact sheets say only that it was not found.</p>
+  <ul>
+    <li>Walking speed, measured directly.</li>
+    <li>How a forager of this species finds its way home. On trunk trails, visual markers and chemical cues both matter (<a class="cite" href="https://zoolstud.sinica.edu.tw/Journals/28.2/87.pdf" title="Home range orientation of the harvester ant Pogonomyrmex barbatus. Bulletin of the Institute of Zoology, Academia Sinica 28: 87">Wu 1989</a>); no test of path integration in this species was found.</li>
+    <li>How a forager tells a nest mound patroller from a trail patroller, and how the 50 or so patrollers divide between the two kinds.</li>
+    <li>Whether a patroller that has just met an intruder still signals that it is safe.</li>
+    <li>What makes a nest maintenance worker take up a load, and what starts each of the two daily bursts.</li>
+    <li>How many extra nest maintenance workers come up after a disturbance, how a nest maintenance worker comes to patrol, and how the foragers know to stay in.</li>
+    <li>Whether ants would be drawn to a pile of seed put out later in the morning.</li>
+    <li>Who carries dead ants up from deep in a field nest, and how a dead nestmate is known.</li>
+    <li>The share of the colony that works outside. About a quarter is given, but it is cited from work on other <i>Pogonomyrmex</i> species that was not read, and the fact sheet grades it unchecked.</li>
+    <li>Whether there are reserves, ants that are inside and idle and ready to be called out. Thought likely for this species and shown in others; unchecked here.</li>
+    <li>The age in days at which an ant does each task. The usual order (brood care, nest maintenance, patrolling, foraging) is graded unchecked as a rule about age.</li>
+    <li>How many seeds a colony eats in a day, and everything about brood: how many ants tend it, how long an egg takes to become a worker.</li>
+    <li>How these ants treat different kinds of intruder: a neighbor of their own species, a predator, or a strange object.</li>
+    <li>The length of the time slot in the published rate rule (<a class="cite" href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" title="The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670">Prabhakar et al. 2012</a>).</li>
+  </ul>
+  <h3>Where the sources differ</h3>
+  <ul>
+    <li><b>Three groups or four?</b> One paper says midden work and patrolling are done by one group of ants, making three groups of exterior workers (<a class="cite" href="https://core.ac.uk/download/194599137.pdf" title="Worker longevity in harvester ants. Psyche 94: 341">Gordon &amp; Hölldobler 1987</a>). The later marking study found four groups in older colonies, with some midden workers patrolling (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a>).</li>
+    <li><b>Colony size at two years.</b> About 2,000 workers in one paper (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a>) and about 1,000 in another, citing earlier work (<a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>).</li>
+    <li><b>Midden work and foraging.</b> An early study found less midden work when there was less foraging (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf" title="The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402">Gordon 1986</a>). A later one found no link between a day's foraging rate and the share of rubbish cleared (<a class="cite" href="https://doi.org/10.1007/s00040-025-01055-9" title="The timing of rubbish removal in the red harvester ant Pogonomyrmex barbatus. Insectes Sociaux 73: 137">Das &amp; Gordon 2025</a>). The fact sheet notes that these are different measures.</li>
+    <li><b>Peak rate of leaving.</b> The fact sheet has departures peaking at 25 to 30 a second from one paper (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a>) and 30 a minute from another (<a class="cite" href="https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200" title="Forager activation and food availability in harvester ants. Animal Behavior">Schafer et al. 2006</a>). The build notes flag this as needing a closer reading, and the engine uses neither number. Do not teach either figure without checking the papers.</li>
+  </ul>
+
+  <h2 id="refs"><span class="n">08</span>References</h2>
+  <p>Every paper and talk cited in this guide, as listed in the app's own table of sources. The app's fact sheets name a few more papers that are not in that table and are not cited here.</p>
+  <ul class="refs">
+<li><a href="https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf">Beverly et al. 2009</a>. How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633.</li>
+<li><a href="https://doi.org/10.1007/s00040-025-01055-9">Das &amp; Gordon 2025</a>. The timing of rubbish removal in the red harvester ant <i>Pogonomyrmex barbatus</i>. Insectes Sociaux 73: 137.</li>
+<li><a href="https://doi.org/10.1002/bies.200800084">Deisboeck &amp; Couzin 2009</a>. Collective behavior in cancer cell populations. BioEssays 31: 190.</li>
+<li><a href="https://core.ac.uk/download/194599137.pdf">Gordon &amp; Hölldobler 1987</a>. Worker longevity in harvester ants. Psyche 94: 341.</li>
+<li><a href="https://web.stanford.edu/~dmgordon/previous/GordonMehdiabadi1999.pdf">Gordon &amp; Mehdiabadi 1999</a>. Encounter rate and task allocation in harvester ants. Behavioral Ecology and Sociobiology 45: 370.</li>
+<li><a href="https://web.stanford.edu/~dmgordon/previous/Gordon1986.pdf">Gordon 1986</a>. The dynamics of the daily round of the harvester ant colony. Animal Behaviour 34: 1402.</li>
+<li><a href="https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf">Gordon 1987</a>. Group-level dynamics in harvester ants: young colonies and the role of patrolling. Animal Behaviour 35: 833.</li>
+<li><a href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf">Gordon 1989</a>. Dynamics of task switching in harvester ants. Animal Behaviour 38: 194.</li>
+<li><a href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf">Gordon 2002</a>. The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5).</li>
+<li><a href="https://www.ted.com/talks/deborah_gordon_the_emergent_genius_of_ant_colonies">Gordon 2003, TED talk</a>. The emergent genius of ant colonies. A talk given at TED in 2003.</li>
+<li><a href="https://www.ted.com/talks/deborah_gordon_what_ants_teach_us_about_the_brain_cancer_and_the_internet">Gordon 2014, TED talk</a>. What ants teach us about the brain, cancer and the Internet. A talk given at TED in 2014.</li>
+<li><a href="https://bibbase.org/network/publication/gordon-thelifehistoryofharvesterantcolonies-2024">Gordon 2024</a>. The life history of harvester ant colonies.</li>
+<li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562">Gordon 2025</a>. Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122.</li>
+<li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3071749">Gordon et al. 2011</a>. Colony variation in the collective regulation of foraging by harvester ants. Behavioral Ecology.</li>
+<li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3662670">Gordon et al. 2013</a>. Harvester ant colony variation in foraging activity and response to humidity. PLOS ONE 8: e63363.</li>
+<li><a href="https://par.nsf.gov/servlets/purl/10486712">Gordon et al. 2023</a>. Harvester ant colonies differ in collective behavioural plasticity to regulate water loss. Royal Society Open Science 10: 230726.</li>
+<li><a href="https://web.stanford.edu/~dmgordon/previous/greeneandgordon2003.pdf">Greene &amp; Gordon 2003</a>. Cuticular hydrocarbons inform task decisions. Nature 423: 32.</li>
+<li><a href="https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf">Greene &amp; Gordon 2007</a>. How patrollers set foraging direction in harvester ants. American Naturalist 170(6).</li>
+<li><a href="https://par.nsf.gov/servlets/purl/10389247">Nova et al. 2022</a>. Individual variation does not regulate foraging response to humidity in harvester ant colonies. Frontiers in Ecology and Evolution 9: 756204.</li>
+<li><a href="https://doi.org/10.1098/rsif.2011.0059">Pinter-Wollman et al. 2011</a>. The effect of individual variation on the structure and function of interaction networks in harvester ants. Journal of the Royal Society Interface 8: 1562.</li>
+<li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282">Pinter-Wollman et al. 2013</a>. Harvester ants use interactions to regulate forager activation and availability. Animal Behavior.</li>
+<li><a href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670">Prabhakar et al. 2012</a>. The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670.</li>
+<li><a href="https://doi.org/10.1111/een.13118">Roeder et al. 2022</a>. Thermal tolerance regulates foraging behavior of ants. Ecological Entomology.</li>
+<li><a href="https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200">Schafer et al. 2006</a>. Forager activation and food availability in harvester ants. Animal Behavior.</li>
+<li><a href="https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf">Wagner et al. 1998</a>. Task-related differences in the cuticular hydrocarbon composition of harvester ants, <i>Pogonomyrmex barbatus</i>. Journal of Chemical Ecology 24: 2021.</li>
+<li><a href="https://zoolstud.sinica.edu.tw/Journals/28.2/87.pdf">Wu 1989</a>. Home range orientation of the harvester ant <i>Pogonomyrmex barbatus</i>. Bulletin of the Institute of Zoology, Academia Sinica 28: 87.</li>
+<li><a href="https://www.wired.com/2013/03/powers-of-swarms/">Yong 2013, Wired</a>. How the science of swarms can help us fight cancer and predict the future. Wired, 19 March 2013.</li>
+  </ul>
+
+  <footer>
+    <p><a class="cta" href="index.html">Play Ant Playground</a></p>
+    <p><a href="student-guide.html">Student guide</a> · <a href="making-of.html">How Ant Playground was made</a></p>
+    <p>The scientific content of this guide comes from the fact sheets and build notes kept with the app's code. Aunt Hillary is a character from Douglas Hofstadter's <i>Gödel, Escher, Bach</i> (1979).</p>
+  </footer>
+</main>
+</body>
+</html>
