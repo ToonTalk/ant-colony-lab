@@ -124,12 +124,13 @@ h1 em { font-style: normal; color: var(--ant); }
 .stepper #hb-speed { min-width: 4.2em; text-align: center; color: #f0b85a; font-weight: 600; }
 .scene3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
 .ant-view .toolbar, .ant-view .tip, .ant-view .plea, .ant-choosing .toolbar, .ant-choosing .tip { display: none !important; }
-.antbar, .a-choose { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(600px, calc(100% - 24px)); background: rgba(26, 21, 17, .86); color: #f3e7d3; border-radius: 14px; padding: 10px 12px 10px 14px; backdrop-filter: blur(6px); display: grid; gap: 8px; }
+.antbar, .a-choose { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(640px, calc(100% - 24px)); background: rgba(26, 21, 17, .86); color: #f3e7d3; border-radius: 14px; padding: 10px 12px 10px 14px; backdrop-filter: blur(6px); display: grid; gap: 8px; }
 .antbar p, .a-choose p { margin: 0; font-size: 15px; }
 .antbar .a-hint { font-size: 12.5px; color: #d9c9b0; }
 .a-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.a-acts button { all: unset; cursor: pointer; font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(243, 231, 211, .35); color: #f3e7d3; white-space: nowrap; }
+.a-acts button { all: unset; cursor: pointer; font-size: 13px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(243, 231, 211, .35); color: #f3e7d3; white-space: nowrap; }
 .a-acts button[aria-pressed="true"] { background: #f0b85a; border-color: #f0b85a; color: #1a1511; font-weight: 700; }
+.a-acts button[disabled] { opacity: .45; cursor: default; }
 .a-acts button:focus-visible, .a-pad button:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
 .a-home { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #d9c9b0; }
 .a-home .needle { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(243, 231, 211, .4); color: #f0b85a; }
@@ -423,6 +424,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <div class="a-acts">
           <button id="a-steer" type="button" aria-pressed="false">Steer it yourself</button>
           <button id="a-eyes" type="button" aria-pressed="false">Ant's eyes</button>
+          <button id="a-skip" type="button" aria-pressed="false" style="display:none">Skip the wait</button>
           <button id="a-other" type="button">Choose another</button>
           <button id="a-map" type="button">Back to the map</button>
         </div>
@@ -1739,8 +1741,9 @@ function showClock() {
   const hv = colony.kind === "harvester", stops = clockStops(), now = hv ? hSpeed : timeMul;
   $("b-pause").textContent = $("hb-pause").textContent = paused ? "Play" : "Pause";
   $("b-pause").title = $("hb-pause").title = paused ? "Set the colony going again" : "Stop everything where it is";
-  $("hb-speed").textContent = hv ? hSpeedShort(hSpeed) : timeMul.toFixed(2).replace(/\.?0+$/, "") + "×";
-  $("hb-speed").title = hv ? "The clock: " + hSpeedWords(hSpeed) : "Time: everything together";
+  const rush = hv && ant3d.on && ant3d.rush;               // skipping the wait while the ant you follow is underground
+  $("hb-speed").textContent = hv ? hSpeedShort(rush ? hClockSpeed() : hSpeed) : timeMul.toFixed(2).replace(/\.?0+$/, "") + "×";
+  $("hb-speed").title = rush ? "Skipping the wait: " + hSpeedWords(hClockSpeed()) + ", until your ant goes out" : hv ? "The clock: " + hSpeedWords(hSpeed) : "Time: everything together";
   $("hb-slower").disabled = now <= stops[0]; $("hb-faster").disabled = now >= stops[stops.length - 1];
 }
 function stepClock(up) {
@@ -2638,7 +2641,7 @@ const HOVER = {
   "b-refound": "Start a new colony at the nest",
   "plea-hear": "Let Aunt Hillary say what she wants",
   "plea-x": "Put this message away",
-  "nest": "The nest cut open, like an ant farm behind glass. The entrance chamber is the small room just under the mound, where foragers wait. The glow round one shows how stirred it is by meeting foragers that come in with seeds; when it has met enough, it goes out. Who is in each room comes from the colony itself. Where each ant stands, and how deep the rooms are drawn, is only for show.",
+  "nest": "The nest cut open, like an ant farm behind glass. The entrance chamber is the small room just under the mound, where foragers wait. The glow round one shows how stirred it is by meeting foragers that come in with seeds; when it has met enough, it goes out. The ants that work outside rest in the chambers just below. Who is in each room comes from the colony itself; where each ant stands, and how deep the store is drawn, is only for show. Rooms with a dashed edge were found in real nests, but this page does not work them out yet: seeds waiting to go down and rubbish waiting to go out, brood carried up under the edge of the mound to warm late in the morning, and the queen with the young.",
   "a-new": "Go down beside an ant by the nest and steer it yourself",
   "a-steer": "Walk this ant yourself, with the keys or the buttons",
   "a-cancel": "Go back to the map without choosing an ant",
@@ -2646,6 +2649,7 @@ const HOVER = {
   "a-fwd": "Walk forward (W, or the up arrow)",
   "a-right": "Turn right (D, or the right arrow)",
   "a-eyes": "Look out from just in front of the ant's face",
+  "a-skip": "Run the clock at a minute each second until your ant goes out",
   "a-other": "Go back to the map and choose a different ant",
   "a-map": "Leave this ant and go back to the map",
   "a-story": "What this ant is doing now, and why",

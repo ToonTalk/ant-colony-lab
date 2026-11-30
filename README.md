@@ -65,7 +65,7 @@ Press **Harvester ants** above the colony. These are red harvester ants, *Pogono
 - **Patrollers first.** Soon after sunrise a few nest mound patrollers come out, then trail patrollers. Each patroller that is out carries its name on the map, and a line of words says what is happening as each part of the morning begins. Foragers go out only when patrollers come back safely. Lick up the patrollers early in the morning and nobody forages that day.
 - **One seed a trip, and no trails.** A forager walks out, searches until it finds one seed, carries it home, and goes back to about the same place next time. Seeds lie scattered singly. Only a pile you drop gets a scent trail. The Crumb tool becomes **Seeds** for these ants.
 - **Nobody in charge.** A forager waiting in the entrance chamber goes out again after meeting enough foragers coming in with seeds. More seeds means quicker trips, more ants coming back, and so more going out. **Inside the nest** shows it happening (see "Three views" below).
-- **Three views.** A switch at the top of the picture chooses what to look at: **Ground** (the map), **Be an ant** (beside one ant, below), and **Inside the nest**. The last is the nest cut open like an ant farm: the ants near the mound, the tunnel, the entrance chamber with the foragers waiting in it and a glow on each that grows with its meetings, and below a break the rest of the nest, with the foragers and patrollers that are resting and a seed store as full as the pantry. Who is in each room comes from the colony; where each stands, and how deep the lower rooms are drawn, is only for show. Tap an ant there to follow it. The playground ants have the first two views only.
+- **Three views.** A switch at the top of the picture chooses what to look at: **Ground** (the map), **Be an ant** (beside one ant, below), and **Inside the nest**. The last is the nest cut open like an ant farm: the ants near the mound, the tunnel, the entrance chamber with the foragers waiting in it and a glow on each that grows with its meetings, the chambers just below it where the foragers and patrollers rest, and below a break a seed store as full as the pantry. Who is in each room comes from the colony; where each stands, and how deep the store is drawn, is only for show. Rooms with a dashed edge were found in real nests but are not worked out on this page yet: seeds waiting to go down and rubbish waiting to go out, brood warming under the edge of the mound, and the queen with the young. Tap an ant there to follow it. The playground ants have the first two views only.
 - **The morning ends.** When the ground passes about 50 °C, foraging stops until the next sunrise.
 - **Scale.** Each ant on the map stands for five real foragers and is drawn about twenty times life size, on ground about twelve meters across. A real trip takes 13 minutes, so the clock starts at ten times real time.
 - **The Clock** runs from real time to a day each second. Pause and the clock's speed are also on the picture itself, so they can be reached in full screen. Up to a minute each second every ant walks. Faster than that, the comings and goings follow a rule fitted to real colonies (Prabhakar, Dektar and Gordon 2012), and you can watch the pantry and the colony over weeks.
@@ -80,6 +80,7 @@ Press **Be an ant** and tap an ant on the map. It works for both kinds of ants. 
 - **Playground ants** live in screen pixels, so one ant-length on the map is taken as one centimeter. Their whole ground is then about as big as a sheet of paper. Crumbs and piles lie on it, the scent that laden ants leave glows on the ground, and the spider is as big beside an ant as the map draws it. These ants walk through one another, as they do on the map.
 - A line of words says what the ant is doing and why.
 - **Ant's eyes** looks out from just in front of its face.
+- **Underground** there is no 3D picture. The nest cut open takes its place, with your ant in a ring and named. Down there an ant goes by the colony's rules, so the arrows are put away and **Ant's eyes** is switched off (it is dark), and both say so. **Skip the wait** runs the clock at a minute each second until your ant goes out.
 - **Steer it yourself:** W or the up arrow walks, A and D or the side arrows turn, and there are buttons for touch screens. As a harvester ant, find a seed, carry it home by the needle that shows your own sense of the way, and go down the entrance. Then you wait in the entrance chamber, like any other forager, for the meetings that send you out again. As a playground ant, walk into a crumb to pick it up and carry it to the nest; you leave scent as you go, and the other ants follow it to the food.
 - While you are down among the ants you cannot talk to Aunt Hillary: one ant cannot talk with the whole colony.
 
@@ -141,14 +142,14 @@ python tools/build.py             # -> index.html (this site) and ant-playground
 ## Tests
 
 ```
-node tests/run.mjs                # 34 checks on the built page in headless Chrome; no AI is called
+node tests/run.mjs                # 35 checks on the built page in headless Chrome; no AI is called
 node tests/harvester.mjs          # 18 checks on the harvester ant engine, in Node alone
 node tests/hillary.mjs            # talks to Aunt Hillary with a real Claude key (costs a little)
 node tests/labguide.mjs           # a pretend student talks to the Science lab's guide (costs a little)
 node tests/hillary-harvester.mjs  # asks her and the lab guide about the harvester ants: do they name their sources? (costs a little)
 ```
 
-They need Node 22 or newer. All but `tests/harvester.mjs` need Chrome, and the three "be an ant" checks in `tests/run.mjs` need to be online, for three.js.
+They need Node 22 or newer. All but `tests/harvester.mjs` need Chrome, and the four "be an ant" checks in `tests/run.mjs` need to be online, for three.js.
 
 - `tests/run.mjs` steps the colony by hand, so minutes of colony time take a moment. It checks that a fed colony grows, an unfed one starves slowly enough to watch her fade, the rules do what they say, resizing keeps the scent, touch gestures work, and Claude's streamed answers are read correctly.
 - `tests/harvester.mjs` starts with the ten things the fact sheet says must hold in the engine, such as "no forager leaves before a patroller has returned" and "a forager's next trip ends within about half a meter of its last find". Every colony in it is seeded, so the numbers are the same each time.

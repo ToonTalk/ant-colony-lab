@@ -18,7 +18,7 @@ While you steer:
 - You walk at the ant's own speed, 3 cm a second. The clock runs no faster than 4 times real time while you are outside, so a turn is still a turn.
 - You pick up a seed by all but touching it, as the other ants do, and one is all you can carry.
 - A needle shows your own running sense of the way home, and how far. It drifts as you walk. It is marked as a guess for these ants, because it is one.
-- At the entrance you go down. You put your seed down, and then you wait: "You have met 2 of the 4 returning foragers you need. You don't decide when to go: the meetings do." The nest, cut open, takes the place of the 3D picture while you are underground, with a ring on you. When the meetings come, you are sent up the tunnel, still in hand.
+- At the entrance you go down. You put your seed down, and then you wait: "You have met 2 of the 4 returning foragers you need. You don't decide when to go: the meetings do." The nest, cut open, takes the place of the 3D picture while you are underground, with a ring on you and the word "you". The arrows and Ant's eyes are off down there and say why, and Skip the wait runs the clock fast until you go out (added 30 November, after Ken found the wait long and the view empty). When the meetings come, you are sent up the tunnel, still in hand.
 - If you stay out a quarter of an hour after the ground gets too hot, the ant turns for home by itself.
 - If your ant is eaten, you are sent back to choose another.
 

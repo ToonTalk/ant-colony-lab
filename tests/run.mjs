@@ -575,7 +575,7 @@ await test("three views: the ground, one ant, and the nest cut open; the nest sh
     const w = colony.world, S = Harvester.S, tip0 = $("tip").textContent;
     const ground = { pressed: pressed(), nest: vis("nest"), bar: bar(), onPicture: document.querySelector(".stage").contains($("views")) && vis("views"), old: !!$("cutaway-box") };
     $("v-nest").click();
-    const c = w.counts(), said = /(\\d+) foragers are waiting and (\\d+) are putting down seeds. Deeper, (\\d+) foragers and (\\d+) patrollers are resting, and the seed store is (\\d+)% full/.exec($("nest").getAttribute("aria-label")) || [];
+    const c = w.counts(), said = /(\\d+) foragers are waiting and (\\d+) are putting down seeds. Just below it, (\\d+) foragers and (\\d+) patrollers are resting. Deeper, the seed store is (\\d+)% full/.exec($("nest").getAttribute("aria-label")) || [];
     const px = nestG.getImageData(0, 0, nestC.width, nestC.height).data, seen = new Set();
     for (let i = 0; i < 4000; i++) { const k = ((i * 7919) % (px.length / 4)) * 4; seen.add((px[k] >> 4) << 8 | (px[k + 1] >> 4) << 4 | px[k + 2] >> 4); }
     const nest = { pressed: pressed(), nest: vis("nest"), bar: bar(), tip: $("tip").textContent, said: said.slice(1).map(Number), want: [c.waiting, c.unloading, c.deep, w.ants.filter(a => a.role !== "forager" && !w.isOut(a) && a.state !== S.ENTER).length, Math.round(100 * w.pantry / w.pantryMax)],
@@ -603,7 +603,7 @@ await test("three views: the ground, one ant, and the nest cut open; the nest sh
   assert(s.out.pressed === "tff" && !s.out.nest && s.out.bar && s.out.tip, JSON.stringify(s.out));
   assert(s.classic.pressed === "tff" && !s.classic.nest && !s.classic.button && s.classic.be && s.classic.bar, JSON.stringify(s.classic));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
-  return `${s.nest.hits} ants in the picture: ${s.nest.said[0]} waiting, ${s.nest.said[1]} with seeds, ${s.nest.said[2]} resting deeper`;
+  return `${s.nest.hits} ants in the picture: ${s.nest.said[0]} waiting, ${s.nest.said[1]} with seeds, ${s.nest.said[2]} resting just below`;
 });
 
 // ---------- be an ant: the view from the ground, in 3D (needs to be online, for three.js, and WebGL) ----------
@@ -690,6 +690,33 @@ await test("be an ant: steer a forager to a seed and home, then wait in the entr
   assert(!s.done.manual && !s.done.on && !s.done.box, JSON.stringify(s.done));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `walked ${Math.round(s.walked.far * 100)} cm in two seconds at twice real time; home in ${Math.round(s.frames / 30)} s`;
+});
+
+await test("be an ant, underground: your ant is marked in the nest, what can't be used says why, and the wait can be skipped", async () => {
+  const s = await run(`setEngine("harvester"); hSpeed = 10; hShowSpeed(); render();
+    const w = colony.world, S = Harvester.S, me = w.ants.find(a => a.role === "trail" && a.state === S.REST), shown = id => getComputedStyle($(id)).display !== "none";
+    const before = { clock: w.clockText(), out: w.ants.filter(a => w.isOut(a)).length };
+    await a3Open(me.id); $("a-steer").click(); a3Frame(0); nestFrame();
+    const under = { nest: shown("nest"), pad: shown("a-pad"), eyes: $("a-eyes").disabled, eyesWhy: $("a-eyes").title, skip: shown("a-skip"), story: $("a-story").textContent, hint: $("a-hint").textContent,
+      clock: hClockSpeed(), manual: me.manual, drawn: nestHits.some(h => h.id === me.id) };
+    $("a-eyes").click(); const eyes = ant3d.eyes;
+    $("a-skip").click();
+    const skipping = { clock: hClockSpeed(), pill: $("hb-speed").textContent, pressed: $("a-skip").getAttribute("aria-pressed"), speed: hSpeed };
+    let frames = 0; while (!w.isOut(me) && frames++ < 6000) hFrame(1 / 30);
+    a3Frame(0); nestFrame();
+    const out = { out: w.isOut(me), seconds: Math.round(frames / 30), at: w.clockText(), nest: shown("nest"), pad: shown("a-pad"), eyes: $("a-eyes").disabled, skip: shown("a-skip"), rush: !!ant3d.rush,
+      speed: hClockSpeed(), pill: $("hb-speed").textContent, manual: me.manual, story: $("a-story").textContent };
+    $("a-map").click(); setEngine("classic");
+    return { before, under, eyes, skipping, out };`);
+  assert(s.before.out === 0, "the check should start before anyone is out: " + JSON.stringify(s.before));
+  assert(s.under.nest && s.under.drawn && s.under.manual && s.under.clock === 2, "underground, the nest cut open should show your ant: " + JSON.stringify(s.under));
+  assert(!s.under.pad && s.under.eyes && /dark/.test(s.under.eyesWhy) && !s.eyes && s.under.skip, "the arrows and Ant's eyes can do nothing underground, and should say so: " + JSON.stringify(s.under));
+  assert(/trail patroller, resting just below the entrance chamber/.test(s.under.story) && /nothing to steer/.test(s.under.hint) && /Skip the wait/.test(s.under.hint), s.under.story + " / " + s.under.hint);
+  assert(s.skipping.clock === 60 && s.skipping.pill === "1 min/s" && s.skipping.pressed === "true" && s.skipping.speed === 2, JSON.stringify(s.skipping));
+  assert(s.out.out && s.out.seconds < 40 && !s.out.nest && s.out.pad && !s.out.eyes && !s.out.skip && !s.out.rush && s.out.speed === 2 && s.out.pill === "2×" && s.out.manual, "when it goes out the clock should drop back and the arrows return: " + JSON.stringify(s.out));
+  assert(/You are a patroller/.test(s.out.story), s.out.story);
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `a resting trail patroller went out at ${s.out.at}, after ${s.out.seconds} s of skipping`;
 });
 
 await test("every button, every readout on the picture and the nest view say what they are when the pointer rests on them", async () => {

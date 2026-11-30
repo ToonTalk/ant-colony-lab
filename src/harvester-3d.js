@@ -81,7 +81,13 @@ const A3_GUESS = "An ant here keeps a running sense of the way home that drifts 
 const a3K = () => colony.kind === "harvester" ? A3_HARVESTER : A3_CLASSIC;
 const a3Ant = () => a3K().ants().find(a => a3Key(a) === ant3d.id) || null;
 // how fast the clock may run: every ant must walk while this view is open, and a steered ant needs time to steer
-const hClockSpeed = () => !ant3d.on ? hSpeed : Math.min(hSpeed, ant3d.steer && a3Ant() && colony.world.isOut(a3Ant()) ? A3.STEER_SPEED : H_ANT_TIME);
+// and while the ant you follow waits underground, Skip the wait runs it as fast as every ant can still be shown
+function hClockSpeed() {
+  if (!ant3d.on) return hSpeed;
+  const a = a3Ant(), out = a && colony.world.isOut(a);
+  if (ant3d.rush && a && !out) return H_ANT_TIME;
+  return Math.min(hSpeed, ant3d.steer && out ? A3.STEER_SPEED : H_ANT_TIME);
+}
 
 // the mound: a low ring of dug-out soil and gravel round the entrance (cm out from the middle, cm high)
 const A3_MOUND = [[0, 0], [2.2, 0], [2.7, 0.5], [4, 1.3], [7, 2], [12, 2.3], [20, 1.8], [32, 1], [45, 0.3], [56, 0]];
@@ -383,7 +389,6 @@ function a3Show() {
   $("scene3d").style.display = on ? "" : "none";
   $("antbar").style.display = on ? "" : "none";
   $("a-choose").style.display = ant3d.choosing ? "" : "none";
-  $("a-pad").style.display = on && ant3d.steer ? "" : "none";
   $("a-steer").setAttribute("aria-pressed", String(ant3d.steer)); $("a-steer").textContent = ant3d.steer ? "Let it go its own way" : "Steer it yourself";
   $("a-steer").title = ant3d.steer ? "Hand the ant back to its own rules" : "Walk this ant yourself, with the keys or the buttons";
   $("a-eyes").setAttribute("aria-pressed", String(ant3d.eyes));
@@ -392,12 +397,24 @@ function a3Show() {
   setCursor(); showClock(); showView();
   if (on) requestAnimationFrame(a3Resize);
 }
+// Underground there is no 3D picture, only the nest cut open with your ant marked in it. An ant in the nest goes by
+// the colony's rules, so the arrows are put away and Ant's eyes is switched off, and the words say why. The wait can
+// be long (a patroller before sunrise, a forager with few coming home), so there is a button to run the clock fast.
 function a3Hint() {
-  const a = ant3d.on && a3Ant(), under = a && !a3K().out(a);
-  $("a-hint").textContent = !ant3d.on ? "" : under ? "Your ant is underground, so this is the nest cut open, like an ant farm. The ring marks your ant. Tap another ant to follow it instead."
+  const on = ant3d.on, a = on && a3Ant(), under = !!(a && !a3K().out(a));
+  if (!under && ant3d.rush) ant3d.rush = false;
+  $("a-hint").textContent = !on ? "" : under ? (ant3d.steer
+      ? "Your ant is underground. Down here it goes by the colony's rules, so there is nothing to steer: the arrows come back when it goes out. Skip the wait runs the clock fast until then."
+      : "Your ant is underground, so this is the nest cut open, like an ant farm, with your ant marked. Skip the wait runs the clock fast until it goes out. Or tap another ant to follow it.")
     : ant3d.steer ? `W or the up arrow walks. A and D, or the side arrows, turn. While you walk, the clock runs no faster than ${A3.STEER_SPEED} times real time.`
     : "Drag to look around. Scroll or pinch to come closer. Tap another ant to follow it instead.";
-  ant3d.under = !!under;
+  ant3d.under = under;
+  $("a-pad").style.display = on && ant3d.steer && !under ? "" : "none";
+  $("a-eyes").disabled = under;
+  $("a-eyes").title = under ? "It is dark in the nest. The view through its eyes comes back when your ant goes out." : "Look out from just in front of the ant's face";
+  $("a-skip").style.display = on && under ? "" : "none";
+  $("a-skip").setAttribute("aria-pressed", String(!!ant3d.rush));
+  showClock();
 }
 // While you are an ant you cannot talk to Aunt Hillary: one ant knows nothing of the colony's thoughts.
 function hillaryLock(on) {
@@ -450,7 +467,7 @@ function a3Open(id, steer) {
 }
 function a3Follow(id) {
   a3Release();
-  ant3d.id = id; ant3d.eyes = false;
+  ant3d.id = id; ant3d.eyes = false; ant3d.rush = false;
   const a = a3Ant(); if (a) ant3d.cam.smYaw = a3K().h(a);
   ant3d.cam.fYaw = 0; ant3d.cam.fPitch = 0.36; ant3d.cam.fDist = 7;
   if (ant3d.on) a3Show();
@@ -463,7 +480,7 @@ function a3Steer(on) {
   a3Show();
 }
 function a3Close() {
-  a3Release(); ant3d.on = false; ant3d.choosing = false; ant3d.id = 0;
+  a3Release(); ant3d.on = false; ant3d.choosing = false; ant3d.id = 0; ant3d.rush = false;
   if (ant3d.mapSpeed !== null) { hSpeed = ant3d.mapSpeed; ant3d.mapSpeed = null; hShowSpeed(); }
   a3Show(); setTool(tool);
 }
@@ -480,7 +497,11 @@ function a3Story(a, w) {
   const met = `${Math.min(p.leaveAt, Math.floor(a.e))} of the ${p.leaveAt}`;
   if (you) {
     switch (a.state) {
-      case S.DEEP: return d.over ? "The day's foraging is over. You stay deep in the nest until the next sunrise." : "You are deep in the nest, on your way up to the entrance chamber.";
+      case S.DEEP: return d.over ? "The day's foraging is over. You rest below the entrance chamber until the next sunrise." : "You are resting below the entrance chamber, and will come up to it soon.";
+      case S.REST: return d.over ? "The day's work outside is over. You rest below the entrance chamber until the next sunrise."
+        : a.role === "mound" ? "You are a nest mound patroller, resting just below the entrance chamber. Soon after sunrise the mound patrollers go out first. You don't decide when."
+        : a.tripsToday ? "You are a trail patroller, back inside for a moment before your next walk."
+        : "You are a trail patroller, resting just below the entrance chamber. You go out when mound patrollers have come back safely. You don't decide when.";
       case S.CHAMBER: return d.firstForager === null && !d.tpReturns ? "You are waiting in the entrance chamber. Nobody forages until the patrollers come back safely."
         : `You are waiting in the entrance chamber. You have met ${met} returning foragers you need. You don't decide when to go: the meetings do.`;
       case S.LEAVING: return "You have met enough foragers coming in with seeds. Up the tunnel you go.";
@@ -496,12 +517,12 @@ function a3Story(a, w) {
   }
   if (a.flee > 0) return "Running from danger.";
   switch (a.state) {
-    case S.DEEP: return "Deep in the nest. It will come up to the entrance chamber later.";
+    case S.DEEP: return "Resting below the entrance chamber. It will come up to it later.";
     case S.CHAMBER: return `Waiting in the entrance chamber. It has met ${met} returning foragers it needs before it goes out.`;
     case S.LEAVING: return "It has met enough foragers coming in with seeds, and is on its way up the tunnel.";
     case S.UNLOAD: return "In the entrance chamber, putting its seed down.";
     case S.ENTER: return a.carrying ? "Going down the tunnel with its seed." : "Going down the tunnel.";
-    case S.REST: return "A patroller, inside the nest for now.";
+    case S.REST: return a.role === "mound" ? "A nest mound patroller, resting just below the entrance chamber." : "A trail patroller, resting just below the entrance chamber.";
     case S.PICK: return "Gripping a seed in its jaws.";
     case S.OUT: return !forager ? "A trail patroller, walking out along one of the colony's directions." : a.follow ? "Following the scent to a pile of seeds." : a.mem ? "Walking back to where it found a seed last time." : "Walking out along one of today's directions, to search where it has not been before.";
     case S.SEARCH: return `Searching for a seed. It has been looking for ${Math.max(1, Math.round((w.time - a.searchT0) / 60))} minutes. Nobody told it where the seeds are.`;
@@ -626,7 +647,8 @@ $("b-be").onclick = () => setView("ant");
 $("a-new").onclick = a3Newcomer;
 $("a-cancel").onclick = a3Cancel;
 $("a-steer").onclick = () => a3Steer(!ant3d.steer);
-$("a-eyes").onclick = () => { ant3d.eyes = !ant3d.eyes; ant3d.cam.fYaw = 0; ant3d.cam.fPitch = ant3d.eyes ? 0.36 : 0.34; a3Show(); };
+$("a-skip").onclick = () => { ant3d.rush = !ant3d.rush; a3Hint(); };
+$("a-eyes").onclick = () => { if (ant3d.under) return; ant3d.eyes = !ant3d.eyes; ant3d.cam.fYaw = 0; ant3d.cam.fPitch = ant3d.eyes ? 0.36 : 0.34; a3Show(); };
 $("a-other").onclick = a3Choose;
 $("a-map").onclick = a3Close;
 const A3_KEYS = { KeyW: "w", ArrowUp: "w", KeyA: "a", ArrowLeft: "a", KeyD: "d", ArrowRight: "d" };
