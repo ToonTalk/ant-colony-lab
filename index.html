@@ -971,6 +971,9 @@ const Harvester = (() => {
     gordonKulig1996: { cite: "Gordon & Kulig 1996", title: "Founding, foraging, and fighting: colony size and the spatial distribution of harvester ant nests. Ecology 77: 2393", link: "https://web.stanford.edu/~dmgordon/previous/GordonKulig1996.pdf" },
     gordon1991: { cite: "Gordon 1991", title: "Behavioral flexibility and the foraging ecology of seed-eating ants. American Naturalist 138: 379", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1991Foraging.pdf" },
     gordon1993: { cite: "Gordon 1993", title: "The spatial scale of seed collection by harvester ants. Oecologia 95: 479", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1993.pdf" },
+    gordon1992: { cite: "Gordon 1992", title: "How colony growth affects forager intrusion between neighboring harvester ant colonies. Behavioral Ecology and Sociobiology 31: 417", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1992Growth.pdf" },
+    wildermuth1931: { cite: "Wildermuth & Davis 1931", title: "The red harvester ant and how to subdue it. USDA Farmers' Bulletin 1668", link: "https://archive.org/details/redharvesteranth00wild" },
+    johnson1998: { cite: "Johnson 1998", title: "Foundress survival and brood production in the desert seed-harvester ants Pogonomyrmex rugosus and P. barbatus. Insectes Sociaux 45: 255", link: "https://doi.org/10.1007/s000400050086" },
     price1987: { cite: "Price & Reichman 1987", title: "Distribution of seeds in Sonoran Desert soils: implications for heteromyid rodent foraging. Ecology 68: 1797", link: "https://www.jstor.org/stable/1939871" },
     nova2022: { cite: "Nova et al. 2022", title: "Individual variation does not regulate foraging response to humidity in harvester ant colonies. Frontiers in Ecology and Evolution 9: 756204", link: "https://par.nsf.gov/servlets/purl/10389247" },
     pinter2013: { cite: "Pinter-Wollman et al. 2013", title: "Harvester ants use interactions to regulate forager activation and availability. Animal Behaviour", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" },
@@ -1009,6 +1012,9 @@ const Harvester = (() => {
     // nest maintenance, rubbish and the midden (merge/FACTS-tasks.md)
     { id: "fourTasks", value: true, unit: "", grade: M, says: "Four tasks are seen outside the nest: foraging, patrolling, nest maintenance and midden work. In colonies five years old or more, each is done by its own group of ants.", sources: ["gordon1989"] },
     { id: "interiorWorkers", value: true, unit: "", grade: M, says: "Most of the colony never works outside. Those ants stay in the lower nest, caring for the brood, storing food and keeping up the nest. This page does not show them yet.", sources: ["gordon1989"] },
+    { id: "queen", value: true, unit: "", grade: M, says: "A colony has one queen, and lives as long as she does: 20 to 30 years. Nobody has watched one queen for that long; it is worked out from colonies counted every year since 1985. She is the color of her workers and has no wings. She is a little longer than a worker, with a thorax about one and a half times as long, which held the muscles she flew with, and a larger gaster. When nests were dug up she was near the bottom, a meter and a half to two meters down, with the eggs and the smallest larvae and with workers, some of them new. Where she is on an ordinary day, and whether she keeps to one chamber, is not known. In the picture of the nest her room is a still picture: this page works none of it out.", sources: ["wildermuth1931", "gordon1992", "gordon2025"] },
+    { id: "young", value: true, unit: "", grade: M, says: "The young go through three ages. Eggs are milky white capsules about half a millimeter long, kept in clusters. Larvae are cream-colored grubs with no legs, shaped like a crookneck squash with a very small head, up to about 6 mm. Pupae are the size and shape of the ant to come, pale cream, with legs and antennae folded under, and spin no cocoon. A new worker is pale for its first days. From egg to worker takes about six weeks. Young workers tend them and do not leave the nest. A large colony in midsummer has about 2,000 young. On warm late mornings larvae and pupae are carried up to chambers under the edge of the mound, and down again.", sources: ["wildermuth1931", "johnson1998", "gordon1991", "gordonKulig1996", "gordon2025"] },
+    { id: "seedsDown", value: true, unit: "", grade: M, says: "A forager drops its seed in the entrance chamber and goes out again. Other ants, coming up from below, pick the seeds up; sometimes one takes a seed from a forager's jaws. Chambers beside the entrance chamber often hold a pile of seeds to go down, and there are still seeds there when the morning's foraging ends. How many seeds wait there, for how long, and how many ants carry them down has not been measured, so in the picture of the nest that room has a dashed edge and a heap that is only for show. In another harvester ant, seeds an hour old were already partly in deeper chambers, and most were in the deep store within a day.", sources: ["gordon2025"] },
     { id: "maintWhat", value: true, unit: "", grade: M, says: "A nest maintenance worker comes out of the entrance carrying soil or rubbish, puts it down on the mound and goes straight back in. Most of its work is inside the nest: repairing chambers and plastering their walls with moist soil.", sources: ["gordon1986", "wagner1998"] },
     { id: "maintBursts", value: 2, unit: "a day", grade: M, says: "Nest maintenance outside comes in two bursts a day: one before foraging begins, and one at the end of the morning as foraging falls away.", sources: ["das2025"] },
     { id: "rubbishWhat", value: true, unit: "", grade: M, says: "The rubbish is mostly seed husks. Nest maintenance workers put it on the midden, a refuse pile on the nest mound, which also holds dead ants and bits of rock and soil.", sources: ["das2025", "gordonMehdiabadi1999"] },
@@ -1090,7 +1096,8 @@ const Harvester = (() => {
     { id: "trailTrip", value: 1200, unit: "s", grade: M, set: true, says: "Later trail patrollers go out along the foraging directions on trips of about 20 minutes, and settle on a few directions for the day.", sources: ["gordon2002", "greene2007"] },
     { id: "dayDirs", value: 4, unit: "directions", grade: D, set: true, lab: { min: 1, max: 6, whole: true, name: "Directions the colony forages in each day, of its six", short: "Directions a day", values: "2, 3, 4, 6" },
       says: "A colony five years old or more has up to eight habitual foraging directions and uses about three to five of them on a day, four on average, and not the same ones each day. Patrollers settle which before the foragers go out, and foragers go the ways the patrollers went. Here the colony has six directions and uses four each day, the same number whichever colony is shown. Which four is settled by chance at sunrise, and the trail patrollers walk out along them. How real patrollers settle on them is not in the model.", sources: ["gordon1995", "gordonKulig1996", "greene2007"] },
-    { id: "seedStandsFor", value: 5, unit: "real seeds per seed drawn", grade: U, set: true, says: "A seed drawn on the ground stands for five real seeds, whichever colony is shown. An ant that stands for five carries all of it home. With every ant shown, an ant carries home one of the five and looks for a different seed next time, and the seed drawn is gone when five ants have each had one. So the ground is emptied at the same rate, counted in real ants, at either scale. A decision for this page, made so that the two colonies shown forage alike." },
+    { id: "seedStandsFor", value: 5, unit: "real seeds per seed drawn", grade: U, set: true, says: "A seed drawn on the ground stands for five real seeds, whichever colony is shown. An ant that stands for five carries all of it home. With every ant shown, an ant carries home one of the five; the seed drawn goes from that spot and the rest of what it stands for turns up close by (see seedNear), until five ants have each had one. In a pile a seed stays where it is and gets smaller. So the ground is emptied at the same rate, counted in real ants, at either scale. A decision for this page, made so that the two colonies shown forage alike." },
+    { id: "seedNear", value: 1, unit: "m", grade: U, set: true, says: "With every ant shown: how close by the rest of a seed drawn turns up when an ant has carried off one of the five it stands for. A decision for this page. A meter is far enough that the ant has to search again when it comes back to its place, as an ant that stands for five does, and near enough that the same patch of ground is being emptied." },
     { id: "takeAway", value: "none", unit: "", grade: M, set: true, lab: { options: ["none", "mound", "trail", "both"], name: "Patrollers taken away each morning", short: "Patrollers taken away", values: "none, mound, trail, both" },
       says: "An experiment done in the field: take the patrollers away as they come out. Taking away the nest mound patrollers stopped foraging in 3 of 3 trials. Taking away the trail patrollers stopped it in 4 of 5 colonies.", sources: ["gordon2002"] },
     { id: "patrollerTellsForager", value: "trail patrollers only", unit: "", grade: U, set: true, says: "Here a forager answers only a returning trail patroller, not a mound patroller. Taking away either kind stops the day (measured), but how a forager tells them apart was not found.", sources: ["gordon2002", "greene2007"] },
@@ -1283,21 +1290,38 @@ const Harvester = (() => {
     }
     _scatterSeeds(n) { for (let i = 0; i < n; i++) { const q = this._seedSpot(); this._addSeed(q.x, q.y, 0); } }
     // A seed drawn stands for five real seeds, whichever colony is shown. An ant that stands for five carries all of it
-    // off. With every ant shown, an ant carries off one of the five, and leaves that seed alone afterwards, since the
-    // one it found is gone. The seed is off the ground when the fifth has gone. So the ground is searched down at the
-    // same rate, counted in real ants, at either scale. (Until step eleven a whole seed drawn went with every ant,
-    // five times too fast, and trips were longer with every ant shown.)
+    // off. With every ant shown, an ant carries off one of the five. The one it found is gone from that spot, and the
+    // other four lie somewhere close by: the seed drawn moves to a place within a meter (seedNear), until the fifth ant
+    // takes the last and the wind uncovers another anywhere. So the ground is searched down at the same rate, counted
+    // in real ants, at either scale, and an ant that comes back to its place has to search again, as one that stands
+    // for five does. A seed in a pile stays where it is and gets smaller. (Until step eleven a whole seed drawn went
+    // with every ant, five times too fast. In steps eleven and twelve the seed stayed where it was and the ant that
+    // had taken from it passed it over, which looked as if ants walked across seeds without seeing them.)
     _takeSeed(s, a) {
-      if (--s.left > 0) { if (a && !a.manual) (s.by || (s.by = [])).push(a.id); return; }
+      if (--s.left > 0) {
+        if (s.pile) return;
+        const c = this.cells[this._cell(s.x, s.y)], i = c.indexOf(s); if (i >= 0) c.splice(i, 1);
+        const q = this._nearSpot(s.x, s.y); s.x = q.x; s.y = q.y; s.view = null;      // view: the page's note of where it is drawn
+        this.cells[this._cell(s.x, s.y)].push(s);
+        return;
+      }
       const c = this.cells[this._cell(s.x, s.y)], i = c.indexOf(s); if (i >= 0) c.splice(i, 1);
       const k = this.seeds.indexOf(s); if (k >= 0) { this.seeds[k] = this.seeds[this.seeds.length - 1]; this.seeds.pop(); }
       if (!s.pile) { const q = this._seedSpot(); this._addSeed(q.x, q.y, 0); }      // the wind uncovers another, so the ground stays as rich
     }
-    _seedNear(x, y, r, id) {      // id: the ant looking, which passes over a seed it has already had its one from
+    _nearSpot(x, y) {       // a place within seedNear of this one, on the ground shown and off the cleared mound
+      const R = this.p.seedNear;
+      for (let tries = 0; tries < 40; tries++) {
+        const t = this.rand() * 6.283, d = R * Math.sqrt(this.rand()), nx = x + Math.cos(t) * d, ny = y + Math.sin(t) * d;
+        if (Math.abs(nx) < this.w / 2 - 0.15 && Math.abs(ny) < this.h / 2 - 0.15 && Math.hypot(nx, ny) > 0.5) return { x: nx, y: ny };
+      }
+      return this._seedSpot();
+    }
+    _seedNear(x, y, r) {
       const i0 = Math.floor((x - r + this.w / 2) / CELL), i1 = Math.floor((x + r + this.w / 2) / CELL), j0 = Math.floor((y - r + this.h / 2) / CELL), j1 = Math.floor((y + r + this.h / 2) / CELL);
       let best = null, bd = r * r;
       for (let j = Math.max(0, j0); j <= Math.min(this.gh - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(this.gw - 1, i1); i++)
-        for (const s of this.cells[j * this.gw + i]) { const d = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y); if (d < bd && !(s.by && id !== undefined && s.by.includes(id))) { bd = d; best = s; } }
+        for (const s of this.cells[j * this.gw + i]) { const d = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y); if (d < bd) { bd = d; best = s; } }
       return best;
     }
     looseSeeds() { let n = 0; for (const s of this.seeds) if (!s.pile) n++; return n; }
@@ -1915,7 +1939,7 @@ const Harvester = (() => {
           }
           if (turn === null) { a.follow = false; this._search(a, bx, by); return; }
           this._move(a, dt, 3 * turn, 0.15, v);
-          if (this._seedNear(a.x, a.y, p.seedSense * 2, a.id)) this._search(a, bx, by);
+          if (this._seedNear(a.x, a.y, p.seedSense * 2)) this._search(a, bx, by);
           return;
         }
         const dx = a.tx - bx, dy = a.ty - by;
@@ -1927,7 +1951,7 @@ const Harvester = (() => {
         const el = this.time - a.searchT0, dx = a.cx - bx, dy = a.cy - by;
         const far = dx * dx + dy * dy > Math.pow(p.searchRadius + p.searchGrow * Math.max(0, el - p.searchStay), 2);       // it searches close by first, then wider
         this._move(a, dt, far ? 1.5 * wrap(Math.atan2(dy, dx) - a.h) : 0, p.searchTurn, v);
-        const s = this._seedNear(a.x + Math.cos(a.h) * 0.01, a.y + Math.sin(a.h) * 0.01, p.seedSense, a.id);
+        const s = this._seedNear(a.x + Math.cos(a.h) * 0.01, a.y + Math.sin(a.h) * 0.01, p.seedSense);
         if (s) this._grab(a, s, el);
         else if (el > a.giveUp || d.over) { a.searched = el; a.mem = d.over ? a.mem : null; a.state = S.HOME; }
         return;
@@ -4874,7 +4898,7 @@ function hSync() {
   for (let i = 0; i < w.seeds.length; i++) {
     const s = w.seeds[i]; let v = s.view;
     if (!v || v.fit !== c.fit) v = s.view = { x: hX(s.x), y: hY(s.y), amount: 1, max: 1, rot: s.rot, variant: s.variant, fall: 0, fit: c.fit };
-    v.part = s.of ? s.left / s.of : 1;                    // with every ant shown: how much of the five real seeds it stands for is still there
+    v.part = s.of && s.pile > 0 ? s.left / s.of : 1;      // with every ant shown, a seed in a pile gets smaller as the five it stands for are carried off
     c.crumbs[i] = v;
   }
   c.bodies = w.bodies.map(b => ({ x: hX(b.x), y: hY(b.y), dir: b.h * deg, frame: Math.floor(b.walked * 40) % 8, carrying: b.carrying, t: Math.min(8, b.t / 75) }));
@@ -4923,7 +4947,7 @@ function hWhere(x, y) {         // screen place, in words, as seen from the nest
 }
 function hDrop(p, amount) {     // a pile where you tap, a few single seeds as you drag
   if (Math.hypot(hMX(p.x), hMY(p.y)) < 0.45) return;
-  hWorld().addPile(hMX(p.x), hMY(p.y), amount > 8 ? hWorld().n(amount) : 3);      // a pile is as much food for a colony of any size
+  hWorld().addPile(hMX(p.x), hMY(p.y), amount > 8 ? amount : 3);      // a seed drawn stands for five real ones whichever colony is shown, so a pile is the same heap
   lastDrop = p; hSync();
 }
 function hScatter(x, y) {
@@ -5254,6 +5278,31 @@ function hLabels(g, w) {
 // yet: the piles of seeds and rubbish beside the entrance chamber, brood under the edge of the mound, the queen.
 // The same picture stands in for the view beside one ant while that ant is underground.
 const nestC = $("nest"), nestG = nestC.getContext("2d");
+// The queen. There is no picture of a queen among the sprites, so she is the worker's own picture drawn longer, with
+// the two parts of her that differ drawn larger over it: the thorax, which held her flight muscles, and the gaster,
+// which holds her eggs (QUEEN; see merge/FACTS-tasks.md, "The queen and the young", for what is measured).
+const QUEEN = { long: 1.15, thorax: 1.5, gaster: 1.5 };     // modestly bigger than a worker, not a giant: her thorax measures about 1.3 to 1.7 times a worker's
+function drawQueen(g, img, x, y, deg, frame, scale, alpha = 1) {
+  g.save(); g.translate(x, y); g.rotate((90 - deg) * Math.PI / 180); if (alpha !== 1) g.globalAlpha = alpha;
+  const s = TILE * scale, u = s / TILE, fx = (frame % 8) * TILE;
+  g.drawImage(img, fx, 0, TILE, TILE, -s / 2, -s / 2, s, s);
+  const gw = 48 * u * QUEEN.gaster, gh = 46 * u * QUEEN.gaster;          // the gaster is rows 124 to 170 of the tile; it hangs from the waist
+  g.fillStyle = "#3a251a"; g.beginPath(); g.ellipse(0, 24 * u + gh * 0.47, gw * 0.33, gh * 0.44, 0, 0, 7); g.fill();
+  g.drawImage(img, fx + 76, 124, 48, 46, -gw / 2, 24 * u, gw, gh);
+  const tw = 26 * u * QUEEN.thorax, th = 34 * u * 1.12;                  // the thorax is rows 88 to 122
+  g.fillStyle = "#82412a"; g.beginPath(); g.ellipse(0, 5 * u, tw * 0.3, th * 0.42, 0, 0, 7); g.fill();
+  g.drawImage(img, fx + 87, 88, 26, 34, -tw / 2, 5 * u - th / 2, tw, th);
+  g.restore();
+}
+// A pupa: the shape of the ant it will be, pale and still, with no cocoon. Made once from the worker's picture.
+let pupaPic = null;
+function pupaImage() {
+  if (pupaPic) return pupaPic;
+  const c = document.createElement("canvas"); c.width = 44; c.height = 112;
+  const x = c.getContext("2d"); x.drawImage(atlas, 86, 64, 28, 108, 8, 2, 28, 108);       // the body only: its legs and antennae are folded under it
+  x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(243, 234, 212, .84)"; x.fillRect(0, 0, 44, 112);
+  return pupaPic = c;
+}
 const hash01 = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
 let nestHits = [];               // where each ant was drawn, for taps
 function nestShown() {
@@ -5336,7 +5385,7 @@ function drawNest() {
   g.globalAlpha = 0.8;
   ghost(larder); bits(larder, 0.12, 0.88, 14, "#d9a85b", 3.6, 2.3, 11);                                                    // seeds to go down
   ghost(brood); bits(brood, 0.1, 0.9, 7, "#efe6d2", 4.6, 2.4, 31);
-  if (showDeep) { ghost(queen); bits(queen, 0.62, 0.94, 12, "#efe6d2", 4.6, 2.4, 41); }
+  if (showDeep) ghost(queen);
   g.globalAlpha = 1;
   // the heap to go out: a flake for each load of rubbish and a crumb for each load of soil, as many as are waiting
   bits(side, 0.06, 0.5, Math.min(90, w.rubbish), "#e6d6ad", 4.2, 1.5, 23); bits(side, 0.3, 0.56, Math.min(60, w.soil + w.silt), "#5a4630", 2.4, 2.1, 37);
@@ -5349,11 +5398,52 @@ function drawNest() {
 
   const L = Math.max(14, Math.min(64, rw / 7.3)), sc = L / ANT_LEN * SPRITE_K;             // an ant is about a centimeter long
   const L2 = Math.max(13, Math.min(30, restH * 0.3, L)), sc2 = L2 / ANT_LEN * SPRITE_K;
-  if (showDeep) drawAnt(g, atlas, queen.x + queen.w * (queen.h < 76 ? 0.5 : 0.26), queen.y + queen.h * 0.58, 20, 0, sc2 * 1.9, false, 0.85);       // the queen, bigger than her workers
+  // The queen's room: a still picture, since the page works none of it out. The queen, larger than a worker; the
+  // young at their three ages, eggs, larvae and pupae, each kind in its own heap; and a few of the workers that tend them.
+  const young = [];
+  if (showDeep) {
+    const q = queen, lw = q.h < 76, Lw = Math.max(Math.min(L2, q.h * 0.42), Math.min(44, q.h * 0.27)), k = Lw / ANT_LEN * SPRITE_K, floor = q.y + q.h - 6;      // in a tall room they are drawn larger, to be seen
+    const at = lw ? { queen: 0.47, eggs: 0.6, larvae: 0.73, pupae: 0.89 } : { queen: 0.2, eggs: 0.4, larvae: 0.6, pupae: 0.83 }, mid = q.y + q.h * (lw ? 0.5 : 0.56);
+    g.globalAlpha = 0.9; g.lineWidth = 0.6;
+    for (let i = 0; i < 16; i++) {                           // eggs: tiny, white, in a clump
+      const u = hash01(i * 3 + 41), v = hash01(i * 7 + 43);
+      g.fillStyle = "#f7f2e4"; g.strokeStyle = "rgba(90, 66, 34, .5)"; g.beginPath(); g.ellipse(q.x + q.w * at.eggs + (u - 0.5) * Lw * 0.7, floor - v * Lw * 0.35 * (1 - (2 * u - 1) ** 2) - 1, Math.max(1.3, Lw * 0.07), Math.max(0.9, Lw * 0.045), u * 3, 0, 7); g.fill(); g.stroke();
+    }
+    for (let i = 0; i < 7; i++) {                            // larvae: white grubs with no legs, small ones and big ones
+      const u = hash01(i * 3 + 51), v = hash01(i * 7 + 53), r = Lw * (0.14 + 0.2 * hash01(i * 5 + 57)), x = q.x + q.w * at.larvae + (u - 0.5) * Lw * 1.5, y = floor - r * 0.5 - v * Lw * 0.25;
+      g.save(); g.translate(x, y); g.rotate((u - 0.5) * 1.2);
+      g.fillStyle = "#f3ecd9"; g.strokeStyle = "rgba(90, 66, 34, .55)";      // shaped like a crookneck squash: a fat body, a narrow bent neck, a very small head
+      g.beginPath(); g.ellipse(r * 0.82, -r * 0.3, r * 0.42, r * 0.24, -0.75, 0, 7); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(0, 0, r, r * 0.52, 0, 0, 7); g.fill(); g.stroke();
+      g.beginPath(); g.arc(r * 1.1, -r * 0.6, r * 0.13, 0, 7); g.fill(); g.stroke();
+      g.strokeStyle = "rgba(90, 66, 34, .22)"; g.beginPath(); for (const t of [-0.5, -0.1, 0.3]) { g.moveTo(t * r, -r * 0.42); g.lineTo(t * r, r * 0.42); } g.stroke();
+      g.restore();
+    }
+    const pup = pupaImage(), ph = Lw * 0.95, pw = ph * 44 / 112;
+    for (let i = 0; i < 4; i++) {                            // pupae: pale, still, the shape of the ant to come
+      const x = q.x + q.w * at.pupae + (i - 1.5) * pw * 1.35, tilt = (hash01(i * 3 + 61) - 0.5) * 0.7;
+      g.save(); g.translate(x, floor - ph * 0.5); g.rotate(tilt); g.drawImage(pup, -pw / 2, -ph / 2, pw, ph); g.restore();
+    }
+    g.globalAlpha = 1;
+    // two or three workers among the young, and the queen
+    for (let i = 0; i < (lw ? 2 : 3); i++) {
+      const x = q.x + q.w * (i === 0 ? (at.eggs + at.larvae) / 2 : i === 1 ? (at.larvae + at.pupae) / 2 : (at.queen + at.eggs) / 2) + Math.sin(now * 0.3 + i * 2) * 1.2, y = (lw ? mid - Lw * 0.1 : floor - Lw * (i === 2 ? 0.7 : 1.75)) + Math.cos(now * 0.27 + i) * 1.2;      // above the heaps and their names; one beside the queen
+      drawAnt(g, atlas, x, y, 250 + 40 * hash01(i + 71), Math.floor(now * 2 + i) % 8, k, false, 0.85);
+    }
+    drawQueen(g, atlas, q.x + q.w * at.queen, mid + (lw ? 0 : Lw * 0.1), 15, 0, k * QUEEN.long, 0.95);
+    if (!lw) young.push(["the queen", at.queen, mid - Lw * 0.95], ["eggs", at.eggs, floor - Lw * 0.62], ["larvae", at.larvae, floor - Lw * 0.62], ["pupae", at.pupae, floor - Lw * 1.08]);
+  }
   const mine = a => inAnt && a.id === ant3d.id;
   let me = null;                                             // the ant you are following is drawn last, on top of the others
+  // the glow round a waiting forager that has just met ants coming in: a soft light that fades at its edge (it was a
+  // flat disk, which read as a yellow plate under the ant)
+  const halo = (x, y, r, glow) => {
+    const gr = g.createRadialGradient(x, y, r * 0.15, x, y, r);
+    gr.addColorStop(0, `rgba(255, 208, 112, ${0.7 * glow})`); gr.addColorStop(0.6, `rgba(255, 196, 92, ${0.32 * glow})`); gr.addColorStop(1, "rgba(255, 196, 92, 0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  };
   const paint = (a, x, y, dir, len, scale, seed, glow) => {
-    if (glow > 0.05) { g.fillStyle = `rgba(255, 196, 92, ${0.55 * glow})`; g.beginPath(); g.arc(x, y, len * (0.2 + 0.36 * glow), 0, 7); g.fill(); }
+    if (glow > 0.05) halo(x, y, len * (0.42 + 0.34 * glow), glow);
     drawAnt(g, atlas, x, y, dir, Math.floor(now * 2 + a.id) % 8, scale, seed);
   };
   const put = (a, x, y, dir, len, scale, seed, glow) => {
@@ -5440,21 +5530,27 @@ function drawNest() {
   g.font = "600 10.5px JetBrains Mono, monospace"; g.textBaseline = "alphabetic"; g.shadowColor = "rgba(20, 12, 4, .8)"; g.shadowBlur = 3;
   words(narrow ? `out: ${outF} foragers, ${outP + outM} others` : `outside: ${outF} ${outF === 1 ? "forager" : "foragers"}, ${outP} ${outP === 1 ? "patroller" : "patrollers"}, ${outM} nest maintenance` + (colonyTime ? " (colony time: not shown)" : ""), W - 10, top + 15, "right");
   words(narrow ? "brood" : "brood warms here", brood.x - 6, brood.y + 13, "right", true);
-  words(narrow ? "ENTRANCE CHAMBER" : "ENTRANCE CHAMBER · about 7 cm long", rx + 4, ry - 7);
+  words(narrow ? "ENTRANCE CHAMBER" : "ENTRANCE CHAMBER · about 7 cm long · ants to scale", rx + 4, ry - 7);
   const beside = narrow ? `rubbish ${w.rubbish} · soil ${w.soil + w.silt}` : `to go out: rubbish ${w.rubbish} · soil ${w.soil + w.silt}` + (w.silt ? " (silt from the rain)" : "");
   words(beside, Math.min(side.x + 2, W - 6 - g.measureText(beside).width), side.y - 6);
   const turned = hTurned(w), gone = turned.filter(c => c.from === "maint").length, under = `nest maintenance ${tidying}` + (gone ? ` · ${gone} went foraging today` : "");
   if (!narrow) words(under, Math.min(side.x + 2, W - 6 - g.measureText(under).width), side.y + side.h + 13, "left", true);
   words(narrow ? "seeds" : "seeds to go down", larder.x + larder.w - 2, larder.y - 6, "right", true);
-  const tally = `waiting ${waiting} · putting down seeds ${busy}` + (meetOn && !colonyTime ? ` · meetings in the last minute ${metLately}` : ""), key = meetOn ? "line: two ants that have just met" : "glow: has just met ants coming in";
+  const tally = `waiting ${waiting} · putting down seeds ${busy}` + (meetOn && !colonyTime ? ` · meetings in the last minute ${metLately}` : ""), key = meetOn ? "line: two ants that have just met" : "glow: a waiting forager that has just met ants coming in";
   words(tally, rx + 4, ry + rh + 15);
-  if (!colonyTime && W - 10 - g.measureText(key).width > rx + 18 + g.measureText(tally).width) words(key, W - 10, ry + rh + 15, "right", true);
-  words(narrow ? "JUST BELOW" : "JUST BELOW · where the outside workers rest", rooms.rest.x + 4, restY - 7);
+  // the key sits beside the count, by the chamber it is about, with a sample of the glow
+  const keyX = rx + 4 + g.measureText(tally).width + 34, keys = [key, meetOn ? key : "glow: has just met ants coming in"].filter(t => keyX + g.measureText(t).width < W - 8);
+  if (!colonyTime && keys.length) {
+    if (!meetOn) { g.shadowBlur = 0; halo(keyX - 12, ry + rh + 11, 10, 1); g.shadowBlur = 3; }
+    words(keys[0], keyX, ry + rh + 15, "left", true);
+  }
+  words(narrow ? "JUST BELOW" : L2 < L * 0.8 ? "JUST BELOW · where the outside workers rest · drawn smaller" : "JUST BELOW · where the outside workers rest", rooms.rest.x + 4, restY - 7);
   const named = (q, t, dim) => { if (low(q)) words(t, q.x + 10, q.y + q.h / 2 + 4, "left", dim); else words(t, q.x + q.w / 2, q.y + 16, "center", dim); };
   named(rooms.rest, `${short ? rooms.rest.brief : rooms.rest.name} ${deep}`); named(rooms.patrol, `${short ? rooms.patrol.brief : rooms.patrol.name} ${resting}`);
   if (showDeep) {
     words(narrow ? "DEEPER · not to scale" : "DEEPER IN THE NEST · not to scale", rooms.store.x + 4, dy - 7);
     named(rooms.store, `${narrow ? "seeds" : "seed store"} ${Math.round(full * 100)}%${narrow ? "" : " full"}`); named(queen, narrow ? "queen" : "queen and young", true);
+    if (queen.h >= 110) { g.font = "600 9.5px JetBrains Mono, monospace"; for (const [t, u, y] of young) words(t, queen.x + queen.w * u, y, "center", true); g.font = "600 10.5px JetBrains Mono, monospace"; }
   } else if (!narrow) words("the seed store, the queen and the young are deeper ↓", cx + tw / 2 + 10, H - (H - bottom) - 6, "left", true);
   words(narrow ? "Dashed: real, but not on this page yet" : "Dashed rooms are real, but this page does not work them out yet.", showDeep || narrow ? cx : 10, bottom - 6, showDeep || narrow ? "center" : "left", true);
   g.shadowBlur = 0;
@@ -5556,7 +5652,7 @@ function harvesterPrompt() {
 
 How your ants work on this page. Describe these as your ants' habits:
 - Soon after sunrise a few nest mound patrollers come out and look round the entrance. When they come back, trail patrollers go out, first round the mound, then along the directions I shall forage in that day. A real colony five years old or more has up to eight habitual directions and uses about three to five of them on a day, four on average, and not the same ones each day; the patrollers settle which before the foragers go out, and foragers go the ways the patrollers went (Gordon 1995; Gordon & Kulig 1996; Greene & Gordon 2007). On this page I have six directions and use ${p.dayDirs} of them each day; which ones is settled by chance at sunrise, and how real patrollers settle it is not in the model. My foragers go out only after trail patrollers come back safely. If the patrollers don't come back, nobody forages that day.
-- A forager walks out to a place, searches there until it finds one seed, and carries it home. It goes back to about the same place next time. Seeds lie scattered singly, so there are no scent trails. Only a pile that the Anteater drops gets a trail. Each seed drawn on the page stands for five real seeds${p.standIn === 1 ? ": with every ant shown, an ant carries home one of the five and looks for a different seed next time, and the seed drawn gets smaller and is gone when five ants have each had one" : ", and an ant shown, which stands for five ants, carries all of it home"}.
+- A forager walks out to a place, searches there until it finds one seed, and carries it home. It goes back to about the same place next time. Seeds lie scattered singly, so there are no scent trails. Only a pile that the Anteater drops gets a trail. Each seed drawn on the page stands for five real seeds${p.standIn === 1 ? ": with every ant shown, an ant carries home one of the five, and the rest of what the seed drawn stands for turns up close by, within a meter; in a pile the seed drawn stays and gets smaller" : ", and an ant shown, which stands for five ants, carries all of it home"}.
 - Coming home, a forager goes down the tunnel into the entrance chamber, a room about 7 cm long just under the mound, and puts its seed down. Foragers waiting there touch antennae with each one that comes in with a seed, and first thing in the morning with each trail patroller that comes back. A forager that has not been out yet today waits there, and goes out when it has had enough such meetings close together${p.leaveRule === "rate" ? "" : p.leaveAt === 1 ? " (one is enough, as this colony is set)" : ` (${p.leaveAt} within about ${p.exciteLife} seconds, as this colony is set)`}. One meeting is not enough, and slow ones do not add up: when beads that smelled of patrollers were dropped into a nest 10 seconds apart, foraging started, and 45 seconds apart it hardly did (Greene & Gordon 2007b). The number itself is this page's guess.${p.leaveRule === "rate" ? "" : ` A forager that has already been out this morning is quicker about it. It comes up from putting its seed down and waits only ${p.stay[0]} to ${p.stay[1]} seconds. Each ant it meets coming in from outside has ${p.leaveAgain === 0.5 ? "an even chance" : "a chance of " + Math.round(p.leaveAgain * 100) + " in 100"} of sending it out again. If none does, it most often goes back down, and comes up to try again in under a minute; about ${Math.round(p.leaveAlone * 10)} times in 10 it goes out all the same. In films of real entrance chambers some foragers went out having met nobody, though meetings in the tunnel could not be seen; how often is this page's guess. In those films about a third of the ants that came up went back down without going out, and most went one way or the other within 20 seconds (Pless et al. 2015; Davidson et al. 2016). The waiting times are from those films; the even chance is this page's reading of them.`} So the more foragers come back with seeds, the more go out; when food is scarce, trips are long, few come back, more foragers go back down, and fewer are out. When nobody at all has come in for some minutes (up to five), the foragers stay below for a good while: with returning foragers held back, a real entrance chamber emptied over four or five minutes (Pinter-Wollman et al. 2013). No ant decides any of this, and neither do you: it is how you think.
 - Nest maintenance workers keep the inside of the nest in repair, and twice a day they carry things out: loose soil soon after sunrise, before foraging begins, and the morning's rubbish (mostly seed husks) as the morning ends. Soil is put down a few centimeters from the entrance; rubbish goes to the midden, a heap on the mound. Each trip takes well under two minutes. The more there is waiting to be carried, the sooner an idle worker takes up a load, so a big heap draws out more workers. That last rule is this page's guess.
 - My ants change task one way only. A new ant comes up from inside the nest as a nest maintenance worker. A nest maintenance worker may become a patroller or a forager, a patroller may become a forager, and a forager never goes back. When the Anteater drops a pile of seeds and foragers come in along its scent trail, the idle nest maintenance workers and resting patrollers that meet enough of them, close together, go out as foragers themselves. A pile close to the nest, or one that is kept topped up, draws more of them. At sunrise a lost patroller's place is taken by a nest maintenance worker, and that one's place by an ant from inside. Which way ants change is measured (Gordon 1989). How many meetings it takes is this page's guess.

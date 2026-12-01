@@ -727,14 +727,20 @@ test("the night is skipped once: a second skip before sunrise does nothing, and 
 
 // ---------- the search, the same at either scale (merge/STEP11.md) ----------
 test("a seed drawn stands for five real seeds and the colony uses four of its six directions a day, so trips are as long with every ant shown", () => {
-  // a seed: all of it goes with an ant that stands for five; with every ant shown it takes five ants, no ant twice
+  // a seed: all of it goes with an ant that stands for five; with every ant shown it takes five loads, and after each the rest turns up close by
   const five = new World(3, { layPerDay: 0 }), one = new World(3, { layPerDay: 0, standIn: 1 });
   assert(five.seeds.every(q => q.left === 1) && one.seeds.every(q => q.left === 5) && five.seeds.length === one.seeds.length, "a seed drawn should stand for five real seeds at either scale");
-  const q = one.seeds[0], n0 = one.seeds.length, a = one.ants.find(x => x.role === "forager"), b = one.ants.filter(x => x.role === "forager")[1];
+  const q = one.seeds[0], n0 = one.seeds.length, a = one.ants.find(x => x.role === "forager"), x0 = q.x, y0 = q.y;
   one._takeSeed(q, a);
-  assert(q.left === 4 && one.seeds.includes(q) && one._seedNear(q.x, q.y, 0.01, a.id) !== q && one._seedNear(q.x, q.y, 0.01, b.id) === q, "an ant that has had its one from a seed should pass it over, and another ant should find it");
-  for (let i = 0; i < 4; i++) one._takeSeed(q, one.ants.filter(x => x.role === "forager")[i + 1]);
-  assert(!one.seeds.includes(q) && one.seeds.length === n0, "the fifth ant should take the last of it, and the wind uncover another");
+  const hop = Math.hypot(q.x - x0, q.y - y0);
+  assert(q.left === 4 && one.seeds.includes(q) && hop > 0 && hop <= one.p.seedNear + 1e-9 && one._seedNear(q.x, q.y, 0.001) === q && one._seedNear(x0, y0, 0.001) !== q,
+    `with every ant shown, a seed an ant has taken from should go from that spot and turn up within a meter: it moved ${hop.toFixed(2)} m`);
+  for (let i = 0; i < 4; i++) one._takeSeed(q, a);
+  assert(!one.seeds.includes(q) && one.seeds.length === n0, "the fifth load should be the last of it, and the wind uncover another");
+  // in a pile a seed stays where it is, and the same ant may come back to it
+  const pile = one.addPile(2, 2, 45), ps = one.seeds.find(x => x.pile === pile), px = ps.x;
+  one._takeSeed(ps, a); one._takeSeed(ps, a);
+  assert(ps.left === 3 && ps.x === px && one.seeds.includes(ps) && one._seedNear(ps.x, ps.y, 0.001) === ps, "a seed in a pile should stay where it is as it is carried off");
   const whole = five.seeds[0]; five._takeSeed(whole, five.ants[0]);
   assert(!five.seeds.includes(whole), "an ant that stands for five should carry the whole seed off");
   // the day's directions: four of six, at either scale, and not the same four every day

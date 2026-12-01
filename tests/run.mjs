@@ -432,6 +432,32 @@ await test("harvester ants: the night is skipped once and the next day dawns; a 
   return `the readout went ${s.said[0]} ... ${s.said.at(-1)}; searching ants were drawn turning ${Math.round(100 * s.drawn / s.headed)}% as much as they head`;
 });
 
+await test("harvester ants: a dropped pile is the same heap whichever colony is shown, and the nest picture draws the queen's room", async () => {
+  const s = await run(`setEngine("harvester"); const out = {};
+    for (const scale of [5, 1]) {
+      hSetScale(scale); const w = colony.world, n0 = w.seeds.length;
+      hDrop({ x: hX(1.5), y: hY(0.5) }, 45); const pile = w.seeds.filter(q => q.pile > 0);
+      out[scale] = { seeds: w.seeds.length - n0, loads: pile.reduce((t, q) => t + q.left, 0) * w.p.standIn / 5, piles: w.piles().length };
+      // with every ant shown, a loose seed that an ant takes from goes from its spot; one in a pile stays and is drawn smaller
+      if (scale === 1) {
+        const loose = w.seeds.find(q => !q.pile), x0 = loose.x, a = w.ants.find(a => a.role === "forager"); w._takeSeed(loose, a);
+        const inPile = pile[0], px = inPile.x; w._takeSeed(inPile, a); hSync();
+        out.moved = Math.hypot(loose.x - x0, 0) > 0; out.stays = inPile.x === px; out.parts = [loose.view.part, +inPile.view.part.toFixed(2)];
+      }
+    }
+    // the nest picture, at a size that shows the deep rooms
+    hSetScale(5); setView("nest"); const row = document.querySelector(".colony-row"); row.classList.add("full"); resize(); hSync(); render(); nestFrame();
+    const cv = $("nest"), g = cv.getContext("2d"), d = cv.width / cv.clientWidth;
+    out.nest = { w: cv.clientWidth, h: cv.clientHeight, pupa: !!pupaPic, queen: QUEEN.long > 1 && QUEEN.gaster > 1 };
+    row.classList.remove("full"); resize(); setView("ground");
+    return out;`);
+  assert(s[5].seeds === 45 && s[1].seeds === 45 && s[5].loads === s[1].loads && s[5].piles === 1 && s[1].piles === 1, "a pile should be 45 seeds drawn and as many real seeds at either scale: " + JSON.stringify([s[5], s[1]]));
+  assert(s.moved && s.stays && s.parts[0] === 1 && s.parts[1] === 0.8, "a loose seed should move and stay whole; a pile seed should stay and be drawn a fifth smaller: " + JSON.stringify(s));
+  assert(s.nest.pupa && s.nest.queen && s.nest.w > 600, "the queen's room should have been drawn: " + JSON.stringify(s.nest));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `a pile of 45 seeds drawn stands for ${s[5].loads * 5} real seeds at either scale; the queen's room was drawn at ${s.nest.w} by ${s.nest.h}`;
+});
+
 await test("harvester ants: Aunt Hillary is told what the colony is doing, and every fact she is given names its source", async () => {
   const s = await run(`${HSTEP} setEngine("harvester"); antTime(2 * 3600);
     ai.provider = "claude"; let got = null; sampleFn = async msgs => { got = msgs[0].content; return { text: "My foragers go out only when patrollers come back safely (Gordon 2002). A trip takes about 13 minutes (Beverly et al. 2009)." }; };
@@ -848,7 +874,7 @@ await test("harvester ants: Every ant shows the whole outside workforce, which f
   assert(s.before.ants === 138 && s.before.pressed === "true/false" && s.before.rule === "meetings", JSON.stringify(s.before));
   assert(s.big.ants === 690 && s.big.foragers === 600 && s.big.standIn === 1 && s.big.rule === "meetings" && s.big.pressed === "false/true" && s.big.slider === "800" && s.big.shown === "690" && s.big.maxa >= 700, JSON.stringify(s.big));
   assert(/every ant that works outside shown: about 700/.test(s.big.tip), s.big.tip);
-  assert(s.run1.departures > 150 && s.run1.out > 100 && s.run1.drawn === s.run1.out && s.run1.pile === 225, "it should be foraging by 6:45, and a pile should be five times as many seeds: " + JSON.stringify({ ...s.run1, feels: 0, story: 0 }));
+  assert(s.run1.departures > 150 && s.run1.out > 100 && s.run1.drawn === s.run1.out && s.run1.pile === 45, "it should be foraging by 6:45, and a pile should be the same 45 seeds drawn, each standing for five: " + JSON.stringify({ ...s.run1, feels: 0, story: 0 }));
   assert(/which is every one of my ants that works outside/.test(s.run1.feels) && s.run1.prompt && /It goes out when it has met 2 ants coming in from outside|has an even chance of sending it out again/.test(s.run1.story), s.run1.feels + " / " + s.run1.story);
   assert(s.byRate.prompt && /the likelier it is to be the next to go/.test(s.byRate.story), "a colony given the rate rule should say so: " + JSON.stringify(s.byRate));
   assert(s.kept.ants === 690 && s.kept.standIn === 1 && s.kept.rule === "meetings", "New ground should keep the size chosen: " + JSON.stringify(s.kept));

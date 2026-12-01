@@ -86,10 +86,51 @@ All from Gordon 2025 unless marked, and all measured, by digging up nests and by
 - **Where exterior workers sleep.** They spend the night in chambers just below the entrance chamber.
 - **Seeds.** Stored deep, in chambers with few connections, for at least 9 to 12 months. Interior workers carry food down from the entrance chamber quickly.
 - **Brood.** In the morning brood is carried up to chambers at the edge of the mound, just under the surface, where it warms as the sun gets higher. On a sunny summer day those chambers fill with larvae and pupae. Open one and workers rush the brood down.
-- **The queen.** When a nest was dug up she was with the youngest brood, the eggs and tiny larvae, among new and older workers. Where she is on an ordinary day is not known. **Unchecked** beyond that.
+- **The queen.** When a nest was dug up she was with the youngest brood, the eggs and tiny larvae, among new and older workers. Where she is on an ordinary day is not known. **Unchecked** beyond that. More was read for step thirteen: see "The queen and the young" below.
 - **What nest maintenance workers do down there.** Repair and keep up the chambers, plaster the walls with moist soil that dries hard, and pile dry discarded soil near the entrance. When summer rain floods a nest, more ants do nest maintenance. (Wagner et al. 1998)
 
 For comparison only, another species: in the Florida harvester ant, *P. badius*, foragers are found only in the top 15 cm, seeds are stored 30 to 80 cm down, nearly all brood and its carers are in the deepest part, and a class of "transfer workers" carries seeds down and dug soil up, and later become foragers. (Tschinkel & Hanley 2017; Tschinkel 2004) Nobody has shown this layering in *P. barbatus*.
+
+## The queen and the young
+
+Added 1 December, step thirteen. Ken asked whether the queen should look different and whether her room in the nest picture could be better. Read by a helper. Gordon 1992 and 1991 are scans, read from the page images; Wildermuth & Davis 1931, MacKay 1981 and Wheeler & Wheeler 1952 from the Internet Archive's text; Cole 1968's measurements at second hand, from AntWiki.
+
+**The queen**
+
+| What | Value | Grade | Source |
+|---|---|---|---|
+| How many | one. "The colony consists of one queen"; she is "merely a mated female that has discarded her wings" | measured | Wildermuth & Davis 1931 |
+| Her size | about 11.6 mm long (Smith 1858, "5 1/2 lines"). Thorax 3.80 to 3.81 mm against a worker's 2.24 to 2.89; head about as long as a worker's and somewhat wider (2.93 to 3.01 mm against 2.05 to 2.70) | measured, at second hand | Cole 1968, quoted by AntWiki |
+| A worker's length | the sources disagree: "a fourth to a half inch" (Wildermuth & Davis 1931); "usually about 10 mm" (Mackay & Mackay 2002, by AntWiki) | measured, loosely | |
+| Her shape and color | larger than workers, with a higher thorax, which held her flight muscles, and a larger gaster; the color of the workers | measured | Wildermuth & Davis 1931; Smith 2023 |
+| How long she lives | 20 to 30 years, taken to be the colony's age, since colonies do not seem to take new queens. From a yearly count of about 300 mapped colonies since 1985. Nobody has watched one queen | derived | Gordon 1991; Ingram et al. 2013 |
+| Where she is | dug-up nests: "near the queen, at the bottom of the nest, at a depth of 1.5-2 m", with most of the brood and new workers; "with the youngest brood, eggs and tiny larvae, as well as callows and workers. I do not know how the lower chambers are used in ordinary conditions." In laboratory nests there is a chamber "where the queen tends to stay" | measured, under the disturbance of digging | Gordon 1992; Gordon 2025 |
+| A chamber of her own, a retinue | not found. In three other *Pogonomyrmex* queens "do not reside in any special 'queen chamber'" (MacKay 1981) | **unchecked** | |
+| Eggs she lays in a day | not found for any harvester ant. A founding queen's first cluster is about 50 | **unchecked** | Wildermuth & Davis 1931 |
+
+**The young**
+
+| What | Value | Grade | Source |
+|---|---|---|---|
+| Eggs | "about half the size of a pinhead... shaped like capsules, and are iridescent milky white... usually found clustered together" | measured | Wildermuth & Davis 1931 |
+| Larvae | "cream colored and are shaped like crooknecked squashes, the smaller crooked portion ending in a very small head"; full-grown "about one-fourth of an inch"; body hairs "moderately numerous" | measured | Wildermuth & Davis 1931; Wheeler & Wheeler 1952 |
+| Pupae | "about the same size as the adults but are a pale cream color and have the legs and feelers or antennae folded on the underside"; no cocoon | measured | Wildermuth & Davis 1931; Olsen 1934 for the subfamily |
+| New workers | light-colored for 2 to 3 days | measured | Gordon 2025 |
+| Egg to worker | about 6 weeks; 40.8 ± 0.8 days for a founding queen's first workers at 30 °C in the laboratory | measured | Gordon 1991; Johnson 1998 |
+| How many | about 2,000 young in a large colony in midsummer; one colony of four years had 2,102 larvae, 2,130 pupae and 2,275 new workers | measured | Gordon & Kulig 1996; Gordon 1992 |
+| Where | pupae and larger larvae packed into chambers apart from the queen, with new workers; larvae and pupae carried up under the mound's edge on warm late mornings | measured, under the disturbance of digging | Gordon 2025 |
+| Who tends them | young workers, in the brood chambers; not counted | measured (stated) | Ingram et al. 2016 |
+| When in the year | present in every July and August digging. The year's calendar was not found for this species | **unchecked** | Gordon 1992 |
+
+**Seeds inside** (for the room of seeds to go down)
+
+- Foragers "bring in seeds, drop them in the entrance chamber, and then... go out on another foraging trip". Dropped loads were picked up by "other unmarked ants, coming up from below"; sometimes one took a seed from a forager's jaws. Chambers beside the entrance chamber "often contain piles of seeds or rubbish"; "When foraging activity ends, there are still seeds piled up" there. (Gordon 2025; 19 entrances dug, 8 colonies watched by videoscope.) **Measured**, as what happens.
+- How many seeds wait, for how long, and how many ants carry them: **not measured** in that paper or any other found.
+- Another species only, *P. badius*: marked seeds 15 minutes old were only in the top chamber; an hour old, partly in three deeper ones; "Within hours to a day, most of the seeds... come to reside in seed chambers more than 30 cm below the surface", carried in stages by "transfer workers", 23% of the colony, which later become foragers (Tschinkel, Rink & Kwapich 2015; Tschinkel & Hanley 2017).
+
+**A caution about colony size.** The helper found that the "10,000 to 12,000 workers" of a mature colony is credited to MacKay 1981, a study of other species, and that no *P. barbatus* colony of known age five or more has been counted; the largest counted, at four years, had 10,723 workers. Not acted on; noted here for the next pass over the guides.
+
+**What is drawn.** The queen's room is a still picture with a dashed edge. The queen is the worker's picture, 1.15 times as long, with the thorax drawn 1.5 times as wide and the gaster 1.5 times as large (`QUEEN` in `src/harvester-page.js`); the measurements give a thorax 1.3 to 1.7 times a worker's. Eggs, larvae and pupae are drawn each in its own heap with its name, as described above, and two or three workers with them. That the three ages lie in one room with the queen is the picture's shorthand: in dug-up nests the larger larvae and the pupae were in other chambers.
 
 ## The order of tasks in an ant's life
 
@@ -324,6 +365,11 @@ Still to read: Gordon's book *Ants at Work* (1999), which Ken says discusses rul
 Read for me by a helper that fetched the page and reported back; I have not checked these lines against the text myself:
 
 - Gordon 2025. Nest entrance architecture and the regulation of foraging activity in desert harvester ants. *Ecology and Evolution* 15: e72122. https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562 (full text)
+- Gordon 1992. How colony growth affects forager intrusion between neighboring harvester ant colonies. *Behavioral Ecology and Sociobiology* 31: 417. https://web.stanford.edu/~dmgordon/previous/Gordon1992Growth.pdf (a scan; the passages on dug-up nests read by a helper from the page images)
+- Wildermuth & Davis 1931. The red harvester ant and how to subdue it. *USDA Farmers' Bulletin* 1668. https://archive.org/details/redharvesteranth00wild (read by a helper from the archive's text; an Arizona colony, and *P. rugosus* was then counted as a form of this species)
+- Johnson 1998. *Insectes Sociaux* 45: 255. Ingram, Pilko, Heer & Gordon 2013. *Journal of Animal Ecology* 82: 540. https://web.stanford.edu/~dmgordon/old2/IngramGordon2013.pdf (read by a helper)
+- Cole 1968 and Mackay & Mackay 2002, at second hand from AntWiki, https://www.antwiki.org/wiki/Pogonomyrmex_barbatus (a Wayback Machine copy). Smith 1858, from Plazi's transcription.
+- For *P. badius* only: Tschinkel 1999, *Ecological Entomology* 24: 222; Tschinkel, Rink & Kwapich 2015, *PLoS ONE* 10: e0139922; Tschinkel & Hanley 2017, *PLoS ONE* 12: e0188630 (read by a helper). MacKay 1981, *Psyche* 88: 25, on three other species.
 - Gordon & Hölldobler 1987. Worker longevity in harvester ants. *Psyche* 94: 341. https://groups.csail.mit.edu/mac/projects/psyche/94/94-341.html (full text; its figure and table did not come through)
 - Ingram, Gordon, Friedman, Greene, Kahler & Peteru 2016. Context-dependent expression of the foraging gene in field colonies of ants. *Proceedings of the Royal Society B* 283: 20160841. https://pmc.ncbi.nlm.nih.gov/articles/PMC5013789 (introduction, methods and the first results)
 - Sturgis, Greene & Gordon 2011. Hydrocarbons on harvester ant (*Pogonomyrmex barbatus*) middens guide foragers to the nest. *Journal of Chemical Ecology* 37: 514. https://doi.org/10.1007/s10886-011-9947-y (abstract only)
