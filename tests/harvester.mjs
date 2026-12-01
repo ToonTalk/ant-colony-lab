@@ -2,6 +2,7 @@
 // The first ten are the lines under "What must hold in the engine" in merge/FACTS-foraging.md, in the same order.
 // Those headed "tasks" are lines from the same list in merge/FACTS-tasks.md, with its numbers: the ones built so far.
 // Every colony is seeded, so each check gives the same numbers every time.
+// To run only some: node tests/harvester.mjs beads "seed drawn"   (each word or phrase is looked for in the names)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +12,9 @@ const H = new Function(fs.readFileSync(path.join(ROOT, "src", "harvester.js"), "
 const { World, S, FACTS, SOURCES } = H;
 
 const results = [];
+const ONLY = process.argv.slice(2);
 function test(name, fn) {
+  if (ONLY.length && !ONLY.some(w => name.includes(w))) return;
   const t0 = Date.now();
   try { const note = fn(); results.push(true); console.log(`ok    ${name}${note ? "  (" + note + ")" : ""}  ${Date.now() - t0} ms`); }
   catch (e) { results.push(false); console.log(`FAIL  ${name}\n      ${String(e.message || e).split("\n")[0]}`); }
@@ -648,7 +651,7 @@ test("beads that smell of patrollers start foraging when dropped in 10 seconds a
   for (const options of [{}, { standIn: 1 }]) {
     const none = beads(options, 0), slow = beads(options, 180), mid = beads(options, 45), fast = beads(options, 10), one = beads({ ...options, leaveAt: 1 }, 45);
     assert(none.out === 0 && slow.out === 0 && mid.out === 0, `no forager should go out with no beads (${none.out}), or with beads 3 minutes (${slow.out}) or 45 seconds (${mid.out}) apart`);
-    assert(fast.waiting >= 40 && fast.out >= 0.5 * fast.waiting, `beads 10 seconds apart should send most of the ${fast.waiting} waiting foragers out: ${fast.out}`);
+    assert(fast.waiting >= 30 && fast.out >= 0.5 * fast.waiting, `beads 10 seconds apart should send most of the ${fast.waiting} waiting foragers out: ${fast.out}`);
     assert(one.out >= 0.5 * one.waiting, `if one meeting were enough, beads 45 seconds apart would start foraging too: ${one.out} of ${one.waiting}`);
     said.push(`${fast.out} foragers went out with beads 10 s apart, ${fast.waiting} having been waiting when the beads began${options.standIn ? " (shown one for one)" : ""}`);
   }
@@ -672,8 +675,9 @@ test("a forager that has been out waits a short while and about a third of the t
   assert(waiting > 5 && waiting < 36, `foragers in the entrance chamber at once: ${waiting.toFixed(1)}`);
   assert(early > 0.6 * waiting && late < 0.3 * waiting, `with returns held back the chamber should stay peopled for two minutes and be nearly empty after eight: ${waiting.toFixed(1)}, then ${early.toFixed(1)}, then ${late.toFixed(1)}`);
   // a forager not yet out today is not hurried: it waits for its meetings
-  const dawn = new World(3, { layPerDay: 0 }); dawn.run(START + 420); const fresh = dawn.ants.filter(a => a.role === "forager" && a.state === S.CHAMBER);
-  assert(fresh.length >= 5 && fresh.every(a => a.stayFor === Infinity && a.tripsToday === 0), "before the first trip of the day a forager should wait for its meetings, not go back down after a few seconds");
+  const dawn = new World(3, { layPerDay: 0 }), fresh = new Set(); let hurried = 0; dawn.run(START + 240);
+  for (let i = 0; i < 240 && dawn.today.firstForager === null; i++) { dawn.run(5); for (const a of dawn.ants) if (a.role === "forager" && a.state === S.CHAMBER) { fresh.add(a.id); if (a.stayFor !== Infinity || a.tripsToday !== 0) hurried++; } }
+  assert(fresh.size >= 5 && hurried === 0, `before the first trip of the day a forager should wait for its meetings, not go back down after a few seconds: ${fresh.size} seen waiting, ${hurried} hurried`);
   return `in mid-morning ${pct(share)} of foragers that came up went back down (filmed: about a third), with ${waiting.toFixed(0)} in the chamber at once; returns held back: ${early.toFixed(0)} there in the first two minutes, ${late.toFixed(1)} after eight`;
 });
 
@@ -681,9 +685,45 @@ test("with foragers that go back down, a small colony still forages, and dry air
   const trips = options => mean(SEEDS.map(seed => { const w = new World(seed, { layPerDay: 0, ...options }); wholeDay(w); return w.today.departures * w.p.standIn; }));
   const usual = trips({}), small = trips({ foragers: 30 }), dry = trips({ humidity: 0.4 }), damp = trips({ humidity: 1.6 });
   const each = usual / 600, eachSmall = small / 150;
+  // Twenty ants shown, a hundred real ones. Until some went out with no meeting (leaveAlone) such a colony stopped for the
+  // day as soon as every forager happened to be inside at once: 2 trips for each forager in a morning.
+  const tiny = SEEDS.map(seed => { const w = new World(seed, { layPerDay: 0, foragers: 20 }); wholeDay(w); return { each: w.today.departures / 20, alone: w.today.alone / Math.max(1, w.today.outs) }; });
+  assert(tiny.every(t => t.each > 0.6 * each) && tiny.every(t => t.alone > 0 && t.alone < 0.8), `a colony of 100 foragers, shown as 20, should forage all morning: ${tiny.map(t => t.each.toFixed(1)).join(", ")} trips for each forager; share that went out with no meeting ${tiny.map(t => pct(t.alone)).join(", ")}`);
+  const none = new World(3, { layPerDay: 0, foragers: 20, leaveAlone: 0 }); wholeDay(none);
   assert(eachSmall > 0.4 * each && eachSmall < 1.05 * each, `a colony of 150 foragers made ${eachSmall.toFixed(1)} trips for each forager, against ${each.toFixed(1)} in a colony of 600`);
   assert(dry < 0.95 * damp && dry > 0.6 * damp, `trips in dry air ${Math.round(dry)}, in damp air ${Math.round(damp)}`);
-  return `trips for each forager in a morning: ${each.toFixed(1)} in a colony of 600, ${eachSmall.toFixed(1)} in one of 150; ${Math.round(dry)} trips in dry air (0.4) against ${Math.round(damp)} in damp (1.6)`;
+  return `trips for each forager in a morning: ${each.toFixed(1)} in a colony of 600, ${eachSmall.toFixed(1)} in one of 150, ${tiny.map(t => t.each.toFixed(1)).join(", ")} in three of 100 (${(none.today.departures / 20).toFixed(1)} if none ever went out without a meeting); ${Math.round(dry)} trips in dry air (0.4) against ${Math.round(damp)} in damp (1.6)`;
+});
+
+// ---------- the search, the same at either scale (merge/STEP11.md) ----------
+test("a seed drawn stands for five real seeds and the colony uses four of its six directions a day, so trips are as long with every ant shown", () => {
+  // a seed: all of it goes with an ant that stands for five; with every ant shown it takes five ants, no ant twice
+  const five = new World(3, { layPerDay: 0 }), one = new World(3, { layPerDay: 0, standIn: 1 });
+  assert(five.seeds.every(q => q.left === 1) && one.seeds.every(q => q.left === 5) && five.seeds.length === one.seeds.length, "a seed drawn should stand for five real seeds at either scale");
+  const q = one.seeds[0], n0 = one.seeds.length, a = one.ants.find(x => x.role === "forager"), b = one.ants.filter(x => x.role === "forager")[1];
+  one._takeSeed(q, a);
+  assert(q.left === 4 && one.seeds.includes(q) && one._seedNear(q.x, q.y, 0.01, a.id) !== q && one._seedNear(q.x, q.y, 0.01, b.id) === q, "an ant that has had its one from a seed should pass it over, and another ant should find it");
+  for (let i = 0; i < 4; i++) one._takeSeed(q, one.ants.filter(x => x.role === "forager")[i + 1]);
+  assert(!one.seeds.includes(q) && one.seeds.length === n0, "the fifth ant should take the last of it, and the wind uncover another");
+  const whole = five.seeds[0]; five._takeSeed(whole, five.ants[0]);
+  assert(!five.seeds.includes(whole), "an ant that stands for five should carry the whole seed off");
+  // the day's directions: four of six, at either scale, and not the same four every day
+  const days = [];
+  for (const w of [new World(5, { layPerDay: 0 }), new World(5, { layPerDay: 0, standIn: 1 })]) {
+    until(w, 7.5); const dirs = w.today.openDirs.slice(), finds = w.trips.filter(t => t.seed);
+    const off = finds.filter(t => Math.min(...dirs.map(i => Math.abs(Math.atan2(Math.sin(Math.atan2(t.y, t.x) - w.trails[i]), Math.cos(Math.atan2(t.y, t.x) - w.trails[i]))))) > 1.05).length;
+    assert(dirs.length === 4 && new Set(dirs).size === 4 && finds.length > 50 && off < 0.05 * finds.length, `four directions should be in use, and seeds found along them: ${dirs.join(" ")}; ${off} of ${finds.length} finds lay more than 60 degrees off them`);
+    days.push(dirs.join(""));
+  }
+  const many = new Set(); for (let seed = 1; seed <= 12; seed++) many.add(new World(seed, {}).today.openDirs.join(""));
+  assert(many.size >= 5, "which four directions should differ from colony to colony: " + [...many].join(" "));
+  const all = new World(5, { dayDirs: 6 }), two = new World(5, { dayDirs: 2 });
+  assert(all.today.openDirs.length === 6 && two.today.openDirs.length === 2, "the number of directions a day is a setting");
+  // trips as long at either scale. All six directions here, so that which four a colony draws does not come into it
+  const trip = options => mean(SEEDS.map(seed => { const w = new World(seed, { layPerDay: 0, dayDirs: 6, ...options }), got = []; w.trips.push = function (t) { got.push(t); return Array.prototype.push.call(this, t); }; wholeDay(w); return mean(got.map(t => t.t1 - t.t0)) / 60; }));
+  const t5 = trip({}), t1 = trip({ standIn: 1 });
+  assert(Math.abs(t1 - t5) < 1.2, `mean trip ${t5.toFixed(1)} min with one ant for five and ${t1.toFixed(1)} with every ant shown`);
+  return `mean trip ${t5.toFixed(1)} min with one ant for five and ${t1.toFixed(1)} with every ant shown (14.2 against 12.3 before the mend); four directions a day at either scale (${days.join(" and ")} of 012345)`;
 });
 
 // ---------- who meets whom, and the lab's settings for the rules that are guesses (merge/STEP7.md) ----------

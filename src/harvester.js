@@ -39,11 +39,13 @@ const Harvester = (() => {
     davidson2016: { cite: "Davidson et al. 2016", title: "Effect of interactions between harvester ants on forager decisions. Frontiers in Ecology and Evolution 4: 115", link: "https://doi.org/10.3389/fevo.2016.00115" },
     greeneRate2007: { cite: "Greene & Gordon 2007b", title: "Interaction rate informs harvester ant task decisions. Behavioral Ecology 18: 451", link: "https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007.pdf" },
     greene2007: { cite: "Greene & Gordon 2007", title: "How patrollers set foraging direction in harvester ants. American Naturalist 170(6)", link: "https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf" },
+    gordon1995: { cite: "Gordon 1995", title: "The development of an ant colony's foraging range. Animal Behaviour 49: 649", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1995.pdf" },
+    gordonKulig1996: { cite: "Gordon & Kulig 1996", title: "Founding, foraging, and fighting: colony size and the spatial distribution of harvester ant nests. Ecology 77: 2393", link: "https://web.stanford.edu/~dmgordon/previous/GordonKulig1996.pdf" },
     nova2022: { cite: "Nova et al. 2022", title: "Individual variation does not regulate foraging response to humidity in harvester ant colonies. Frontiers in Ecology and Evolution 9: 756204", link: "https://par.nsf.gov/servlets/purl/10389247" },
-    pinter2013: { cite: "Pinter-Wollman et al. 2013", title: "Harvester ants use interactions to regulate forager activation and availability. Animal Behavior", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" },
+    pinter2013: { cite: "Pinter-Wollman et al. 2013", title: "Harvester ants use interactions to regulate forager activation and availability. Animal Behaviour", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" },
     prabhakar2012: { cite: "Prabhakar et al. 2012", title: "The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670", link: "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" },
     roeder2022: { cite: "Roeder et al. 2022", title: "Thermal tolerance regulates foraging behavior of ants. Ecological Entomology", link: "https://doi.org/10.1111/een.13118" },
-    schafer2006: { cite: "Schafer et al. 2006", title: "Forager activation and food availability in harvester ants. Animal Behavior", link: "https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200" },
+    schafer2006: { cite: "Schafer et al. 2006", title: "Forager activation and food availability in harvester ants. Animal Behaviour", link: "https://www.sciencedirect.com/science/article/abs/pii/S0003347206000200" },
     wu1989: { cite: "Wu 1989", title: "Home range orientation of the harvester ant Pogonomyrmex barbatus. Bulletin of the Institute of Zoology, Academia Sinica 28: 87", link: "https://zoolstud.sinica.edu.tw/Journals/28.2/87.pdf" },
   };
 
@@ -132,6 +134,7 @@ const Harvester = (() => {
     { id: "meetChance", value: 0.5, unit: "chance", grade: U, set: true, says: "Chance that a forager waiting in the entrance chamber touches antennae with one patroller coming in, or with a bead that smells of one. Also used for an ant resting inside and a forager coming in along a pile's scent." },
     { id: "meetForager", value: 0.2, unit: "chance", grade: D, set: true, says: "Chance that a waiting forager touches antennae with one forager coming in with its seed. Set so that in the full-size colony a waiting forager meets a returning forager about once in 11 seconds. In films of four colonies it was once in 5 to 12 seconds.", sources: ["davidson2016"] },
     { id: "leaveAgain", value: 0.5, unit: "chance", grade: D, set: true, says: "Once a forager has been out this morning, each meeting with an ant coming in from outside has this chance of sending it out again. Not measured as such. In the films, foragers that went out had met about two returning foragers, and those that went back down had met one or so, which is what an even chance gives.", sources: ["davidson2016"] },
+    { id: "leaveAlone", value: 0.2, unit: "chance", grade: U, set: true, says: "The chance that a forager that has already been out today, and that no meeting has sent out, goes out anyway when its short wait is over, instead of going back down. On film some ants went out having met nobody, though meetings in the tunnel could not be seen, so that it happens is measured and how often is not. Without it a small colony can stop for the day: once every forager happens to be inside at the same moment, there is nobody to come in and send the others out.", sources: ["davidson2016"] },
     { id: "stay", value: [10, 30], unit: "s", grade: D, set: true, says: "How long a forager that has already been out today waits in the entrance chamber, each time it comes up, before it goes back down. In the films, ants that went back down had stayed about 16 seconds (3 to 48), and most ants went out or went down within 20.", sources: ["pless2015", "davidson2016"] },
     { id: "riseBack", value: 40, unit: "s", grade: U, set: true, says: "About how long a forager that went back down stays down before it comes up to try again (half to one and a half times this). Not measured for one ant. Counted for whole colonies, ants coming up followed ants going down by about 39 seconds.", sources: ["pless2015"] },
     { id: "exciteLife", value: 20, unit: "s", grade: D, set: true, says: "How long a meeting goes on counting. Not measured directly. Beads smelling of patrollers started foraging when dropped in 10 seconds apart and hardly did when 45 seconds apart, so it lies between; the experimenters put it at the order of 10 seconds.", sources: ["greeneRate2007"] },
@@ -140,7 +143,7 @@ const Harvester = (() => {
     { id: "riseDawn", value: 600, unit: "s", grade: U, set: true, says: "Average wait before a forager comes up to the entrance chamber in the morning." },
     { id: "riseAgain", value: 1500, unit: "s", grade: U, set: true, says: "Average wait before a forager that has given up for a good while (see patience) comes up again. Set long because foraging recovers slowly after a stoppage of more than 10 minutes.", sources: ["pinter2013"] },
     { id: "humidity", value: 1, unit: "times ordinary", grade: U, set: true, lab: { min: 0.4, max: 1.6, name: "Dampness of the air (1 = an ordinary day)", short: "Dampness of the air", values: "0.4, 0.7, 1, 1.3, 1.6" },
-      says: "On humid days each returning forager has a stronger effect, and colonies cut back on dry days. That is measured; how much is not, so the size of the effect here is a guess. Here damp air makes each meeting in the entrance chamber more likely and dry air less, so in dry air more foragers go back down and fewer are out. Twelve colonies at each setting, one morning: about a sixth fewer trips at 0.4 than at 1.6 under the meetings rule, and about a quarter fewer at 0.4 than at 1 under the rate rule. The ants here have no thirst of their own, though a real forager's water matters (see waterTrips).", sources: ["gordon2013", "gordon2023"] },
+      says: "On humid days each returning forager has a stronger effect, and colonies cut back on dry days. That is measured; how much is not, so the size of the effect here is a guess. Here damp air makes each meeting in the entrance chamber more likely and dry air less, so in dry air more foragers go back down and fewer are out. Twelve colonies at each setting, one morning: about a twelfth fewer trips at 0.4 than at 1.6 under the meetings rule, and about a fifth fewer at 0.4 than at 1 under the rate rule. The ants here have no thirst of their own, though a real forager's water matters (see waterTrips).", sources: ["gordon2013", "gordon2023"] },
     { id: "sunrise", value: 6 * 3600, unit: "s after midnight", grade: U, set: true, says: "Sunrise, taken as 6 o'clock." },
     { id: "hotLimit", value: 50, unit: "°C", grade: M, set: true, lab: { min: 35, max: 65, name: "Ground too hot to forage (°C)", short: "Too hot to forage (°C)", values: "40, 45, 50, 55" },
       says: "Foraging ends late in the morning, about 11 to noon on a clear summer day, when the ground passes about 50 °C and the air dries.", sources: ["nova2022", "gordon2023"] },
@@ -150,6 +153,9 @@ const Harvester = (() => {
     { id: "moundTrip", value: [60, 180], unit: "s", grade: M, set: true, says: "Nest mound patrollers stay within a few centimeters of the entrance for up to a few minutes.", sources: ["gordon2002"] },
     { id: "circuitTrip", value: [300, 600], unit: "s", grade: M, set: true, says: "The first trail patrollers make zigzag trips of 5 to 10 minutes around the mound.", sources: ["gordon2002"] },
     { id: "trailTrip", value: 1200, unit: "s", grade: M, set: true, says: "Later trail patrollers go out along the foraging directions on trips of about 20 minutes, and settle on a few directions for the day.", sources: ["gordon2002", "greene2007"] },
+    { id: "dayDirs", value: 4, unit: "directions", grade: D, set: true, lab: { min: 1, max: 6, whole: true, name: "Directions the colony forages in each day, of its six", short: "Directions a day", values: "2, 3, 4, 6" },
+      says: "A colony five years old or more has up to eight habitual foraging directions and uses about three to five of them on a day, four on average, and not the same ones each day. Patrollers settle which before the foragers go out, and foragers go the ways the patrollers went. Here the colony has six directions and uses four each day, the same number whichever colony is shown. Which four is settled by chance at sunrise, and the trail patrollers walk out along them. How real patrollers settle on them is not in the model.", sources: ["gordon1995", "gordonKulig1996", "greene2007"] },
+    { id: "seedStandsFor", value: 5, unit: "real seeds per seed drawn", grade: U, set: true, says: "A seed drawn on the ground stands for five real seeds, whichever colony is shown. An ant that stands for five carries all of it home. With every ant shown, an ant carries home one of the five and looks for a different seed next time, and the seed drawn is gone when five ants have each had one. So the ground is emptied at the same rate, counted in real ants, at either scale. A decision for this page, made so that the two colonies shown forage alike." },
     { id: "takeAway", value: "none", unit: "", grade: M, set: true, lab: { options: ["none", "mound", "trail", "both"], name: "Patrollers taken away each morning", short: "Patrollers taken away", values: "none, mound, trail, both" },
       says: "An experiment done in the field: take the patrollers away as they come out. Taking away the nest mound patrollers stopped foraging in 3 of 3 trials. Taking away the trail patrollers stopped it in 4 of 5 colonies.", sources: ["gordon2002"] },
     { id: "patrollerTellsForager", value: "trail patrollers only", unit: "", grade: U, set: true, says: "Here a forager answers only a returning trail patroller, not a mound patroller. Taking away either kind stops the day (measured), but how a forager tells them apart was not found.", sources: ["gordon2002", "greene2007"] },
@@ -197,7 +203,7 @@ const Harvester = (() => {
     { id: "rateSlot", value: 1, unit: "s", grade: U, set: true, says: "The rate rule counts in time slots. The paper does not say how long a slot is; one second is assumed.", sources: ["prabhakar2012"] },
     { id: "rateMax", value: 2, unit: "ants a second", grade: U, set: true, says: "A ceiling on the rate rule, so it cannot wind up without limit. Not in the paper; the highest rate of return it reports is 1.2 ants a second.", sources: ["prabhakar2012"] },
     { id: "searchBase", value: 130, unit: "s", grade: D, set: true, says: "Colony time: the shortest a search takes, on average. Fitted to the walking ants of ant time, which are themselves fitted to the measured trips.", sources: ["beverly2009"] },
-    { id: "searchK", value: 1600, unit: "s × seeds per square meter", grade: D, set: true, says: "Colony time: a search takes the shortest time plus this divided by how thickly seeds lie, on average. Fitted to the walking ants of ant time; a test keeps the two in step.", sources: ["beverly2009"] },
+    { id: "searchK", value: 2300, unit: "s × seeds per square meter", grade: D, set: true, says: "Colony time: a search takes the shortest time plus this divided by how thickly seeds lie, on average. Fitted to the walking ants of ant time, and fitted again when the colony came to forage in four of its six directions; a test keeps the two in step.", sources: ["beverly2009"] },
     // pile and trail: Ken's decision
     { id: "pileTrail", value: true, unit: "", grade: U, set: true, says: "A scent trail forms only at a pile of seeds that you drop. That is a decision for this page, not a field result: in ordinary foraging these ants lay no trails to food." },
     { id: "trailHalfLife", value: 600, unit: "s", grade: U, set: true, says: "How fast a pile's scent trail fades by half." },
@@ -255,7 +261,7 @@ const Harvester = (() => {
       this.dead = false; this.appetite = 1;
       this.alpha = 0; this._slotAcc = 0; this._lastD = 0;
       this._setArena(p.arenaW, p.arenaH);
-      // the colony's habitual trail directions; each day the patrollers open a few of them
+      // the colony's habitual trail directions; each day it uses a few of them (see dayDirs)
       const turn = this.rand() * Math.PI * 2;
       this.trails = Array.from({ length: 6 }, (_, i) => turn + i * Math.PI / 3 + (this.rand() - 0.5) * 0.5);
       this._makePatches(); this._scatterSeeds(Math.round(p.seedDensity * this.area));
@@ -335,21 +341,28 @@ const Harvester = (() => {
       return { x: this.w / 4, y: this.h / 4 };
     }
     _addSeed(x, y, pile) {
-      const s = { x, y, pile, rot: this.rand() * 6.283, variant: (this.rand() * 4) | 0 };
+      const s = { x, y, pile, rot: this.rand() * 6.283, variant: (this.rand() * 4) | 0, left: 1 };
+      if (this.k !== 1) { s.left = Math.floor(this.k); if (this.rand() < this.k - s.left) s.left++; s.of = s.left; }
       this.seeds.push(s); this.cells[this._cell(x, y)].push(s);
       return s;
     }
     _scatterSeeds(n) { for (let i = 0; i < n; i++) { const q = this._seedSpot(); this._addSeed(q.x, q.y, 0); } }
-    _takeSeed(s) {
+    // A seed drawn stands for five real seeds, whichever colony is shown. An ant that stands for five carries all of it
+    // off. With every ant shown, an ant carries off one of the five, and leaves that seed alone afterwards, since the
+    // one it found is gone. The seed is off the ground when the fifth has gone. So the ground is searched down at the
+    // same rate, counted in real ants, at either scale. (Until step eleven a whole seed drawn went with every ant,
+    // five times too fast, and trips were longer with every ant shown.)
+    _takeSeed(s, a) {
+      if (--s.left > 0) { if (a && !a.manual) (s.by || (s.by = [])).push(a.id); return; }
       const c = this.cells[this._cell(s.x, s.y)], i = c.indexOf(s); if (i >= 0) c.splice(i, 1);
       const k = this.seeds.indexOf(s); if (k >= 0) { this.seeds[k] = this.seeds[this.seeds.length - 1]; this.seeds.pop(); }
       if (!s.pile) { const q = this._seedSpot(); this._addSeed(q.x, q.y, 0); }      // the wind uncovers another, so the ground stays as rich
     }
-    _seedNear(x, y, r) {
+    _seedNear(x, y, r, id) {      // id: the ant looking, which passes over a seed it has already had its one from
       const i0 = Math.floor((x - r + this.w / 2) / CELL), i1 = Math.floor((x + r + this.w / 2) / CELL), j0 = Math.floor((y - r + this.h / 2) / CELL), j1 = Math.floor((y + r + this.h / 2) / CELL);
       let best = null, bd = r * r;
       for (let j = Math.max(0, j0); j <= Math.min(this.gh - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(this.gw - 1, i1); i++)
-        for (const s of this.cells[j * this.gw + i]) { const d = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y); if (d < bd) { bd = d; best = s; } }
+        for (const s of this.cells[j * this.gw + i]) { const d = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y); if (d < bd && !(s.by && id !== undefined && s.by.includes(id))) { bd = d; best = s; } }
       return best;
     }
     looseSeeds() { let n = 0; for (const s of this.seeds) if (!s.pile) n++; return n; }
@@ -397,7 +410,17 @@ const Harvester = (() => {
     }
     count(role) { let n = 0; for (const a of this.ants) if (a.role === role) n++; return n; }
     isOut(a) { return OUTSIDE.has(a.state); }
-    _blankDay() { return { disturbed: false, debrisOut: 0, siltOut: 0, extras: 0, alarms: 0, extraSaid: false, alarmSaid: false, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0, cameUp: 0, ups: 0, downs: 0, outs: 0, drawSaid: false, maintTrips: 0, soilOut: 0, husksOut: 0, husksMade: 0, maintSaid: 0, seeds: 0, departures: 0, nmpOut: false, nmpReturns: 0, tpReturns: 0, opened: false, openDirs: [], over: false, firstForager: null, start: this.time }; }
+    _blankDay() { return { disturbed: false, debrisOut: 0, siltOut: 0, extras: 0, alarms: 0, extraSaid: false, alarmSaid: false, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0, cameUp: 0, ups: 0, downs: 0, outs: 0, alone: 0, drawSaid: false, maintTrips: 0, soilOut: 0, husksOut: 0, husksMade: 0, maintSaid: 0, seeds: 0, departures: 0, nmpOut: false, nmpReturns: 0, tpReturns: 0, opened: false, openDirs: this._dayDirs(), over: false, firstForager: null, start: this.time }; }
+    // The directions the colony forages in today (see dayDirs): a few of its habitual ones, settled before any forager
+    // goes out. Until step eleven a direction was opened when a trail patroller came back from it, which with one ant
+    // for five was hardly ever before the foragers had started, so that most mornings all six were used, and with every
+    // ant shown anything from one to six.
+    _dayDirs() {
+      if (!this.trails) return [];
+      const all = this.trails.map((_, i) => i), want = Math.max(1, Math.min(all.length, Math.round(this.p.dayDirs)));
+      for (let i = all.length - 1; i > 0; i--) { const j = (this.rand() * (i + 1)) | 0, t = all[i]; all[i] = all[j]; all[j] = t; }
+      return all.slice(0, want).sort((a, b) => a - b);
+    }
     _newDay() {
       const p = this.p;
       this.day++; this.today = this._blankDay(); this.alpha = 0; this._lastD = 0;
@@ -774,7 +797,7 @@ const Harvester = (() => {
       a.bias = 0; a.scale = 1 + this.p.piLengthNoise * this.gauss(); a.lost = false; a.lostT = 0; a.carrying = false; a.lays = false; a.flee = 0;
       a.tripT0 = a.searchT0 = this.time; a.searched = 0; a.found = null; a.away = false;
     }
-    // a place to look for seeds: out along one of the day's directions, about as far as real trips go
+    // a place to look for seeds: out along one of the day's directions (see dayDirs), about as far as real trips go
     _newTarget(a) {
       const p = this.p, dirs = this.today.openDirs.length ? this.today.openDirs : this.trails.map((_, i) => i);
       const ang = this.trails[dirs[(this.rand() * dirs.length) | 0]] + this.gauss() * 0.35;
@@ -818,7 +841,6 @@ const Harvester = (() => {
       if (a.role === "trail") {
         d.tpReturns++;
         if (!d.opened) { d.opened = true; this.note("Patrollers have come back safely."); }
-        if (a.plan === "trail" && a.dir >= 0 && !d.openDirs.includes(a.dir)) d.openDirs.push(a.dir);
         this._meet(false, a, true); this._returned();     // a returning patroller counts as a return in the rate rule
         a.state = S.REST; a.wakeAt = this.time + 60 + this.rand() * 60;
         return;
@@ -857,7 +879,7 @@ const Harvester = (() => {
     // a forager starts its wait with nothing remembered: mt holds the times of its recent meetings with ants coming in
     // from outside, mn of those with nest maintenance workers that count against them
     _wait(a, fresh) {
-      a.state = S.CHAMBER; a.e = 0; a.mm = 0; a.mt = []; a.mn = []; a.go = false; a.met = 0; a.lastStim = this.time; a.patience = this._range(this.p.patience);
+      a.state = S.CHAMBER; a.e = 0; a.mm = 0; a.mt = []; a.mn = []; a.go = false; a.alone = false; a.ms = 0; a.lastStim = this.time; a.patience = this._range(this.p.patience);
       a.came = this.time; a.stayFor = this.p.leaveRule === "rate" || !this.p.stay || !a.tripsToday ? Infinity : this._range(this.p.stay);
       this.today.ups++;
       if (fresh || !a.wentDown) a.freshAt = this.time;      // just back from a trip, or up for the first time today
@@ -880,7 +902,7 @@ const Harvester = (() => {
         if (b.role !== "forager" || b.state !== S.CHAMBER) continue;
         b.lastStim = this.time;
         if (this.rand() >= chance) continue;
-        (b.mt || (b.mt = [])).push(this.time); b.met = (b.met || 0) + 1;      // met: meetings in this stay, for the record
+        (b.mt || (b.mt = [])).push(this.time); b.ms = (b.ms || 0) + 1;        // ms: meetings in this stay, for the record
         if (b.tripsToday > 0) { if (b.mn && b.mn.length) b.mn.shift(); else if (this.rand() < p.leaveAgain) b.go = true; }
         if (fromPile && this.rand() < 0.5) b.recruited = true;
         if (this.watch && who) this._met(who, b, 0, 0, true);
@@ -906,7 +928,11 @@ const Harvester = (() => {
           a.e = a.mt.length; a.mm = a.mn.length;
           if (d.over) a.state = S.DEEP;
           else if (p.leaveRule !== "rate" && (a.tripsToday > 0 ? a.go : a.e - a.mm >= p.leaveAt)) { a.state = S.LEAVING; a.t = this._range(p.leaveDelay) + p.tunnelTime; a.downs = 0; d.outs++; }
-          else if (this.time - a.came > a.stayFor || this.time - a.lastStim > a.patience) this._goDown(a);
+          else if (this.time - a.came > a.stayFor || this.time - a.lastStim > a.patience) {
+            // nobody it met sent it out. Now and then one that has been out today goes out all the same (leaveAlone), as on film
+            if (a.tripsToday > 0 && p.leaveRule !== "rate" && this.rand() < p.leaveAlone) { a.state = S.LEAVING; a.t = this._range(p.leaveDelay) + p.tunnelTime; a.downs = 0; a.alone = true; d.outs++; d.alone++; }
+            else this._goDown(a);
+          }
           return;
         case S.LEAVING:
           a.t -= dt;
@@ -947,7 +973,7 @@ const Harvester = (() => {
           }
           if (turn === null) { a.follow = false; this._search(a, bx, by); return; }
           this._move(a, dt, 3 * turn, 0.15, v);
-          if (this._seedNear(a.x, a.y, p.seedSense * 2)) this._search(a, bx, by);
+          if (this._seedNear(a.x, a.y, p.seedSense * 2, a.id)) this._search(a, bx, by);
           return;
         }
         const dx = a.tx - bx, dy = a.ty - by;
@@ -959,7 +985,7 @@ const Harvester = (() => {
         const el = this.time - a.searchT0, dx = a.cx - bx, dy = a.cy - by;
         const far = dx * dx + dy * dy > Math.pow(p.searchRadius + p.searchGrow * Math.max(0, el - p.searchStay), 2);       // it searches close by first, then wider
         this._move(a, dt, far ? 1.5 * wrap(Math.atan2(dy, dx) - a.h) : 0, p.searchTurn, v);
-        const s = this._seedNear(a.x + Math.cos(a.h) * 0.01, a.y + Math.sin(a.h) * 0.01, p.seedSense);
+        const s = this._seedNear(a.x + Math.cos(a.h) * 0.01, a.y + Math.sin(a.h) * 0.01, p.seedSense, a.id);
         if (s) this._grab(a, s, el);
         else if (el > a.giveUp || d.over) { a.searched = el; a.mem = d.over ? a.mem : null; a.state = S.HOME; }
         return;
@@ -988,7 +1014,7 @@ const Harvester = (() => {
           if (a.lostT > 900) { turn = 1.5 * wrap(Math.atan2(-a.y, -a.x) - a.h); noise = 0.45; }
         }
         this._move(a, dt, turn, noise, v * (a.carrying ? 0.9 : 1));
-        if (a.lays) this._dab(a.x, a.y, 0.5 * v * dt / SCENT);
+        if (a.lays) this._dab(a.x, a.y, 0.5 * v * dt / SCENT / this.k);      // five real ants lay what one ant standing for five lays
         if (Math.hypot(a.x, a.y) < 0.05) {
           // back at the nest it knows exactly where it is, and corrects the place it remembers by the error it built up
           if (a.mem && a.carrying) { a.mem.x += a.hx + a.x; a.mem.y += a.hy + a.y; }
@@ -1001,7 +1027,7 @@ const Harvester = (() => {
     _grab(a, s, searched) {
       // a seed with several more beside it is a pile someone dropped: worth a scent trail on the way home
       let near = 0; if (s.pile) for (const o of this.seeds) if (o.pile === s.pile && o !== s && Math.hypot(o.x - s.x, o.y - s.y) < 0.2) near++;
-      this._takeSeed(s);
+      this._takeSeed(s, a);
       a.lays = this.p.pileTrail && near >= 3; a.found = { x: a.x, y: a.y };
       a.searched = searched; a.state = S.PICK; a.t = this.p.pickTime;
     }
@@ -1029,7 +1055,7 @@ const Harvester = (() => {
       a.atEdge = false;
       this._move(a, dt, a.inTurn, 0, v * a.inFwd * (a.carrying ? 0.9 : 1));
       if (!a.away && Math.hypot(a.x, a.y) > 0.15) a.away = true;
-      if (a.carrying && a.lays && a.inFwd) this._dab(a.x, a.y, 0.5 * v * dt / SCENT);
+      if (a.carrying && a.lays && a.inFwd) this._dab(a.x, a.y, 0.5 * v * dt / SCENT / this.k);
       if (a.role === "maint") {
         // soil is put down once it is a few centimeters from the entrance, rubbish when it reaches the midden; then home and down
         const far = Math.hypot(a.x, a.y);
@@ -1072,8 +1098,8 @@ const Harvester = (() => {
         if (!d.tpOut) { d.tpOut = true; this.note("Trail patrollers have gone out."); }
       } else {                             // then out along one of the colony's directions, one not yet opened if there is one
         const busy = new Set(this.ants.filter(b => b.role === "trail" && b !== a && this.isOut(b)).map(b => b.dir));
-        let free = this.trails.map((_, i) => i).filter(i => !d.openDirs.includes(i) && !busy.has(i));
-        if (!free.length || d.openDirs.length >= 4) free = d.openDirs.length ? d.openDirs : this.trails.map((_, i) => i);
+        let free = d.openDirs.filter(i => !busy.has(i));
+        if (!free.length) free = d.openDirs;
         a.dir = free[(this.rand() * free.length) | 0];
         const ang = this.trails[a.dir], reach = Math.min((this.w / 2 - 0.5) / Math.abs(Math.cos(ang) || 1e-9), (this.h / 2 - 0.5) / Math.abs(Math.sin(ang) || 1e-9));
         const dist = Math.min(reach, 3 + this.rand() * 2);
@@ -1156,7 +1182,6 @@ const Harvester = (() => {
       if (a.role === "trail") {
         d.tpReturns++;
         if (!d.opened) { d.opened = true; this.note("Patrollers have come back safely."); }
-        if (a.plan === "trail" && a.dir >= 0 && !d.openDirs.includes(a.dir)) d.openDirs.push(a.dir);
         a.state = S.REST; a.wakeAt = now + 60 + this.rand() * 60;
         return 1;                                         // a returning patroller counts as a return in the rule
       }
@@ -1185,8 +1210,7 @@ const Harvester = (() => {
           a.sx = Math.cos(ang) * a.ring; a.sy = Math.sin(ang) * a.ring; a.tripT0 = a.tA = now; a.tF = a.tE = now + this._range(p.circuitTrip);
           if (!d.tpOut) { d.tpOut = true; this.note("Trail patrollers have gone out."); }
         } else {
-          let free = this.trails.map((_, i) => i).filter(i => !d.openDirs.includes(i));
-          if (!free.length || d.openDirs.length >= 4) free = d.openDirs.length ? d.openDirs : this.trails.map((_, i) => i);
+          const free = d.openDirs;
           a.dir = free[(this.rand() * free.length) | 0];
           const ang = this.trails[a.dir], reach = Math.min((this.w / 2 - 0.5) / Math.abs(Math.cos(ang) || 1e-9), (this.h / 2 - 0.5) / Math.abs(Math.sin(ang) || 1e-9));
           const dist = Math.min(reach, 3 + this.rand() * 2), leg = dist / (p.speed * a.pace);

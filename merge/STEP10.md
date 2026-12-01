@@ -131,6 +131,8 @@ Ken's two facts, checked. The details are in `FACTS-foraging.md` under "Water".
 
 ## Thirst is not built: what it would take
 
+**Decided the same day: it is not to be built.** Ken's word, after reading this: there is not much data about thirst, and the page should stay a fair compromise between what children can follow and what is known. The guides say that it was left out and why. See `STEP11.md`, which also mends two things this step left: a colony of 100 foragers, shown as 20, stopped for the day (this step tried small colonies only with every ant shown), and the count of meetings that the Meetings view shows was being reset at each wait.
+
 Dampness still works by making meetings more or less likely. That stands in for "each returning forager has a stronger effect on humid days", which is measured for colonies. It is not how a forager dries.
 
 A thirst model would be:

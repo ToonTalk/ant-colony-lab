@@ -20,8 +20,8 @@ Three grades: **measured** (a number from a paper I read), **derived** (my arith
 ## The daily round
 
 1. **Nest mound patrollers come out first**, soon after sunrise. They stay within a few centimeters of the entrance for up to a few minutes. (Gordon 2002)
-2. **Trail patrollers follow.** The earliest make zigzag trips of 5 to 10 minutes around the mound. Later ones go out along the foraging directions on trips of about 20 minutes, and settle on a few directions for the day. (Gordon 2002)
-3. **Foragers come out only when patrollers return safely.** Patrollers return at about one every 10 seconds. A forager recognizes a patroller by smell during a brief touch of antennae. The return of 10 to 30 patrollers can release hundreds of foragers. (Greene & Gordon 2007; Gordon 2025)
+2. **Trail patrollers follow.** The earliest make zigzag trips of 5 to 10 minutes around the mound. Later ones go out along the foraging directions on trips of about 20 minutes, and settle on a few directions for the day. (Gordon 2002) A colony of five years or more has up to eight habitual directions and uses about three to five on a day, four on average; see "The day's directions" below. (Gordon 1995; Gordon & Kulig 1996)
+3. **Foragers come out only when patrollers return safely.** As foraging begins, patrollers are returning at about four a minute, one in 15 seconds (4.09 ± 2.65 a minute, 12 colonies; Greene & Gordon 2007b). An earlier line here said one every 10 seconds, which is the spacing of the beads in the experiment. A forager recognizes a patroller by smell during a brief touch of antennae. The return of 10 to 30 patrollers can release hundreds of foragers. (Greene & Gordon 2007; Gordon 2025)
 4. **If patrollers do not return, foraging does not start.** Removing nest mound patrollers stopped foraging in 3 of 3 trials, for at least an hour in two of them. Removing trail patrollers stopped it in 4 of 5 colonies; in one colony no ant left the nest for 11 hours. (Gordon 2002)
 5. **Foraging ends late in the morning**, at about 11 am to noon on a clear summer day, when the ground passes about 50 °C and the air dries. (Nova et al. 2022; Gordon et al. 2023)
 6. **Nest maintenance workers clear refuse at the end of the morning** and carry it to the midden. (Gordon 2025)
@@ -142,6 +142,26 @@ Added 1 December, before building step ten. Read by a helper from the full paper
 
 What this leaves out: ants that go out having met nobody; and any difference between a small colony's chamber and a large one's.
 
+## The day's directions, and seeds at two scales
+
+Added 1 December, step eleven. Read by a helper from the papers on Gordon's site; Gordon 1991 and 1992 are scans, read by OCR.
+
+- A mature colony "may have up to eight habitual foraging directions, of which it uses about three to five a day" (Gordon 1995, introduction, giving Gordon 1991 for it; the helper did not find the number in Gordon 1991 itself, which says "only a few of this set were used on any given day"). **Measured.**
+- An average of 4 trails a day for colonies of five years or more and of three to four years, 3 for colonies of one or two (Gordon & Kulig 1996, table 5). **Measured.**
+- Directions change from day to day; most trails were used once in 8 days of mapping (Gordon 1991). The set of habitual trails lasts a summer; about half of a colony's range is new the next year (Gordon 1995). **Measured.**
+- Patrollers settle the day's directions before the foragers go out. Foraging trails followed the directions patrollers took that morning (n = 37, P < .02; Gordon 1991). With patrollers kept off the sector of the mound leading to one trail, that trail got 0.45 of an even share of the foragers (8 of 8 colonies, each of two days), and a patroller's Dufour's gland extract on the sector brought it back (Greene & Gordon 2007). **Measured.** A blocked direction fell to under half, not to nothing.
+- Foragers keep to a trail from day to day when it is used: 82.4% of marked foragers used the trail of the day before when no patrollers reached the mound (Greene & Gordon 2007). **Measured.**
+- What the patrollers' choice depends on: the authors suggest meetings with neighboring colonies' patrollers more than food. Not measured as such. The record on avoiding a neighbor is mixed: in 4 of 7 pairs of old colonies trails that met one day avoided each other at the next mapping (Gordon 1991), but over 34 colonies and 17 days a meeting one day made a meeting the next more likely (Gordon & Kulig 1996). **Unchecked** as a rule.
+
+**What is built.**
+
+| Setting | Value | Grade |
+|---|---|---|
+| Directions the colony forages in each day (`dayDirs`), of six | 4; a lab setting | derived |
+| Which ones | chance, at sunrise | **unchecked**: in the field the patrollers settle it |
+| Real seeds that a seed drawn stands for (`seedStandsFor`) | 5, at either scale | a decision for the page |
+| A forager that no meeting has sent out goes out anyway (`leaveAlone`) | 1 time in 5 | **unchecked**: that some do is filmed (Davidson et al. 2016), how often is fitted so that a colony of 100 keeps foraging |
+
 ## Water
 
 Added 1 December. Ken's question: dryness can kill these ants and they get water by metabolizing seeds; should the guides say so, and should thirst be modeled? Read by a helper; what was read in full and what only as an abstract is marked.
@@ -169,7 +189,7 @@ Added 1 December. Ken's question: dryness can kill these ants and they get water
 - One ant's water matters: foragers given 0.2 µL of water made 1.18 times as many trips the next day (3,125 against 2,652 trips, 5 colonies), 1.03 times in the first third of the morning and 1.29 times after, and the more so the drier the air. **Measured.** (Friedman et al. 2019)
 - Colonies with daughter colonies differed from those without on dry days and not on humid ones. On the two dry days, 57% and 65% of them foraged at a low rate and 19% and 8% not at all; of colonies without, 38% and 42% did not forage. How many days a colony foraged was unrelated to how long it lived. **Measured.** (Gordon 2013, with its 2017 addendum)
 
-**What is built.** Nothing new for water in step ten. Dampness of the air still scales the chance of a meeting, which stands in for "each returning forager has a stronger effect on humid days". With foragers that go back down, that now changes how much the colony forages. Thirst as a state of each ant is not built; see `STEP10.md` for what it would take.
+**What is built.** Nothing new for water in step ten. Dampness of the air still scales the chance of a meeting, which stands in for "each returning forager has a stronger effect on humid days". With foragers that go back down, that now changes how much the colony forages. Thirst as a state of each ant is not built; see `STEP10.md` for what it would take. **Decided 1 December (Ken): thirst is not to be built.** Too little is measured for it; the guides say that it was left out and why.
 
 ## What this changes in our design
 
@@ -211,7 +231,10 @@ Walking speed, measured directly. Homing in this species. The time slot in the P
 - Gordon et al. 2011. Colony variation in the collective regulation of foraging by harvester ants. *Behavioral Ecology*. https://pmc.ncbi.nlm.nih.gov/articles/PMC3071749
 - Gordon & Hölldobler 1987. Worker longevity in harvester ants. *Psyche* 94: 341. https://core.ac.uk/download/194599137.pdf
 - Gordon, Steiner, Das & Walker 2023. Harvester ant colonies differ in collective behavioural plasticity to regulate water loss. *Royal Society Open Science* 10: 230726. https://par.nsf.gov/servlets/purl/10486712
-- Greene & Gordon 2007. How patrollers set foraging direction in harvester ants. *American Naturalist* 170(6). https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf
+- Gordon 1991. Behavioral flexibility and the foraging ecology of seed-eating ants. *American Naturalist* 138: 379. https://web.stanford.edu/~dmgordon/previous/Gordon1991Foraging.pdf (a scan; read by a helper by OCR)
+- Gordon 1995. The development of an ant colony's foraging range. *Animal Behaviour* 49: 649. https://web.stanford.edu/~dmgordon/previous/Gordon1995.pdf (the passages on trails read by a helper)
+- Gordon & Kulig 1996. Founding, foraging, and fighting: colony size and the spatial distribution of harvester ant nests. *Ecology* 77: 2393. https://web.stanford.edu/~dmgordon/previous/GordonKulig1996.pdf (abstract, methods, tables 3 and 5, and the passages on encounters read by a helper)
+- Greene & Gordon 2007. How patrollers set foraging direction in harvester ants. *American Naturalist* 170(6). https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf (read in full by a helper for step eleven)
 - Greene & Gordon 2007b. Interaction rate informs harvester ant task decisions. *Behavioral Ecology* 18: 451. https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007.pdf (read in full)
 - Lighton & Bartholomew 1988. Standard energy metabolism of a desert harvester ant, *Pogonomyrmex rugosus*: effects of temperature, body mass, group size, and humidity. *PNAS* 85: 4765. https://doi.org/10.1073/pnas.85.13.4765 (read by a helper)
 - Lighton & Feener 1989. Water-loss rate and cuticular permeability in foragers of the desert ant *Pogonomyrmex rugosus*. *Physiological Zoology* 62: 1232. (abstract only)

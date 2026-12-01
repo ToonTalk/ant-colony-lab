@@ -467,9 +467,9 @@ await test("Science lab, harvester ants: the form shows each setting's source; a
     const back = { kind: labKind, params: $("s-a").options.length, mins: $("s-mins-box").style.display, empty: $("s-empty").style.display };
     location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
     return { form, idea, plan: { kind: plan.kind, clock: plan.clock, seconds: plan.seconds, fixed: plan.fixed }, rows, same: JSON.stringify(rows) === JSON.stringify(again), restored: before === live(), busy: labBusy, back, secs: Math.round(ms / 100) / 10 };`);
-  assert(s.form.kind === "harvester" && s.form.params.includes("seedDensity") && s.form.params.includes("takeAway") && ["disturb", "alarmedReturn", "maintDamps", "standIn", "leaveRule"].every(id => s.form.params.includes(id)) && s.form.params.length === 14 && s.form.ideas === 10, JSON.stringify(s.form.params));
+  assert(s.form.kind === "harvester" && s.form.params.includes("seedDensity") && s.form.params.includes("takeAway") && ["disturb", "alarmedReturn", "maintDamps", "standIn", "leaveRule", "dayDirs"].every(id => s.form.params.includes(id)) && s.form.params.length === 15 && s.form.ideas === 11, JSON.stringify(s.form.params));
   assert(s.form.measures.includes("Foraging trips") && s.form.measures.includes("Average trip (minutes)") && s.form.mins === "none" && s.form.len === "" && /how sure we are/.test(s.form.grade), JSON.stringify(s.form.measures));
-  assert(s.form.fixed.length === 14 && s.form.fixed.every(f => /^https?:/.test(f.link) || /unchecked/.test(f.grade)), "each setting should show a source or say unchecked: " + JSON.stringify(s.form.fixed));
+  assert(s.form.fixed.length === 15 && s.form.fixed.every(f => /^https?:/.test(f.link) || /unchecked/.test(f.grade)), "each setting should show a source or say unchecked: " + JSON.stringify(s.form.fixed));
   assert(s.idea.a === "takeAway" && s.idea.av === "none, mound, trail, both" && s.idea.len === "morning" && /Choose from: none, mound, trail, both/.test(s.idea.hint) && /stanford/.test(s.idea.link) && /12 colonies/.test(s.idea.count), JSON.stringify(s.idea));
   assert(s.plan.kind === "harvester" && s.plan.clock === "ant" && s.plan.seconds === 29100 && s.plan.fixed.foragers === 120 && s.plan.fixed.seedDensity === 5, JSON.stringify(s.plan));
   assert(s.rows.length === 2 && s.same, "the same plan should give the same rows");

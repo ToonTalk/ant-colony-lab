@@ -595,9 +595,9 @@ function a3StoryNow(a, w) {
         : "You are a trail patroller, resting just below the entrance chamber. You go out when mound patrollers have come back safely. You don't decide when.";
       case S.CHAMBER: return d.firstForager === null && !d.tpReturns ? "You are waiting in the entrance chamber. Nobody forages until the patrollers come back safely."
         : p.leaveRule === "rate" ? "You are waiting in the entrance chamber. Each forager that comes in with a seed makes it likelier that someone goes out. The more of them you meet, the likelier it is to be you."
-        : a.tripsToday ? `You are back in the entrance chamber. Each ant you meet coming in from outside has ${again} of sending you out again. If none does within half a minute, you go back down for a while. You don't decide: the meetings do.`
+        : a.tripsToday ? `You are back in the entrance chamber. Each ant you meet coming in from outside has ${again} of sending you out again. If none does within half a minute, you most likely go back down for a while, and now and then you go out all the same. You don't decide.`
         : `You are waiting in the entrance chamber. You go out when you have met ${need}. In the last ${p.exciteLife} seconds you have met ${lately}. You don't decide when to go: the meetings do.`;
-      case S.LEAVING: return a.tripsToday ? "An ant coming in from outside has sent you out again. Up the tunnel you go." : "You have met enough ants coming in from outside. Up the tunnel you go.";
+      case S.LEAVING: return a.alone ? "Nobody you met sent you out, and you are going out all the same. Now and then a forager does. Up the tunnel you go." : a.tripsToday ? "An ant coming in from outside has sent you out again. Up the tunnel you go." : "You have met enough ants coming in from outside. Up the tunnel you go.";
       case S.UNLOAD: return "You are in the entrance chamber, putting your seed down. The foragers waiting here have felt you come in.";
       case S.ENTER: return a.carrying ? "Down the tunnel with your seed." : "Down the tunnel.";
       case S.PICK: return "You grip a seed in your jaws.";
@@ -612,7 +612,7 @@ function a3StoryNow(a, w) {
   switch (a.state) {
     case S.DEEP: return a.wentDown && a.tripsToday && !d.over ? "Nobody it met sent it out, so it went back down. It will come up to the entrance chamber again." : "Resting below the entrance chamber. It will come up to it later.";
     case S.CHAMBER: return p.leaveRule === "rate" ? "Waiting in the entrance chamber. The more returning foragers it meets, the likelier it is to be the next to go." : a.tripsToday ? `Back in the entrance chamber. Each ant it meets coming in from outside has ${again} of sending it out again. If none does within half a minute, it goes back down for a while.` : `Waiting in the entrance chamber. It goes out when it has met ${need}. In the last ${p.exciteLife} seconds it has met ${lately}.`;
-    case S.LEAVING: return a.tripsToday ? "An ant coming in from outside has sent it out again, and it is on its way up the tunnel." : "It has met enough ants coming in from outside, and is on its way up the tunnel.";
+    case S.LEAVING: return a.alone ? "Nobody it met sent it out, and it is going out all the same, as some real foragers were filmed doing. It is on its way up the tunnel." : a.tripsToday ? "An ant coming in from outside has sent it out again, and it is on its way up the tunnel." : "It has met enough ants coming in from outside, and is on its way up the tunnel.";
     case S.UNLOAD: return "In the entrance chamber, putting its seed down.";
     case S.ENTER: return a.carrying ? "Going down the tunnel with its seed." : "Going down the tunnel.";
     case S.REST: return a.role === "mound" ? "A nest mound patroller, resting just below the entrance chamber." : "A trail patroller, resting just below the entrance chamber.";
