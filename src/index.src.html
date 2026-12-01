@@ -255,6 +255,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
 .checks input { accent-color: var(--ant); width: 16px; height: 16px; }
 .btn { all: unset; cursor: pointer; font-family: var(--display); font-weight: 700; padding: 7px 14px; border-radius: 9px; background: var(--fg); color: var(--loam); font-size: 14px; text-align: center; }
 .btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.btn.small { padding: 3px 10px; font-size: 13px; }
 .btn:focus-visible { outline: 2px solid var(--ant); outline-offset: 2px; }
 .hint { font-size: 13px; color: var(--muted); margin: 0; }
 
@@ -549,6 +550,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
           <label><input type="checkbox" id="c-debug"> Headings</label>
           <label class="harvester-only"><input type="checkbox" id="c-paths"> Paths</label>
           <label class="harvester-only"><input type="checkbox" id="c-meet"> Meetings</label>
+          <button class="btn ghost small harvester-only" id="c-paths-save" type="button" disabled>Save paths</button>
         </div>
       </div>
       <div class="field">
@@ -2016,17 +2018,32 @@ async function setupAI() {
   buildSettings();
 }
 
+// Gemini Nano is small: it can read 9,216 of its tokens at once (Chrome 158), instructions, talk and answer together.
+// Aunt Hillary's instructions for the harvester ants, with every fact, are 12,635. So a caller whose instructions can
+// be cut to size passes opts.fit, a function from a number of letters to instructions no longer than that, and Nano is
+// asked how much it can read (nanoWindow, found once from a session with nothing in it).
+let nanoWindow = 0;
+const NANO_LETTERS = 3.4;       // letters to a token, on the safe side: her instructions measure 3.8 to 3.9, what she feels 3.4
+const NANO_ANSWER = 1100;       // tokens kept free for the answer
+const nanoTooBig = e => e?.name === "QuotaExceededError" || /too large|quota/i.test(e?.message || "");
 async function askNano(system, prompt, opts) {
   const LM = nanoApi();
   if (!LM || nanoState === "unavailable") throw { code: "no_nano" };
   const downloading = nanoState !== "available";
+  const make = more => LM.create({
+    ...NANO_OPTIONS, ...more,
+    monitor(m) { m.addEventListener("downloadprogress", e => { if (downloading && e.loaded < 1) opts.onStatus?.(`Chrome is downloading Gemini Nano: ${Math.round(e.loaded * 100)}%`); }); },
+  });
   let session;
   try {
-    session = await LM.create({
-      ...NANO_OPTIONS, initialPrompts: [{ role: "system", content: system }],
-      monitor(m) { m.addEventListener("downloadprogress", e => { if (downloading && e.loaded < 1) opts.onStatus?.(`Chrome is downloading Gemini Nano: ${Math.round(e.loaded * 100)}%`); }); },
-    });
-  } catch (e) { throw { code: "nano_failed", message: e?.message || "" }; }
+    if (opts.fit) {
+      if (!nanoWindow) { const s = await make({}); nanoWindow = s.contextWindow ?? s.inputQuota ?? 6000; try { s.destroy(); } catch {} }
+      let room = Math.floor((nanoWindow - NANO_ANSWER) * NANO_LETTERS) - prompt.length;
+      for (let i = 0; i < 3 && !session; i++, room = Math.floor(room * 0.75)) {       // and smaller still, should the letters run to more tokens than reckoned
+        try { session = await make({ initialPrompts: [{ role: "system", content: opts.fit(room) }] }); } catch (e) { if (!nanoTooBig(e) || i === 2) throw e; }
+      }
+    } else session = await make({ initialPrompts: [{ role: "system", content: system }] });
+  } catch (e) { throw { code: nanoTooBig(e) ? "nano_too_big" : "nano_failed", message: e?.message || "" }; }
   nanoState = "available";
   try {
     let text = "";
@@ -2044,7 +2061,7 @@ async function askNano(system, prompt, opts) {
     return text;
   } catch (e) {
     if (e?.code) throw e;
-    throw { code: "nano_failed", message: e?.message || "" };
+    throw { code: nanoTooBig(e) ? "nano_too_big" : "nano_failed", message: e?.message || "" };
   } finally { try { session.destroy(); } catch {} }
 }
 
@@ -2152,6 +2169,7 @@ function aiError(e) {
   const T = {
     no_nano: "Gemini Nano isn't available in this browser; it needs desktop Chrome with its built-in AI. Choose another AI in AI settings.",
     nano_failed: "Gemini Nano couldn't answer" + (e?.message ? ": " + e.message : ".") + " Try again.",
+    nano_too_big: "That was more than Gemini Nano can read at once: it is a small AI that runs inside your browser. A larger AI has no such trouble; choose one in AI settings.",
     no_key: "Aunt Hillary needs an AI to speak through. Choose one and add its key in AI settings.",
     no_sample: "Aunt Hillary speaks through Claude on your claude.ai account, and that isn't available here (for example when you're signed out). Sign in to claude.ai, then press your browser's reload button.",
     signedout: "Your claude.ai session has ended. Sign in to claude.ai again, then press your browser's reload button.",
@@ -2241,7 +2259,8 @@ async function speak(q, cue, onDone) {
   const prompt = `WHAT YOU FEEL (right now):\n${felt()}\n\n` +
     (history ? `THE CONVERSATION SO FAR:\n${history}\n\n` : "") +
     (q ? `The Anteater says: "${q}"\n\nReply as Aunt Hillary, with just your words (no name label).`
-       : `Nobody has said anything. ${cue} Just your words, no name label.`);
+       : `Nobody has said anything. ${cue} Just your words, no name label.`) +
+    (ai.provider === "nano" && colony.kind === "harvester" ? H_SMALL_REMINDER : "");
   const el = addMsg("her", "", "thinking");
   const body = el.querySelector(".body");
   const clean = t => t.replace(/^\s*(\*\*)?Aunt Hillary(\*\*)?\s*:\s*/i, "");
@@ -2249,11 +2268,13 @@ async function speak(q, cue, onDone) {
   const voiceOut = voice.on ? talker(!!q) : null;
   try {
     text = clean(await withTimeout(askAI(hillaryPrompt(), prompt, {
+      fit: room => hillaryPrompt(room, [q || cue, ...chat.slice(-3, -1).map(m => m.text)]),       // for a small AI: the facts nearest to what was just said
       onText: t => { const c = clean(t); body.innerHTML = md(c); toBottom(); if (colony === mine) { onDone?.(c, true); voiceOut?.feed(c); } },
       onStatus: s => { body.textContent = s; },
     }), 120000));
     el.classList.remove("thinking");
     body.innerHTML = md(text);
+    hSmallNote();                              // if she was given only some of the facts, the page says so, once
     aiWorked = true;
     if (colony !== mine) text = null;           // said by the colony that was on the page before: not this one's words
     else { chat.push({ who: "her", text }); if (voiceOut) voiceOut.end(text); else say(text, !!q); }
@@ -2723,6 +2744,7 @@ const HOVER = {
   "c-trails": "Show the scent that ants leave on the ground",
   "c-debug": "Show which way each ant is heading, in degrees",
   "c-paths": "Draw a trace of where every ant has walked since sunrise, each ant in its own color",
+  "c-paths-save": "Save the picture of the paths as a PNG file. Tick Paths or Meetings first.",
   "c-meet": "Draw every ant's path, colored by how many ants it has met lately, and mark where two touch antennae. Inside the nest, a line joins two ants that have just met.",
   "n-size": "How big the ants are drawn",
   "r-reset": "Put the ants' rules back as they began",
@@ -3265,8 +3287,9 @@ async function labAsk(q) {
   let text = null;
   try {
     // the same guide for both kinds of ants, with the rules of the ants that were run
-    const guide = lab.kind === "harvester" ? LAB_GUIDE.slice(0, LAB_GUIDE.indexOf("How the simulated ants work:")) + H_LAB_RULES : LAB_GUIDE;
-    text = (await withTimeout(askAI(guide, prompt, { onText: t => { body.innerHTML = md(t); $("s-log").scrollTop = $("s-log").scrollHeight; }, onStatus: s => { body.textContent = s; } }), 120000)).trim();
+    const start = LAB_GUIDE.slice(0, LAB_GUIDE.indexOf("How the simulated ants work:")), guide = lab.kind === "harvester" ? start + H_LAB_RULES : LAB_GUIDE;
+    const fit = lab.kind === "harvester" ? room => start + hLabRules(room - start.length, [q, ...labChat.slice(-3, -1).map(m => m.text)]) : null;      // for a small AI
+    text = (await withTimeout(askAI(guide, prompt, { fit, onText: t => { body.innerHTML = md(t); $("s-log").scrollTop = $("s-log").scrollHeight; }, onStatus: s => { body.textContent = s; } }), 120000)).trim();
     el.classList.remove("thinking"); body.innerHTML = md(text);
     labChat.push({ who: "guide", text });
   } catch (e) {

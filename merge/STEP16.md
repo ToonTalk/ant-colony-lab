@@ -1,0 +1,61 @@
+# Step sixteen: Aunt Hillary cut to fit Gemini Nano, and paths that survive full screen
+
+Done 1 December 2026, on branch `harvester-engine`, after the release went live. Ken found all three by using the page.
+
+## 1. "Gemini Nano couldn't answer: The input is too large."
+
+Ken asked Aunt Hillary "How are you feeling?" with the harvester ants showing and Chrome's built-in Gemini Nano as the AI. Nothing had ever asked her about those ants through Nano: `tests/hillary-harvester.mjs` uses a larger AI, and the page checks use a stand-in.
+
+**Measured**, with the real Nano in headless Chrome 158 (the model copied into a throwaway profile):
+
+| | letters | Nano's tokens |
+|---|---|---|
+| What Nano can read at once (`contextWindow`): instructions, talk and answer together | | 9,216 |
+| Aunt Hillary, playground ants | 6,446 | 1,536 |
+| Aunt Hillary, harvester ants, all 154 facts | 49,179 | 12,635 |
+| of which the table of facts | 35,307 | 9,322 |
+| What she feels (sent with each question) | 2,016 | 592 |
+| Lab guide, playground ants | 3,708 | 883 |
+| Lab guide, harvester ants | 23,744 | 6,093 |
+
+So the table alone is more than Nano reads. The harvester lab guide fits, but not with a long talk on top.
+
+**What was done.**
+
+- `askNano` takes `opts.fit`, a function from a number of letters to instructions no longer than that. It finds Nano's window once from a session with nothing in it, keeps 1,100 tokens for the answer, reckons 3.4 letters to a token (her instructions measure 3.8 to 3.9), and asks for instructions that size. If Nano still refuses, it asks again 25% smaller, twice.
+- `harvesterPrompt(room, said)` returns everything when it fits. Otherwise the table holds only the facts nearest to what was just said (`hNearest`): words matched by their roots, rare words counting for more, a few everyday words counted as the table's word for the same thing (`H_SAME`: "drink" as "water", "mum" as "queen"), a guess of the page's counting for less than a finding, the two things said before counting for a third. At most 16 facts, at least 6.
+- She is told the list is part of a longer one, and to say "it doesn't come to mind just now" where the full version says "I don't know". After her first such answer the page says, once, how many facts she was given and that a larger AI gives her all of them.
+- The lab guide's list of measured facts is cut the same way (`hLabRules`).
+- A new message, `nano_too_big`, replaces "Try again" when Nano refuses for size.
+- Nano's own names changed between Chrome versions: `contextWindow`, `contextUsage` and `measureContextUsage` in 158, where older notes say `inputQuota` and `measureInputUsage`. The page reads either.
+
+**Asked eight things through the real Nano, twice** (`tests/hillary-nano-transcript.md` is the second time):
+
+- *First, given all that fitted (22 to 44 facts, about 6,000 tokens):* no "too large", but no source named in any of eight answers, an invented answer about how many eggs the queen lays, and a long invented one about water.
+- *Then, given at most 16 and a reminder as the last thing it reads:* a source named in six of eight (the other two were "How are you feeling?" and the eggs); "it doesn't come to mind just now" about the eggs; answers of two to four sentences in 8 to 23 seconds. Still wrong in places: it gave the walking speed as found by Beverly et al. 2009 where its line says arithmetic; it said "they get most of their water from the fats in the seeds" as what "many papers say", which is the line's own caution turned into a claim; and its answer to "Who found that out?" named two papers but described the finding loosely.
+
+Nano is a weaker guide to these ants than a larger AI, and the page now says so in the note. It is no longer a dead end.
+
+## 2. Paths and full screen
+
+With Paths ticked, the lines are drawn on a sheet the size of the picture. A change of size (full screen, a wider window, a phone turned) made a new clean sheet, so the morning's paths were lost; and with the clock stopped nothing made the new sheet, so the old one stayed, small, in the corner of the larger picture. That is what Ken's screenshot showed.
+
+Now `netFit` keeps what is drawn and moves and scales it about the nest, and the place each ant's line had reached is moved with it. It is called when the picture is drawn as well as when ants step, so it happens with the clock stopped. A new colony or a new day still gets a clean sheet.
+
+## 3. Save paths
+
+A button beside the Paths and Meetings boxes, ready only while one of them is ticked. It saves a PNG: the pale sheet, the lines, a dot at the nest entrance, and a line of words saying what it is and the time. The file is `ant-colony-lab-paths.png`, or `ant-colony-lab-meetings.png` when Meetings is showing. On the site it is an ordinary download; in the artifact edition it goes through claude.ai's `downloads`, which asks the viewer first.
+
+## Checks
+
+- Page: 46 of 46. Two are new: a stand-in for Nano that refuses more than 9,216 tokens is never sent too much, gets the queen's facts for a question about the queen and other facts for another question, the note is said once, the lab guide is cut the same way, and the playground's Aunt Hillary is sent what she always was; and paths drawn at one size are still there, scaled and centered on the nest, after the picture is made larger with the clock stopped, and a PNG is saved.
+- Playground engine: `merge/compare.mjs` IDENTICAL. The harvester engine is untouched; its 42 checks were not run again.
+
+## Not checked
+
+- Nano was asked through headless Chrome on Ken's computer, not by hand in his browser, and only the eight questions.
+- The harvester lab guide was not asked anything through the real Nano; only its size was measured and its cutting checked with the stand-in.
+- Which facts are "nearest" is word matching, not understanding. A question in words the table does not use ("How do they know when to go?") may bring the wrong facts, and she will then say it doesn't come to mind.
+- Full screen itself was not entered in the check: the window was made larger, which calls the same code. Not tried on a phone.
+- Save paths in the artifact edition was written to the `downloads` type definitions and not run there: no artifact has been published under the new name.
+- Scaling the sheet blurs old lines a little when the picture grows.

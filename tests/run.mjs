@@ -1139,6 +1139,78 @@ await test("harvester ants have pictures of their own: a red worker walking and 
   return `worker ${s.walk.n} pixels of color ${s.walk.rgb}, queen ${s.queen.n}, legless body ${s.body.n} and ${s.body.wide} wide`;
 });
 
+await test("a small AI (Gemini Nano) is given the facts nearest to what was said, few enough to read, and the page says so once", async () => {
+  // a stand-in for Chrome's built-in model: it reads 9,216 tokens at about 3.9 letters each, as the real one measured, and refuses more
+  const s = await run(`${HSTEP} setEngine("harvester"); antTime(3600);
+    const realLM = window.LanguageModel, calls = [];
+    window.LanguageModel = { availability: async () => "available", create: async o => {
+      const sys = o.initialPrompts?.[0]?.content || "";
+      if (sys.length / 3.9 > 9216) { calls.push({ refused: sys.length }); const e = new Error("The input is too large."); e.name = "QuotaExceededError"; throw e; }
+      return { contextWindow: 9216, destroy() {}, prompt: async p => { calls.push({ sys, prompt: p }); return "A colony lives as long as its queen, 20 to 30 years (Gordon 1991)."; } };
+    } };
+    const was = ai.provider; ai.provider = "nano"; nanoState = "available"; nanoWindow = 0;
+    const all = harvesterPrompt(), facts = t => t.slice(t.indexOf("WHAT IS KNOWN"), t.indexOf("Saying where facts come from")).split("\\n").filter(l => l.startsWith("- "));
+    const notes = () => [...document.querySelectorAll("#g-log .msg.note")].filter(n => /Gemini Nano is a small AI/.test(n.textContent)).length;
+    await speak("How long does a queen live?");
+    const first = calls.find(c => c.sys), n1 = notes();
+    await speak("And what happens when the ground gets too hot?");
+    const second = calls.filter(c => c.sys)[1], n2 = notes();
+    // the lab guide's list of measured facts is cut the same way
+    const lab = { whole: hLabRules(1e9, ["x"]) === H_LAB_RULES, cut: hLabRules(12000, ["how long does a foraging trip take"]) };
+    // the playground's ants have few rules: nothing is cut and nothing is said
+    setEngine("classic"); calls.length = 0; await speak("Hello"); const classic = { same: calls.find(c => c.sys)?.sys === classicPrompt(), reminder: /doesn't come to mind/.test(calls.find(c => c.sys)?.prompt || "") };
+    window.LanguageModel = realLM; ai.provider = was; setEngine("classic");
+    return { all: { letters: all.length, facts: facts(all).length }, refused: calls.filter(c => c.refused).length,
+      first: { letters: first.sys.length, facts: facts(first.sys), told: /facts in all, more than can be held in mind at once/.test(first.sys), rule: /doesn't come to mind just now/.test(first.sys), reminder: /copied exactly from that line/.test(first.prompt.slice(-400)) },
+      second: { facts: facts(second.sys) }, n1, n2, lab: { whole: lab.whole, letters: lab.cut.length, trip: /A foraging trip lasts 13 minutes/.test(lab.cut), told: /nearest to what was just said/.test(lab.cut) }, classic };`);
+  assert(s.all.facts === 154 && s.all.letters / 3.9 > 9216, "with every fact her instructions should be more than the small AI can read: " + JSON.stringify(s.all));
+  assert(s.refused === 0, "nothing too large should have been sent");
+  assert(s.first.facts.length >= 6 && s.first.facts.length <= 16 && s.first.letters / 3.4 < 9216 - 1100, "she should be given a few facts that fit: " + JSON.stringify([s.first.facts.length, s.first.letters]));
+  assert(s.first.facts.some(l => /A colony lives as long as its queen does/.test(l)) && s.first.facts.some(l => /A colony has one queen/.test(l)), "the facts about the queen should be among them: " + s.first.facts.map(l => l.slice(2, 40)).join(" | "));
+  assert(s.first.told && s.first.rule && s.first.reminder, "she should be told the list is part of a longer one, and reminded last of all to name sources: " + JSON.stringify(s.first));
+  assert(s.second.facts.some(l => /Foraging ends late in the morning/.test(l)) && !s.second.facts.every(l => s.first.facts.includes(l)), "another question should bring other facts: " + s.second.facts.map(l => l.slice(2, 40)).join(" | "));
+  assert(s.n1 === 1 && s.n2 === 1, "the page should say once that she is given only some facts: " + [s.n1, s.n2]);
+  assert(s.lab.whole && s.lab.letters <= 12000 && s.lab.trip && s.lab.told, "the lab guide's facts should be cut the same way: " + JSON.stringify(s.lab));
+  assert(s.classic.same && !s.classic.reminder, "the playground's Aunt Hillary should be sent what she always was: " + JSON.stringify(s.classic));
+  return `${s.first.facts.length} of ${s.all.facts} facts and ${s.first.letters} letters for a question about the queen, where all of them come to ${s.all.letters}`;
+});
+
+await test("harvester ants: the paths keep their place when the picture changes size, even with the clock stopped, and can be saved as a picture", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400); hSpeed = 30;
+    const off = $("c-paths-save").disabled; $("c-paths").click(); const on = !$("c-paths-save").disabled;
+    for (let i = 0; i < 240; i++) { stepHarvester(0.5); hFrame(0.5); }
+    render();
+    const w = colony.world, tracked = () => w.ants.filter(a => w.isOut(a) && a.view && a.view.nx !== undefined);
+    const ink = cv => { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0, sx = 0, sy = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) { n++; sx += (i >> 2) % cv.width; sy += Math.floor((i >> 2) / cv.width); } return { n, x: sx / n, y: sy / n }; };
+    const off0 = Math.max(...tracked().map(a => Math.hypot(a.view.nx - hX(a.x), a.view.ny - hY(a.y))));
+    return { off, on, before: { W: colony.W, H: colony.H, ppm: colony.ppm, sheet: [netP.width, netP.height], ink: ink(netP), tracked: tracked().length, off0 } };`);
+  await page.setSize(1500, 1150);
+  const t = await run(`resize(); render();                   // the clock is stopped: nothing steps the ants
+    const w = colony.world, tracked = w.ants.filter(a => w.isOut(a) && a.view && a.view.nx !== undefined);
+    const ink = cv => { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0, sx = 0, sy = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) { n++; sx += (i >> 2) % cv.width; sy += Math.floor((i >> 2) / cv.width); } return { n, x: sx / n, y: sy / n }; };
+    const after = { W: colony.W, H: colony.H, ppm: colony.ppm, sheet: [netP.width, netP.height], ink: ink(netP), off: Math.max(...tracked.map(a => Math.hypot(a.view.nx - hX(a.x), a.view.ny - hY(a.y)))) };
+    // saving: catch the file the page hands over
+    let got = null; const realClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { got = { name: this.download, href: this.href }; };
+    const name = await savePaths(); HTMLAnchorElement.prototype.click = realClick;
+    const bytes = got ? new Uint8Array(await (await fetch(got.href)).arrayBuffer()) : [];
+    const said = $("tip").textContent;
+    $("c-paths").click(); const offAgain = $("c-paths-save").disabled; setEngine("classic");
+    return { after, got: got && got.name, name, png: bytes.length > 2000 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71, size: bytes.length, said, offAgain };`);
+  await page.setSize(1280, 800);
+  await run(`resize(); render(); 0`);
+  const b = s.before, a = t.after, k = a.ppm / b.ppm;
+  assert(s.off && s.on && t.offAgain, "Save paths should be ready only while paths or meetings are drawn");
+  assert(b.ink.n > 2000 && b.tracked > 20 && b.off0 < 3, "paths should have been drawn: " + JSON.stringify(b));
+  assert(a.W !== b.W && a.sheet[0] === a.W && a.sheet[1] === a.H, "the sheet should be the picture's new size: " + JSON.stringify([b, a]));
+  assert(a.ink.n > b.ink.n * k * k * 0.6, "what was drawn should still be there: " + JSON.stringify([b.ink.n, a.ink.n, k]));
+  const want = { x: a.W / 2 + (b.ink.x - b.W / 2) * k, y: a.H / 2 + (b.ink.y - b.H / 2) * k };
+  assert(Math.hypot(a.ink.x - want.x, a.ink.y - want.y) < 4, "and in its new place, round the nest: " + JSON.stringify([a.ink, want]));
+  assert(a.off < 3, "each ant's line should go on from where the ant is now: " + a.off);
+  assert(t.got === "ant-colony-lab-paths.png" && t.png && /Saved as ant-colony-lab-paths\.png/.test(t.said), "the picture should be saved as a PNG: " + JSON.stringify([t.got, t.size, t.said]));
+  return `${b.ink.n} points of path at ${b.W} by ${b.H} became ${a.ink.n} at ${a.W} by ${a.H}, ${k.toFixed(2)} times the size; saved a PNG of ${t.size} bytes`;
+});
+
 await page.close();
 if (page.errors.length) console.log("\npage errors:\n  " + [...new Set(page.errors)].join("\n  "));
 const failed = results.filter(r => !r.ok).length;

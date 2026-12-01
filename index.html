@@ -264,6 +264,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
 .checks input { accent-color: var(--ant); width: 16px; height: 16px; }
 .btn { all: unset; cursor: pointer; font-family: var(--display); font-weight: 700; padding: 7px 14px; border-radius: 9px; background: var(--fg); color: var(--loam); font-size: 14px; text-align: center; }
 .btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.btn.small { padding: 3px 10px; font-size: 13px; }
 .btn:focus-visible { outline: 2px solid var(--ant); outline-offset: 2px; }
 .hint { font-size: 13px; color: var(--muted); margin: 0; }
 
@@ -559,6 +560,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
           <label><input type="checkbox" id="c-debug"> Headings</label>
           <label class="harvester-only"><input type="checkbox" id="c-paths"> Paths</label>
           <label class="harvester-only"><input type="checkbox" id="c-meet"> Meetings</label>
+          <button class="btn ghost small harvester-only" id="c-paths-save" type="button" disabled>Save paths</button>
         </div>
       </div>
       <div class="field">
@@ -3586,17 +3588,32 @@ async function setupAI() {
   buildSettings();
 }
 
+// Gemini Nano is small: it can read 9,216 of its tokens at once (Chrome 158), instructions, talk and answer together.
+// Aunt Hillary's instructions for the harvester ants, with every fact, are 12,635. So a caller whose instructions can
+// be cut to size passes opts.fit, a function from a number of letters to instructions no longer than that, and Nano is
+// asked how much it can read (nanoWindow, found once from a session with nothing in it).
+let nanoWindow = 0;
+const NANO_LETTERS = 3.4;       // letters to a token, on the safe side: her instructions measure 3.8 to 3.9, what she feels 3.4
+const NANO_ANSWER = 1100;       // tokens kept free for the answer
+const nanoTooBig = e => e?.name === "QuotaExceededError" || /too large|quota/i.test(e?.message || "");
 async function askNano(system, prompt, opts) {
   const LM = nanoApi();
   if (!LM || nanoState === "unavailable") throw { code: "no_nano" };
   const downloading = nanoState !== "available";
+  const make = more => LM.create({
+    ...NANO_OPTIONS, ...more,
+    monitor(m) { m.addEventListener("downloadprogress", e => { if (downloading && e.loaded < 1) opts.onStatus?.(`Chrome is downloading Gemini Nano: ${Math.round(e.loaded * 100)}%`); }); },
+  });
   let session;
   try {
-    session = await LM.create({
-      ...NANO_OPTIONS, initialPrompts: [{ role: "system", content: system }],
-      monitor(m) { m.addEventListener("downloadprogress", e => { if (downloading && e.loaded < 1) opts.onStatus?.(`Chrome is downloading Gemini Nano: ${Math.round(e.loaded * 100)}%`); }); },
-    });
-  } catch (e) { throw { code: "nano_failed", message: e?.message || "" }; }
+    if (opts.fit) {
+      if (!nanoWindow) { const s = await make({}); nanoWindow = s.contextWindow ?? s.inputQuota ?? 6000; try { s.destroy(); } catch {} }
+      let room = Math.floor((nanoWindow - NANO_ANSWER) * NANO_LETTERS) - prompt.length;
+      for (let i = 0; i < 3 && !session; i++, room = Math.floor(room * 0.75)) {       // and smaller still, should the letters run to more tokens than reckoned
+        try { session = await make({ initialPrompts: [{ role: "system", content: opts.fit(room) }] }); } catch (e) { if (!nanoTooBig(e) || i === 2) throw e; }
+      }
+    } else session = await make({ initialPrompts: [{ role: "system", content: system }] });
+  } catch (e) { throw { code: nanoTooBig(e) ? "nano_too_big" : "nano_failed", message: e?.message || "" }; }
   nanoState = "available";
   try {
     let text = "";
@@ -3614,7 +3631,7 @@ async function askNano(system, prompt, opts) {
     return text;
   } catch (e) {
     if (e?.code) throw e;
-    throw { code: "nano_failed", message: e?.message || "" };
+    throw { code: nanoTooBig(e) ? "nano_too_big" : "nano_failed", message: e?.message || "" };
   } finally { try { session.destroy(); } catch {} }
 }
 
@@ -3722,6 +3739,7 @@ function aiError(e) {
   const T = {
     no_nano: "Gemini Nano isn't available in this browser; it needs desktop Chrome with its built-in AI. Choose another AI in AI settings.",
     nano_failed: "Gemini Nano couldn't answer" + (e?.message ? ": " + e.message : ".") + " Try again.",
+    nano_too_big: "That was more than Gemini Nano can read at once: it is a small AI that runs inside your browser. A larger AI has no such trouble; choose one in AI settings.",
     no_key: "Aunt Hillary needs an AI to speak through. Choose one and add its key in AI settings.",
     no_sample: "Aunt Hillary speaks through Claude on your claude.ai account, and that isn't available here (for example when you're signed out). Sign in to claude.ai, then press your browser's reload button.",
     signedout: "Your claude.ai session has ended. Sign in to claude.ai again, then press your browser's reload button.",
@@ -3811,7 +3829,8 @@ async function speak(q, cue, onDone) {
   const prompt = `WHAT YOU FEEL (right now):\n${felt()}\n\n` +
     (history ? `THE CONVERSATION SO FAR:\n${history}\n\n` : "") +
     (q ? `The Anteater says: "${q}"\n\nReply as Aunt Hillary, with just your words (no name label).`
-       : `Nobody has said anything. ${cue} Just your words, no name label.`);
+       : `Nobody has said anything. ${cue} Just your words, no name label.`) +
+    (ai.provider === "nano" && colony.kind === "harvester" ? H_SMALL_REMINDER : "");
   const el = addMsg("her", "", "thinking");
   const body = el.querySelector(".body");
   const clean = t => t.replace(/^\s*(\*\*)?Aunt Hillary(\*\*)?\s*:\s*/i, "");
@@ -3819,11 +3838,13 @@ async function speak(q, cue, onDone) {
   const voiceOut = voice.on ? talker(!!q) : null;
   try {
     text = clean(await withTimeout(askAI(hillaryPrompt(), prompt, {
+      fit: room => hillaryPrompt(room, [q || cue, ...chat.slice(-3, -1).map(m => m.text)]),       // for a small AI: the facts nearest to what was just said
       onText: t => { const c = clean(t); body.innerHTML = md(c); toBottom(); if (colony === mine) { onDone?.(c, true); voiceOut?.feed(c); } },
       onStatus: s => { body.textContent = s; },
     }), 120000));
     el.classList.remove("thinking");
     body.innerHTML = md(text);
+    hSmallNote();                              // if she was given only some of the facts, the page says so, once
     aiWorked = true;
     if (colony !== mine) text = null;           // said by the colony that was on the page before: not this one's words
     else { chat.push({ who: "her", text }); if (voiceOut) voiceOut.end(text); else say(text, !!q); }
@@ -4293,6 +4314,7 @@ const HOVER = {
   "c-trails": "Show the scent that ants leave on the ground",
   "c-debug": "Show which way each ant is heading, in degrees",
   "c-paths": "Draw a trace of where every ant has walked since sunrise, each ant in its own color",
+  "c-paths-save": "Save the picture of the paths as a PNG file. Tick Paths or Meetings first.",
   "c-meet": "Draw every ant's path, colored by how many ants it has met lately, and mark where two touch antennae. Inside the nest, a line joins two ants that have just met.",
   "n-size": "How big the ants are drawn",
   "r-reset": "Put the ants' rules back as they began",
@@ -4835,8 +4857,9 @@ async function labAsk(q) {
   let text = null;
   try {
     // the same guide for both kinds of ants, with the rules of the ants that were run
-    const guide = lab.kind === "harvester" ? LAB_GUIDE.slice(0, LAB_GUIDE.indexOf("How the simulated ants work:")) + H_LAB_RULES : LAB_GUIDE;
-    text = (await withTimeout(askAI(guide, prompt, { onText: t => { body.innerHTML = md(t); $("s-log").scrollTop = $("s-log").scrollHeight; }, onStatus: s => { body.textContent = s; } }), 120000)).trim();
+    const start = LAB_GUIDE.slice(0, LAB_GUIDE.indexOf("How the simulated ants work:")), guide = lab.kind === "harvester" ? start + H_LAB_RULES : LAB_GUIDE;
+    const fit = lab.kind === "harvester" ? room => start + hLabRules(room - start.length, [q, ...labChat.slice(-3, -1).map(m => m.text)]) : null;      // for a small AI
+    text = (await withTimeout(askAI(guide, prompt, { fit, onText: t => { body.innerHTML = md(t); $("s-log").scrollTop = $("s-log").scrollHeight; }, onStatus: s => { body.textContent = s; } }), 120000)).trim();
     el.classList.remove("thinking"); body.innerHTML = md(text);
     labChat.push({ who: "guide", text });
   } catch (e) {
@@ -5140,12 +5163,7 @@ function netFrame() {
   const c = colony, w = c.world, antTime = hClockSpeed() <= H_ANT_TIME;
   w.watch = antTime && (meetOn || ant3d.on);
   if (!(meetOn || pathsOn) || !c.W) return;
-  const key = c.fit + ":" + w.seed + ":" + w.day;          // new ground, a new colony or a new day: a clean sheet
-  if (!netC || netKey !== key || netC.width !== c.W || netC.height !== c.H) {
-    if (!netC) { netC = document.createElement("canvas"); netG = netC.getContext("2d"); netP = document.createElement("canvas"); netPG = netP.getContext("2d"); }
-    netC.width = netP.width = c.W; netC.height = netP.height = c.H; netKey = key;
-    for (const a of w.ants) if (a.view) a.view.nx = undefined;
-  }
+  netFit();
   if (!antTime) return;
   let top = 1; for (const a of w.ants) if (w.isOut(a)) top = Math.max(top, w.meetRate(a));
   netG.lineWidth = netPG.lineWidth = 1.2; netG.lineCap = netPG.lineCap = "round";
@@ -5160,8 +5178,30 @@ function netFrame() {
     v.nx = x; v.ny = y;
   }
 }
+// The sheets the paths are drawn on. A new colony or a new day gets clean sheets. When only the size of the picture
+// changes (full screen, a window made wider, a phone turned), what is drawn is kept and moved to its new place and
+// size: until 1 December 2026 a change of size wiped the sheets, and with the clock stopped it left them where they were.
+let netOf = null;
+function netFit() {
+  const c = colony, w = c.world, key = w.seed + ":" + w.day;
+  if (!netC) { netC = document.createElement("canvas"); netG = netC.getContext("2d"); netP = document.createElement("canvas"); netPG = netP.getContext("2d"); }
+  if (!netOf || netOf.world !== w || netKey !== key) {
+    netC.width = netP.width = c.W; netC.height = netP.height = c.H; netKey = key;
+    for (const a of w.ants) if (a.view) a.view.nx = undefined;
+  } else if (netOf.W !== c.W || netOf.H !== c.H || netOf.ppm !== c.ppm) {
+    const k = c.ppm / netOf.ppm, ox = c.W / 2 - netOf.W / 2 * k, oy = c.H / 2 - netOf.H / 2 * k;      // the nest stays in the middle
+    for (const [cv, g] of [[netC, netG], [netP, netPG]]) {
+      const old = document.createElement("canvas"); old.width = cv.width; old.height = cv.height; old.getContext("2d").drawImage(cv, 0, 0);
+      cv.width = c.W; cv.height = c.H; g.drawImage(old, ox, oy, old.width * k, old.height * k);
+    }
+    for (const a of w.ants) if (a.view && a.view.nx !== undefined) { a.view.nx = ox + a.view.nx * k; a.view.ny = oy + a.view.ny * k; }
+  } else return;
+  netOf = { world: w, W: c.W, H: c.H, ppm: c.ppm };
+}
 function drawMeetings(g) {
-  if (!(meetOn || pathsOn) || !netC || !netC.width) return;
+  if (!(meetOn || pathsOn) || !colony.W) return;
+  netFit();
+  if (!netC.width) return;
   const w = hWorld();
   g.fillStyle = "rgba(250, 246, 238, .8)"; g.fillRect(0, 0, colony.W, colony.H);       // a pale sheet, so the colors read
   g.drawImage(meetOn ? netC : netP, 0, 0);
@@ -5172,14 +5212,47 @@ function drawMeetings(g) {
     g.strokeStyle = `rgba(26, 21, 17, ${0.8 * (1 - age / 30)})`; g.beginPath(); g.arc(hX(m.x), hY(m.y), 4 + age * 0.25, 0, 7); g.stroke();
   }
 }
+// Save the picture of the paths, or of the meetings if those are showing, as a PNG: the pale sheet, the lines, a dot
+// for the nest entrance and a line of words saying what it is. On claude.ai the viewer is asked first.
+async function savePaths() {
+  if (!(meetOn || pathsOn) || !colony.W) return;
+  netFit();
+  const c = colony, w = c.world, cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H;
+  const g = cv.getContext("2d"), u = Math.max(1, c.W / 900);
+  g.fillStyle = "#faf6ee"; g.fillRect(0, 0, c.W, c.H); g.drawImage(meetOn ? netC : netP, 0, 0);
+  g.fillStyle = "#1a1511"; g.beginPath(); g.arc(hX(0), hY(0), 3.5 * u, 0, 7); g.fill();
+  const words = `Ant Colony Lab · red harvester ants · ${meetOn ? "paths colored by how many ants each has met (blue few, red many)" : "where each ant walked, each in its own color"} · day ${w.dayShown}, to ${w.clockText()} · the dot is the nest entrance`;
+  g.font = `600 ${Math.round(12 * u)}px JetBrains Mono, monospace`; g.textBaseline = "bottom";
+  const tw = Math.min(c.W - 16 * u, g.measureText(words).width);
+  g.fillStyle = "rgba(250, 246, 238, .9)"; g.fillRect(0, c.H - 24 * u, tw + 16 * u, 24 * u);
+  g.fillStyle = "#1a1511"; g.fillText(words, 8 * u, c.H - 6 * u, c.W - 16 * u);
+  const name = meetOn ? "ant-colony-lab-meetings.png" : "ant-colony-lab-paths.png";
+  try {
+    const blob = await new Promise(r => cv.toBlob(r, "image/png"));
+    if (!blob) throw { code: "empty" };
+    if (EDITION === "artifact") {             // claude.ai asks the viewer, then saves it
+      const downloads = window.claude?.use ? await withTimeout(window.claude.use("downloads"), 12000) : null;
+      if (!downloads) throw { code: "unavailable" };
+      await downloads.save({ filename: name, data: blob });
+    } else {
+      const url = URL.createObjectURL(blob), link = document.createElement("a");
+      link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+    hSay(`Saved as ${name}.`);
+  } catch (e) { hSay(e?.code === "declined" ? "Not saved." : "The picture could not be saved here."); }
+  return name;
+}
+const pathsSaveShown = () => { $("c-paths-save").disabled = !(meetOn || pathsOn); };
+$("c-paths-save").onclick = savePaths;
 $("c-paths").onchange = e => {
-  const had = meetOn || pathsOn; pathsOn = e.target.checked; if (!had) netKey = "";
+  const had = meetOn || pathsOn; pathsOn = e.target.checked; if (!had) netKey = ""; pathsSaveShown();
   if (colony.kind !== "harvester") return;
   hSay(!pathsOn ? restTip() : hSpeed > H_ANT_TIME ? "Paths can only be drawn in ant time. Slow the clock to a minute each second or less."
     : "Each line is where one ant has walked since you switched this on, each ant in its own color. Scientists drew ants in the entrance chamber this way. Tick Meetings to color the paths by how many ants each has met.");
 };
 $("c-meet").onchange = e => {
-  const had = meetOn || pathsOn; meetOn = e.target.checked; if (!had) netKey = "";
+  const had = meetOn || pathsOn; meetOn = e.target.checked; if (!had) netKey = ""; pathsSaveShown();
   if (colony.kind !== "harvester") return;
   hSay(!meetOn ? restTip() : hSpeed > H_ANT_TIME ? "Meetings can only be watched in ant time. Slow the clock to a minute each second or less."
     : "Each line is one ant's path. Blue: it has met few ants lately. Red: many. A ring is two ants touching antennae. Most meetings are out of sight, in the entrance chamber: look Inside the nest.");
@@ -5689,8 +5762,56 @@ function linkCites(html) {
   const re = linkCites.re || (linkCites.re = new RegExp(list.map(s => escHtml(s.cite).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g"));
   return html.replace(re, m => citeLink(list.find(s => escHtml(s.cite) === m)));
 }
-const hKnown = () => Harvester.FACTS.map(f => `- ${f.says} ${f.grade === "unchecked" ? "(unchecked: a guess on this page" + (f.sources ? "; see " + Harvester.cite(f) : "") + ")" : `(${f.grade}: ${Harvester.cite(f)})`}`).join("\n");
-function harvesterPrompt() {
+const hFactLine = f => `- ${f.says} ${f.grade === "unchecked" ? "(unchecked: a guess on this page" + (f.sources ? "; see " + Harvester.cite(f) : "") + ")" : `(${f.grade}: ${Harvester.cite(f)})`}`;
+const hKnown = (facts = Harvester.FACTS) => facts.map(hFactLine).join("\n");
+// ---- for a small AI (Gemini Nano), which cannot read the whole table: the facts nearest to what was just said ----
+// Words are matched by their roots; a word found in few facts counts for more than one found in many; and a few
+// everyday words are counted as the table's own word for the same thing. The latest thing said counts in full, the
+// two things said before it for a third; a guess of this page's counts for less than a finding. Facts come back in the
+// table's order: those scoring at least a quarter of the best, at most H_SMALL_MOST of them, and no more than fit in
+// `letters`. (Given forty, the small AI named no sources and made things up; given fewer and nearer it does better.)
+const H_SMALL_MOST = 16;
+const H_SMALL_WORDS = new Set("the and for are but not you your yours all any can her his has had have how what when where which who why did does with from they them their this that these those was were will would could should about into than then there here ant ants real really tell know much many very just like get got one out too our also been being more most some such only over each".split(" "));
+const H_SAME = { eat: "seed food", eats: "seed food", food: "seed", hungry: "seed pantry food", baby: "young larvae eggs brood", babies: "young larvae eggs brood", born: "young eggs", children: "young larvae", die: "live dead life", dies: "live dead life", dead: "live life", death: "live dead life", old: "live years", age: "live years old", fast: "speed walk second", quick: "speed walk second", slow: "speed walk second", far: "distance meters", hot: "temperature heat ground", heat: "temperature hot ground", warm: "temperature ground", cold: "temperature winter", sun: "temperature sunrise", drink: "water", thirsty: "water", thirst: "water", dry: "water", rain: "water silt", fight: "intruders neighbors", enemy: "intruders neighbors", enemies: "intruders neighbors", big: "size long workers", large: "size long workers", sleep: "night rest", smell: "scent odor hydrocarbons", talk: "antennae meetings", touch: "antennae meetings", job: "task", jobs: "task", work: "task", mother: "queen", mum: "queen", mom: "queen", king: "queen males", wings: "queen males mating", fly: "queen males mating", home: "nest entrance", house: "nest", feeling: "foraging colony", doing: "foraging colony task" };
+const hRoot = w => w.length > 5 ? w.replace(/(ing|ers|ies|ed|es|er|s)$/, "") : w.length > 3 ? w.replace(/s$/, "") : w;
+const hRoots = t => (String(t || "").toLowerCase().match(/[a-z]{3,}/g) || []).filter(w => !H_SMALL_WORDS.has(w));
+let hFactRoots = null;
+function hNearest(said, letters, facts = Harvester.FACTS, line = hFactLine) {
+  if (!hFactRoots) {
+    hFactRoots = new Map(Harvester.FACTS.map(f => [f, new Set(hRoots(f.says + " " + f.id.replace(/([A-Z])/g, " $1")).map(hRoot))]));
+    hFactRoots.df = new Map(); for (const set of hFactRoots.values()) for (const r of set) hFactRoots.df.set(r, (hFactRoots.df.get(r) || 0) + 1);
+  }
+  const want = new Map(), add = (w, k) => { const r = hRoot(w); want.set(r, Math.max(want.get(r) || 0, k)); };
+  [].concat(said).forEach((t, i) => { for (const w of hRoots(t)) { add(w, i ? 0.33 : 1); for (const v of (H_SAME[w] || "").split(" ")) if (v) add(v, i ? 0.25 : 0.7); } });
+  const N = Harvester.FACTS.length, score = f => { let s = 0; const have = hFactRoots.get(f); for (const [r, k] of want) if (have.has(r)) s += k * Math.log(1 + N / hFactRoots.df.get(r)); return s * (f.grade === "unchecked" ? 0.6 : 1); };
+  const ranked = facts.map((f, i) => ({ f, i, s: score(f) })).sort((a, b) => b.s - a.s || a.i - b.i), picked = [];
+  let used = 0;
+  const best = ranked[0]?.s || 0;
+  for (const q of ranked) {
+    if (picked.length >= H_SMALL_MOST || (picked.length >= 6 && q.s < best * 0.25)) break;
+    const n = line(q.f).length + 1; if (used + n > letters) { if (picked.length >= 6) break; continue; }
+    used += n; picked.push(q);
+  }
+  return picked.sort((a, b) => a.i - b.i).map(q => q.f);
+}
+// said last of all to a small AI, which heeds best what it was told most lately
+const H_SMALL_REMINDER = "\n\nKeep it to two or three sentences. If you state a fact about real ants, take it from your list of what is known and end the sentence with who found it, in brackets, copied exactly from that line. If your list does not answer the question, say it doesn't come to mind just now; do not make anything up.";
+let hSmall = null, hSmallSaid = false;      // hSmall: how many facts she was last given, when not all of them
+function hSmallNote() {                      // said once, by the page, after she has answered through a small AI
+  if (hSmallSaid || !hSmall || colony.kind !== "harvester") return;
+  hSmallSaid = true;
+  addNote(`Gemini Nano is a small AI that runs inside your browser. It can't read all ${hSmall.of} facts about harvester ants at once, so each time you speak Aunt Hillary is given only those nearest to what you said: ${hSmall.given} of them this time. A larger AI (AI settings) gives her all of them.`);
+}
+// room: how many letters the instructions may run to (a small AI), or nothing for all of them. said: what was just said, latest first.
+function harvesterPrompt(room, said) {
+  const all = hHarvesterPrompt(hKnown(), null);
+  hSmall = null;
+  if (!room || all.length <= room) return all;
+  const facts = hNearest(said, room - hHarvesterPrompt("", { given: 0 }).length);
+  hSmall = { given: facts.length, of: Harvester.FACTS.length };
+  return hHarvesterPrompt(hKnown(facts), hSmall);
+}
+function hHarvesterPrompt(known, small) {
   const base = classicPrompt(), cutAt = base.indexOf("How your ants really work on this page"), w = hWorld(), p = w.p;
   return base.slice(0, cutAt).replace("finds crumbs and carries them home to the nest", "gathers seeds and carries them home to the nest") +
 `The ants on this page now are red harvester ants, Pogonomyrmex barbatus, the desert ants that Deborah Gordon and her colleagues have watched near Rodeo, New Mexico since 1985. The page tries to follow what those field studies found.
@@ -5714,12 +5835,12 @@ How your ants work on this page. Describe these as your ants' habits:
 - Your composure follows your hunger: witty and content when fed; pressing when hungry; desperate when your ants are dying.
 - The Anteater's tools: Seeds (tap to drop a pile of seeds; drag to sprinkle single seeds), Scatter (stamps the ground: nearby ants run off and many drop their seeds), Anteater (licks up ants; licking up the patrollers early in the morning stops the whole day's foraging), and Spider (drops a hunting spider, one at a time; it eats three ants and wanders off). Under the picture are three buttons to disturb the colony as the field experiments did: Debris, Intruders and Rain.
 
-WHAT IS KNOWN ABOUT REAL RED HARVESTER ANTS. Each line ends with how sure it is and who found it. "measured" is a number from a paper; "derived" is arithmetic from measured numbers; "unchecked" is a guess this page makes, not a fact.
-${hKnown()}
+WHAT IS KNOWN ABOUT REAL RED HARVESTER ANTS. ${small ? `There are ${small.of} facts in all, more than can be held in mind at once, so here are the ${small.given} nearest to what was just said. ` : ""}Each line ends with how sure it is and who found it. "measured" is a number from a paper; "derived" is arithmetic from measured numbers; "unchecked" is a guess this page makes, not a fact.
+${known}
 
 Saying where facts come from:
 - Whenever you state a fact about real ants, name who found it, in brackets, exactly as written above, like this: (Gordon 2002). The page turns the name into a link to the paper, so children and grown-ups can check it. One name is enough for a sentence.
-- Use only the facts and names listed above. Never invent a source, a number or a finding. If you are asked something about real harvester ants that is not listed, say that you don't know, and that it would be a good thing to look up.
+- Use only the facts and names listed above. Never invent a source, a number or a finding. ${small ? "If you are asked something about real harvester ants that is not among them, say that it doesn't come to mind just now, and that asking in other words may bring it back. Don't say that nobody knows." : "If you are asked something about real harvester ants that is not listed, say that you don't know, and that it would be a good thing to look up."}
 - When something is marked unchecked, say plainly that it is a guess this page makes.
 - You are still a made-up character. Real colonies don't talk. What is true of you is how your ants behave.
 
@@ -5727,7 +5848,7 @@ ${H_COMPARISONS}
 
 ` + base.slice(base.indexOf("What you feel right now is given"));
 }
-const hillaryPrompt = () => colony.kind === "harvester" ? harvesterPrompt() : classicPrompt();
+const hillaryPrompt = (room, said) => colony.kind === "harvester" ? harvesterPrompt(room, said) : classicPrompt();
 
 // ---- where the numbers come from: every setting, with how sure we are and who says so ----
 const gradeWords = { measured: "measured", derived: "worked out from measurements", unchecked: "unchecked: a guess" };
@@ -5829,7 +5950,7 @@ async function hLabRunOne(c, seed, plan) {
   return m;
 }
 // what the lab guide is told about how these ants work
-const H_LAB_RULES = `How the simulated ants work. These are red harvester ants, and the simulation follows field studies of real colonies (Deborah Gordon and colleagues). It is still a model: some of its numbers are measured, some are worked out from measurements, and some are guesses, and the student's form says which.
+const hLabRulesText = (facts, small) => `How the simulated ants work. These are red harvester ants, and the simulation follows field studies of real colonies (Deborah Gordon and colleagues). It is still a model: some of its numbers are measured, some are worked out from measurements, and some are guesses, and the student's form says which.
 - Soon after sunrise a few nest mound patrollers come out. When they return, trail patrollers go out. Foragers go out only after trail patrollers come back safely. "Patrollers taken away" removes one or both kinds every morning before they come out.
 - A forager walks out to a place, searches until it finds one seed, and carries it home. It returns to about the same place on its next trip. More seeds on the ground means a shorter search, so a shorter trip. There are no scent trails. Each seed drawn stands for five real seeds, whichever colony is shown. A colony forages in four of its six directions each day ("directions a day"); which four is settled by chance at sunrise. Real colonies of five years or more use about three to five of up to eight (Gordon 1995; Gordon & Kulig 1996). The fewer the directions, the harder that ground is searched, and the longer the trips.
 - Back in the nest, a forager waits in the entrance chamber. Before its first trip of the day it goes out when it has met enough ants coming in, close together ("meetings needed", all within about 20 seconds): trail patrollers first thing in the morning, foragers with seeds after that. Once it has been out, it waits only 10 to 30 seconds each time it comes up: each ant it meets coming in has an even chance of sending it out again, and if none does it most often goes back down and comes up to try again in under a minute. About one time in five it goes out all the same: on film some foragers went out having met nobody, and without that a very small colony stops for the day once every forager happens to be inside at once. In films of real colonies about a third of the ants that came up went back down (Pless et al. 2015; Davidson et al. 2016). So the more foragers return with seeds, the more go out; in a small colony, or with scarce seeds, fewer come in, and more foragers go back down. Damp air makes each meeting more likely to happen, and dry air less: reported for the model, about a twelfth fewer trips in the driest air the form allows than in the dampest. That one meeting is not enough, and that they must come close together, is from an experiment: beads that smelled of patrollers started foraging when dropped in 10 seconds apart and hardly did 45 seconds apart (Greene & Gordon 2007b). The number needed is a guess; two is the smallest that fits.
@@ -5843,8 +5964,8 @@ const H_LAB_RULES = `How the simulated ants work. These are red harvester ants, 
 
 What was measured in each run: seeds brought home; foraging trips begun; the same counted in real ants (trips times the number of real ants each ant shown stands for, so that colonies shown at different sizes can be compared); the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; loads of rubbish carried to the midden; ants that changed task; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.
 
-What field studies have measured in real red harvester ants. Each line ends with who found it:
-${Harvester.FACTS.filter(f => f.grade === "measured").map(f => `- ${f.says} (${Harvester.cite(f)})`).join("\n")}
+What field studies have measured in real red harvester ants. ${small ? `There are ${small.of} such facts, more than can be held in mind at once, so here are the ${small.given} nearest to what was just said. ` : ""}Each line ends with who found it:
+${facts.map(hLabLine).join("\n")}
 
 Saying where facts come from:
 - Your job is still to help the student think, so don't recite these. But if the student asks whether real ants do something, or how anybody knows, you may give the one line above that bears on it, and then ask how their own results compare with it.
@@ -5852,6 +5973,14 @@ Saying where facts come from:
 - Use only the facts and names above. Never invent a source, a number or a finding. If it is not listed, say that you don't know and that it would be a good thing to look up.
 - A setting marked "derived" or "unchecked" in the student's experiment is not a measurement of real ants. Say so if it matters.
 - A comparison that may help a student think about "meetings needed": Deborah Gordon likens a waiting forager to a nerve cell, which adds up what reaches it from other cells and fires when it has had enough. It is a comparison, not a finding. (Gordon 2014, TED talk)`;
+const hLabLine = f => `- ${f.says} (${Harvester.cite(f)})`, hMeasured = () => Harvester.FACTS.filter(f => f.grade === "measured");
+const H_LAB_RULES = hLabRulesText(hMeasured(), null);
+// for a small AI: the rules with only the measured facts nearest to what the student just said, to fit in `room` letters
+function hLabRules(room, said) {
+  if (!room || H_LAB_RULES.length <= room) return H_LAB_RULES;
+  const facts = hNearest(said, room - hLabRulesText([], { given: 0, of: 0 }).length - 12, hMeasured(), hLabLine);
+  return hLabRulesText(facts, { given: facts.length, of: hMeasured().length });
+}
 
 
 // ---------- BE AN ANT: the colony seen from the ground, in 3D ----------
