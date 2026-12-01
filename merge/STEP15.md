@@ -32,6 +32,12 @@ Done 1 December 2026, on branch `harvester-engine`. Until now the harvester ants
 
 - I looked at still pictures of the ground and the nest. I have not watched the walk in motion, so whether the four poses and their mirrors read as walking at the page's speed is for Ken's eye.
 - Not looked at on a phone.
-- The ant in Be an ant is built in code, not from these sheets, and still has a darker gaster (`COL_OWN_GASTER`). Not changed.
+- The ant in Be an ant is built in code, not from these sheets. Later the same day Ken asked for it to match, and it does (see "Afterward" below).
 - The carried seed is striped like a sunflower seed and as long as the ant's head. The lab's seeds are small plain grass seeds. Kept, because at the size ants are drawn it is what shows that an ant is carrying.
 - Whether the Arizona "bicolor" claim is true was not settled, only not found.
+
+## Afterward, the same day
+
+- **The ant in Be an ant matches the sprites.** `src/harvester-3d.js` now has a look for each kind of ant (`LOOK_PLAY`, `LOOK_HARV`, `LOOK_ALIEN`): the size and place of each rounded part, and its colors. The harvester ant is one deep red, with a wide head, a short thick thorax with two spines, two knobs at the waist and a round gaster, in the proportions measured from the walking sheet. The playground's ant is as it was, and ants of another species are the playground's slim ant, dark, as on the map. Legs take their color from the look, where they were one dark brown for all. Checked by eye in stills from four sides; the red was first too orange in sunlight and was deepened once.
+- **"New, and still being built." is gone** from the line under the Harvester ants button. Ken asked whether it was time; the page has a name and a release of its own. The line now reads "Red harvester ants, following field studies."
+- Page checks 44 of 44 after both.

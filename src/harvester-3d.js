@@ -298,20 +298,31 @@ function a3Build() {
     scentTex.needsUpdate = true;
   };
 
-  // ants: six rounded parts and sixteen stretches of leg and antenna each, all drawn in two batches
-  const bodies = new T.InstancedMesh(new T.SphereGeometry(1, 14, 10), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.05 }), A3.MAXA * 6 + 4);
-  const limbs = new T.InstancedMesh(new T.CylinderGeometry(1, 0.7, 1, 6, 1), new T.MeshStandardMaterial({ color: C(0x3a1710), roughness: 0.5 }), A3.MAXA * 16 + 20);
+  // ants: up to seven rounded parts and eighteen stretches of leg, antenna and spine each, all drawn in two batches
+  const bodies = new T.InstancedMesh(new T.SphereGeometry(1, 14, 10), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.05 }), A3.MAXA * 7 + 4);
+  const limbs = new T.InstancedMesh(new T.CylinderGeometry(1, 0.7, 1, 6, 1), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), A3.MAXA * 18 + 20);
   bodies.castShadow = limbs.castShadow = true; bodies.frustumCulled = limbs.frustumCulled = false; scene.add(bodies); scene.add(limbs);
-  const COL_OWN = C(0x7a2a14), COL_OWN_GASTER = C(0x4a1a0f), COL_ALIEN = C(0x241c18), COL_ALIEN_GASTER = C(0x15100d), COL_EYE = C(0x060505), COL_SPIDER = C(0x1b1512);
-  let COL_BODY = COL_OWN, COL_GASTER = COL_OWN_GASTER;                          // changed while an ant of another species is drawn
+  const COL_EYE = C(0x060505), COL_SPIDER = C(0x1b1512), COL_LEG = C(0x3a1710);
+  // What an ant looks like. Each rounded part is [forward of its middle, up, half its length, half its height, half its
+  // width], in ant units (A3.M); the eyes are [forward, up, out to the side].
+  // The playground's ant is slim, with a dark gaster, like its sprite. The harvester ant follows its own sprites
+  // (tools/extract_harvester.py; proportions measured from the walking sheet): one red all over, a big wide head, a
+  // short thick thorax with two spines at the back, two knobs at the waist and a gaster nearly as round as a ball.
+  // Ants of another species are the playground's slim ant, dark, as they are on the map.
+  const LOOK_PLAY = { head: [1.47, 0, 0.56, 0.44, 0.5], thorax: [0.45, 0, 0.78, 0.34, 0.33], waist: [[-0.4, -0.05, 0.15, 0.24, 0.15]], gaster: [-1.32, -0.02, 0.82, 0.513, 0.54], eye: [1.66, 0.12, 0.4],
+    body: C(0x7a2a14), tail: C(0x4a1a0f), leg: COL_LEG };
+  const LOOK_HARV = { head: [1.45, 0.03, 0.58, 0.5, 0.64], thorax: [0.24, 0, 0.69, 0.38, 0.43], waist: [[-0.55, -0.07, 0.14, 0.2, 0.17], [-0.82, -0.08, 0.14, 0.22, 0.21]], gaster: [-1.52, -0.02, 0.63, 0.6, 0.67], eye: [1.5, 0.15, 0.6],
+    spines: true, body: C(0x6c2713), tail: C(0x602210), leg: C(0x5c2614) };
+  const LOOK_ALIEN = { ...LOOK_PLAY, body: C(0x241c18), tail: C(0x15100d) };
+  let LOOK = LOOK_PLAY;                                                         // set for each batch of ants drawn
   const HIP = [[0.78, 0.2], [0.45, 0.24], [0.12, 0.2]], FOOT = [[2.0, 1.45], [0.35, 2.15], [-1.75, 1.7]], STRIDE = 2.6, STEP = 1.3;
   const vA = new T.Vector3(), vB = new T.Vector3(), vK = new T.Vector3(), vD = new T.Vector3(), yawQ = new T.Quaternion();
-  let nb = 0, nl = 0;
+  let nb = 0, nl = 0, limbCol = COL_LEG;
   const putBody = (x, y, z, sx, sy, sz, col) => { tmpM.compose(tmpP.set(x, y, z), yawQ, tmpS.set(sx, sy, sz)); bodies.setMatrixAt(nb, tmpM); bodies.setColorAt(nb, col); nb++; };
   const putLimb = (a, b, radius) => {
     vD.subVectors(b, a); const len = vD.length(); if (len < 1e-6) return;
     tmpQ.setFromUnitVectors(Y_AXIS, vD.multiplyScalar(1 / len));
-    tmpM.compose(tmpP.addVectors(a, b).multiplyScalar(0.5), tmpQ, tmpS.set(radius, len, radius)); limbs.setMatrixAt(nl++, tmpM);
+    tmpM.compose(tmpP.addVectors(a, b).multiplyScalar(0.5), tmpQ, tmpS.set(radius, len, radius)); limbs.setMatrixAt(nl, tmpM); limbs.setColorAt(nl, limbCol); nl++;
   };
   function drawAnt(a, h, tNow, K) {
     const m = A3.M, fx = Math.cos(h), fz = -Math.sin(h), lx = fz, lz = -fx;       // forward and left on the ground
@@ -319,12 +330,17 @@ function a3Build() {
     yawQ.setFromAxisAngle(Y_AXIS, h);
     const dip = (pick >= 0 ? 0.22 : 0) * m;
     const own = ant3d.eyes && id === ant3d.id;                                   // through its own eyes: no head in the way
-    if (!own) putBody(x + fx * 1.47 * m, by - dip, z + fz * 1.47 * m, 0.56 * m, 0.44 * m, 0.5 * m, COL_BODY);
-    putBody(x + fx * 0.45 * m, by, z + fz * 0.45 * m, 0.78 * m, 0.34 * m, 0.33 * m, COL_BODY);
-    putBody(x - fx * 0.4 * m, by - 0.05 * m, z - fz * 0.4 * m, 0.15 * m, 0.24 * m, 0.15 * m, COL_BODY);
-    const gl = 0.82 * m, gw = 0.54 * m;
-    putBody(x - fx * (0.5 * m + gl), by - 0.02 * m, z - fz * (0.5 * m + gl), gl, gw * 0.95, gw, COL_GASTER);
-    if (!own) for (const side of [-1, 1]) putBody(x + fx * 1.66 * m + lx * 0.4 * side * m, by + 0.12 * m - dip, z + fz * 1.66 * m + lz * 0.4 * side * m, 0.1 * m, 0.1 * m, 0.08 * m, COL_EYE);
+    const L = LOOK, part = (p, col, drop = 0) => putBody(x + fx * p[0] * m, by + p[1] * m - drop, z + fz * p[0] * m, p[2] * m, p[3] * m, p[4] * m, col);
+    limbCol = L.leg;
+    if (!own) part(L.head, L.body, dip);
+    part(L.thorax, L.body); for (const w of L.waist) part(w, L.body);
+    part(L.gaster, L.tail);
+    if (!own) for (const side of [-1, 1]) putBody(x + fx * L.eye[0] * m + lx * L.eye[2] * side * m, by + L.eye[1] * m - dip, z + fz * L.eye[0] * m + lz * L.eye[2] * side * m, 0.1 * m, 0.1 * m, 0.08 * m, COL_EYE);
+    if (L.spines) for (const side of [-1, 1]) {                                 // two short spines at the back of the thorax, pointing up and back
+      vA.set(x - fx * 0.68 * m + lx * 0.3 * side * m, by + 0.62 * m, z - fz * 0.68 * m + lz * 0.3 * side * m);
+      vB.set(x - fx * 0.3 * m + lx * 0.17 * side * m, by + 0.24 * m, z - fz * 0.3 * m + lz * 0.17 * side * m);
+      putLimb(vA, vB, 0.06 * m);
+    }
     // the one seed or crumb it can carry, held in its jaws
     // (through its own eyes the load is held a little further out and lower than it is, or it would be under the chin and out of
     // the picture, and it is drawn at about half its size, or a seed a few millimeters from the eye would fill the picture)
@@ -371,7 +387,7 @@ function a3Build() {
   // the storybook spider of the map, a few centimeters across
   function drawSpider(sp) {
     const R = sp.r, k = R / 2.2, x = sp.x, z = sp.z, fx = Math.cos(sp.h), fz = -Math.sin(sp.h), lx = fz, lz = -fx, fall = sp.drop * 60 * k, up = fall + 1.6 * k, ground = a3Ground(x, z);
-    yawQ.setFromAxisAngle(Y_AXIS, sp.h);
+    yawQ.setFromAxisAngle(Y_AXIS, sp.h); limbCol = COL_LEG;
     putBody(x - fx * R * 0.9, ground + up + 0.4 * k, z - fz * R * 0.9, R, R * 0.8, R * 0.85, COL_SPIDER);
     putBody(x + fx * R * 0.5, ground + up, z + fz * R * 0.5, R * 0.6, R * 0.45, R * 0.55, COL_SPIDER);
     for (let i = 0; i < 4; i++) for (const side of [-1, 1]) {
@@ -385,6 +401,7 @@ function a3Build() {
   const renderH = new Map();
   G.draw = (K, tNow, simDt) => {
     nb = 0; nl = 0; ns = 0; ng = 0;
+    LOOK = K.item === "seed" ? LOOK_HARV : LOOK_PLAY;
     K.food(putSeed);
     const k = simDt > 0 ? 1 - Math.exp(-simDt / 0.14) : 0, seen = new Set();
     let drawn = 0;
@@ -398,16 +415,16 @@ function a3Build() {
       if (drawn++ < A3.MAXA) drawAnt(a, h, tNow, K);
     }
     for (const id of renderH.keys()) if (!seen.has(id)) renderH.delete(id);
-    if (K.intruders) {                                                          // ants of another species: the same shape, dark
-      COL_BODY = COL_ALIEN; COL_GASTER = COL_ALIEN_GASTER;
+    if (K.intruders) {                                                          // ants of another species: slim and dark
+      LOOK = LOOK_ALIEN;
       for (const q of K.intruders()) if (drawn++ < A3.MAXA) drawAnt(q, q.h, tNow, K);
-      COL_BODY = COL_OWN; COL_GASTER = COL_OWN_GASTER;
     }
     for (const sp of K.spiders()) drawSpider(sp);
     bodies.count = nb; limbs.count = nl; seeds.count = ns; grains.count = ng;
     bodies.instanceMatrix.needsUpdate = limbs.instanceMatrix.needsUpdate = seeds.instanceMatrix.needsUpdate = grains.instanceMatrix.needsUpdate = true;
     if (grains.instanceColor) grains.instanceColor.needsUpdate = true;
     if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
+    if (limbs.instanceColor) limbs.instanceColor.needsUpdate = true;
     if (seeds.instanceColor) seeds.instanceColor.needsUpdate = true;
     return drawn;
   };
