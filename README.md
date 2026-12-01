@@ -1,6 +1,6 @@
 # Ant Playground
 
-**Live:** https://toontalk.github.io/ant-playground/ · **How it was made:** https://toontalk.github.io/ant-playground/making-of.html · **Guides:** [for students](https://toontalk.github.io/ant-playground/student-guide.html) and [for teachers](https://toontalk.github.io/ant-playground/teacher-guide.html), tying each feature to the paper it comes from · **Ken Kahn's post about it:** https://docs.google.com/document/d/1-DafFi7iC7ZQpgSSo-HtedDYJJZP8gCNbEev-PLMDt4/edit?usp=sharing
+**Live:** https://toontalk.github.io/ant-playground/ · **How it was made:** https://toontalk.github.io/ant-playground/making-of.html · **Guides:** [for students](https://toontalk.github.io/ant-playground/student-guide.html) and [for teachers](https://toontalk.github.io/ant-playground/teacher-guide.html), tying each feature to the paper it comes from · **Ken Kahn's post about it:** https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing
 
 A top-down ant colony built from AI-drawn sprite sheets. Ants wander, find crumbs, carry them home and lay scent trails that the others follow. A spider can be let in to hunt them. You are the Anteater, and you can chat with **Aunt Hillary**, the colony as a whole, who answers as a superorganism.
 
