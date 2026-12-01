@@ -22,7 +22,7 @@ const a3cm = () => 1 / (ANT_LEN * colony.sizeMul);                       // cent
 // What the view asks of a colony, whichever kind it is. Places are in the scene's centimeters, headings in radians.
 const A3_HARVESTER = {
   ants: () => colony.world.ants, out: a => colony.world.isOut(a),
-  x: a => a.x * 100, z: a => -a.y * 100, h: a => a.h, walked: a => a.walked * 100,
+  x: a => a.x * 100, z: a => -a.y * 100, h: a => a.manual || a.face === undefined ? a.h : a.face, walked: a => a.walked * 100,      // face: the way it is drawn to face, see hSync
   land: () => ({ x: 0, z: 0, s: 1 }),
   item: "seed",
   pick: a => a.state === Harvester.S.PICK ? Math.max(0, 1 - a.t / colony.world.p.pickTime) : -1,       // 0 to 1 as a seed is lifted; -1 when not

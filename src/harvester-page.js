@@ -57,10 +57,27 @@ function hSync() {
   c.spiderEaten = w.tally.eaten - c.youEaten; c.events = w.events;
   if (c.trail !== w.scent) { c.trail = w.scent; }
   c.ants.length = w.ants.length;
+  // The way an ant is drawn to face (a.face; the engine never reads it). At real time that is the way it is heading. A
+  // searching forager changes its heading about once a second while it covers a patch half a meter across, so with the
+  // clock at ten times real time it turned through nearly two full turns in a second of the viewer's time and hardly
+  // moved its own length: it looked as if it were spinning on the spot. With the clock faster than real time an ant
+  // is therefore drawn facing the way it has in fact traveled over the last half second or so.
+  const now = performance.now(), real = (now - (c.facedAt || 0)) / 1000, fresh = real > 0.5, turnTo = hClockSpeed() > 2 && !fresh;
+  const tick = fresh || real >= 0.012, keep = Math.exp(-real / 0.5), ease = 1 - Math.exp(-real / 0.2), least = Math.pow(0.08 * w.p.speed * hClockSpeed(), 2);
+  if (tick) c.facedAt = now;
   for (let i = 0; i < w.ants.length; i++) {
     const a = w.ants[i], v = a.view || (a.view = { x: 0, y: 0, dir: 0, walked: 0, carrying: false, hidden: true, flee: 0, role: a.role });
+    const was = v.hidden;
     v.hidden = !w.isOut(a);
-    if (!v.hidden) { v.x = hX(a.x); v.y = hY(a.y); v.dir = a.h * deg; v.walked = a.walked * k; v.carrying = a.carrying; v.flee = a.flee; }
+    if (!v.hidden && tick) {
+      if (!turnTo || was || a.manual || a.face === undefined) { a.face = a.h; a.fvx = a.fvy = 0; }
+      else {
+        a.fvx = a.fvx * keep + (a.x - a.fx) / real * (1 - keep); a.fvy = a.fvy * keep + (a.y - a.fy) / real * (1 - keep);
+        if (a.fvx * a.fvx + a.fvy * a.fvy > least) { const d = Math.atan2(a.fvy, a.fvx) - a.face; a.face += Math.atan2(Math.sin(d), Math.cos(d)) * ease; }
+      }
+      a.fx = a.x; a.fy = a.y;
+    }
+    if (!v.hidden) { v.x = hX(a.x); v.y = hY(a.y); v.dir = (a.face === undefined ? a.h : a.face) * deg; v.walked = a.walked * k; v.carrying = a.carrying; v.flee = a.flee; }
     v.load = a.load;
     c.ants[i] = v;
   }
@@ -93,11 +110,11 @@ function hFrame(dt) {
   c.licks = c.licks.filter(l => l.t < 0.3);
   // in ant time nothing happens outside from the heat of the day until the next sunrise, so the night is skipped
   const speed = hClockSpeed();            // the Clock slider, held down to ant time while the view from the ground is open
-  if (speed <= H_ANT_TIME && w.today.over && !w.dead && !w.ants.some(a => w.isOut(a))) {
+  if (speed <= H_ANT_TIME && w.night) {
     c.nightT += dt;
     if (c.nightT > 5) {
       c.nightT = 0; w.skipNight();
-      const words = "The colony stayed in until the next sunrise. The night was skipped.";
+      const words = "Nothing happens outside from the heat of the day until sunrise, so the night was skipped.";
       if (ant3d.on) a3Toast(words); else flashTip(words);
     }
   } else c.nightT = 0;
@@ -395,10 +412,10 @@ function renderHarvester(g) {
   const w = hWorld(), dark = 1 - hLight(w);
   if (dark > 0) { g.fillStyle = `rgba(14, 18, 44, ${0.5 * dark})`; g.fillRect(0, 0, colony.W, colony.H); }
   $("hud-home").textContent = colony.delivered;
-  $("h-clock").textContent = `day ${Math.max(1, w.day)}, ${w.clockText()}`;
+  $("h-clock").textContent = `day ${w.dayShown}, ${w.clockText()}`;
   $("h-temp").textContent = Math.round(w.groundTemp()) + " °C";
   $("h-phase").textContent = H_PHASE[w.phase()];
-  const idle = w.today.over && !w.ants.some(a => w.isOut(a)) && !w.dead;
+  const idle = w.night;
   if (($("h-night").style.display === "none") === idle) $("h-night").style.display = idle ? "" : "none";
   const tip = `The ground's heat through the day is a guess: a smooth curve from ${w.p.tempDawn} °C at sunrise to ${w.p.tempPeak} °C at 2 in the afternoon. What is measured is that foraging stops when the ground passes about 50 °C.`;
   if ($("pill-temp").title !== tip) $("pill-temp").title = tip;
@@ -680,7 +697,7 @@ nestC.addEventListener("pointerup", e => {
 function hSense() {
   const w = hWorld(), c = w.counts(), p = w.p, d = w.today, L = [];
   const phase = w.phase(), five = n => n * p.standIn;
-  L.push(`Time: day ${Math.max(1, w.day)}, ${w.clockText()}. The ground is ${Math.round(w.groundTemp())} °C. ${{
+  L.push(`Time: day ${w.dayShown}, ${w.clockText()}. The ground is ${Math.round(w.groundTemp())} °C. ${{
     "before sunrise": "It is not yet sunrise and all my ants are inside.", "sunrise": "The sun is just up. Nobody has gone out yet.",
     "mound patrollers out": "My nest mound patrollers are out looking round the entrance. Nobody else will go until they come back.",
     "trail patrollers out": "My trail patrollers are out. My foragers are waiting inside for them to come back safely.",

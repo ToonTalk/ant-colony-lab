@@ -969,6 +969,9 @@ const Harvester = (() => {
     greene2007: { cite: "Greene & Gordon 2007", title: "How patrollers set foraging direction in harvester ants. American Naturalist 170(6)", link: "https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf" },
     gordon1995: { cite: "Gordon 1995", title: "The development of an ant colony's foraging range. Animal Behaviour 49: 649", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1995.pdf" },
     gordonKulig1996: { cite: "Gordon & Kulig 1996", title: "Founding, foraging, and fighting: colony size and the spatial distribution of harvester ant nests. Ecology 77: 2393", link: "https://web.stanford.edu/~dmgordon/previous/GordonKulig1996.pdf" },
+    gordon1991: { cite: "Gordon 1991", title: "Behavioral flexibility and the foraging ecology of seed-eating ants. American Naturalist 138: 379", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1991Foraging.pdf" },
+    gordon1993: { cite: "Gordon 1993", title: "The spatial scale of seed collection by harvester ants. Oecologia 95: 479", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1993.pdf" },
+    price1987: { cite: "Price & Reichman 1987", title: "Distribution of seeds in Sonoran Desert soils: implications for heteromyid rodent foraging. Ecology 68: 1797", link: "https://www.jstor.org/stable/1939871" },
     nova2022: { cite: "Nova et al. 2022", title: "Individual variation does not regulate foraging response to humidity in harvester ant colonies. Frontiers in Ecology and Evolution 9: 756204", link: "https://par.nsf.gov/servlets/purl/10389247" },
     pinter2013: { cite: "Pinter-Wollman et al. 2013", title: "Harvester ants use interactions to regulate forager activation and availability. Animal Behaviour", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282" },
     prabhakar2012: { cite: "Prabhakar et al. 2012", title: "The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670", link: "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670" },
@@ -989,6 +992,10 @@ const Harvester = (() => {
     { id: "tripsPerMorning", value: 5000, unit: "trips", grade: M, says: "A large colony makes more than 5,000 foraging trips in one morning.", sources: ["gordon2025"] },
     { id: "storeMonths", value: [9, 12], unit: "months", grade: M, says: "The seed store lasts at least 9 to 12 months.", sources: ["gordon2025"] },
     { id: "noTrails", value: true, unit: "", grade: M, says: "In ordinary foraging there are no scent trails to food. Seeds lie scattered by wind and flooding, and one ant carries one seed.", sources: ["gordon2011", "prabhakar2012"] },
+    { id: "seedMix", value: true, unit: "", grade: M, says: "The seeds a colony brings home in summer do not match the plants growing round its nest. In about 15,000 loads taken from the foragers of 31 colonies, the plants near a nest did not tell what its ants collected, and the commonest seed had been shed ten months before. So the seeds are taken to have been spread by wind and flooding; nobody has followed a seed to see. One or two kinds of seed make up most of a summer's loads, and which kinds changes from year to year.", sources: ["gordon1993"] },
+    { id: "seedPattern", value: true, unit: "", grade: U, says: "How seeds lie on the ground where these colonies live has never been measured: not how many to a square meter, nor whether they lie evenly, at random or in patches. From what colonies bring home, the ground differs over tens of meters more than between the directions round one nest. In another desert, seeds counted in the top of the soil lay in patches about 12 cm across, with many samples holding none (read as a summary only). On this page three fifths of the seeds lie at random and two fifths in richer patches about a meter across. That is a guess, and so is the number of seeds, which was fitted to how long a real search takes.", sources: ["gordon1993", "price1987"] },
+    { id: "termites", value: true, unit: "", grade: M, says: "Not every load is a seed. About 1 forager in 25 that comes home with something is carrying a termite, and about 1 in 8 on the day after rain. On this page every load is a seed.", sources: ["gordon1993"] },
+    { id: "lateFood", value: true, unit: "", grade: M, says: "Food put out after the patrollers have finished is ignored: foragers walk right over a pile of seeds. Food put out early, where patrollers find it, is taken, and a colony may leave its usual direction for it. On this page foragers find a pile at any hour, and it is the foragers that lay the trail to it.", sources: ["gordon1991", "beverly2009"] },
     { id: "tripsEndWithFood", value: 115 / 116, unit: "share", grade: M, says: "Nearly every trip ends with a seed: 115 of 116 that were followed.", sources: ["beverly2009"] },
     { id: "tripMinutes", value: 13.1, unit: "min", grade: M, says: "A foraging trip lasts 13 minutes on average (median 9.6, from 1.5 to 47). Colony averages run from 7 to 27 minutes.", sources: ["beverly2009", "gordon2002"] },
     { id: "searchShare", value: 0.56, unit: "share", grade: M, says: "A forager spends over half its trip (56%) searching. How long a trip takes depends on the search, not the distance.", sources: ["beverly2009"] },
@@ -1101,8 +1108,8 @@ const Harvester = (() => {
     { id: "soilDrop", value: [0.05, 0.12], unit: "m", grade: M, set: true, says: "Soil is put down a few centimeters from the entrance.", sources: ["wagner1998"] },
     { id: "middenAt", value: 0.35, unit: "m", grade: U, set: true, says: "The midden is put 35 cm from the entrance here. It is on the nest mound; where on the mound was not found.", sources: ["gordonMehdiabadi1999"] },
     // changing task
-    { id: "drawMaint", value: [6, 30], unit: "meetings", grade: U, set: true, says: "How many meetings, close together, with foragers coming in along a pile's scent trail it takes to send an idle nest maintenance worker out as a forager. Each worker has its own number in this range. The rule and the numbers are this page's guess: the paper counted sightings of marked ants, not ants, and about two thirds of the sightings of marked nest maintenance workers were of foraging.", sources: ["gordon1989"] },
-    { id: "drawPatrol", value: [14, 40], unit: "meetings", grade: U, set: true, says: "The same for a resting patroller, which takes more: patrollers turned to foraging in some colonies and kept patrolling in others. A guess.", sources: ["gordon1989"] },
+    { id: "drawMaint", value: 700, unit: "meetings, on average", grade: U, set: true, says: "What sends an idle nest maintenance worker out as a forager when there is a pile of seeds. Each meeting with a forager coming in along the pile's scent trail has a small chance of it: one in this many. The rule and the number are this page's guess. The number is set so that a pile kept topped up until half past eight draws about two thirds of them, as the paper's bars suggest. (Until step twelve the rule was a number of meetings close together, which only ants coming in bunched could reach, so it gave a different answer when every ant was shown.)", sources: ["gordon1989"] },
+    { id: "drawPatrol", value: 1150, unit: "meetings, on average", grade: U, set: true, says: "The same for a resting patroller, which takes more: patrollers turned to foraging in some colonies and kept patrolling in others. A guess.", sources: ["gordon1989"] },
     { id: "fillFromMaint", value: true, unit: "", grade: U, set: true, says: "At sunrise a lost patroller's place is taken by the nest maintenance worker longest at its task, and that worker's place by an ant from inside. Who really takes a lost patroller's place was not found; nest maintenance workers are the ones seen to turn to patrolling.", sources: ["gordon1989"] },
     { id: "startInMaint", value: true, unit: "", grade: U, set: true, says: "When the colony shown grows by an ant, the new one starts in nest maintenance and the worker longest at that task goes on to foraging. That is the usual account of the order of tasks. It has not been measured by age.", sources: ["das2025", "gordon1989"] },
     { id: "maxShown", value: 200, unit: "ants", grade: U, set: true, says: "The page never shows more than this many ants. When it is full no ant turns to foraging for a pile, because the place it left would be filled from inside. A limit of the page: no ant here dies of age yet." },
@@ -1210,7 +1217,7 @@ const Harvester = (() => {
       this.pantry = this.pantryMax * p.pantryStart;
       this.hatchAcc = 0; this.starveAcc = 0; this.starvingFor = 0; this.starved = 0; this.famineFrom = 0;
       this.today = this._blankDay(); this._dawned = false;
-      this._behind = []; this._lastIn = -1e9; this._in = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
+      this._behind = []; this._lastIn = -1e9; this._in = { last: -1e9, gap: 60 }; this._inPile = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
     }
 
     // ---------- numbers ----------
@@ -1352,7 +1359,7 @@ const Harvester = (() => {
     _newDay() {
       const p = this.p;
       this.day++; this.today = this._blankDay(); this.alpha = 0; this._lastD = 0;
-      this._behind.length = 0; this._in = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
+      this._behind.length = 0; this._in = { last: -1e9, gap: 60 }; this._inPile = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
       this._fillPlaces();
       if (this.debris.length) this.debris = this.debris.filter(q => q.at !== 2);       // debris left at the mound's edge is cleared away overnight, as the experimenter did
       // rubbish: today's gets a heap of its own, and what was not carried out by the end of the next day stays below
@@ -1469,16 +1476,21 @@ const Harvester = (() => {
           if (a.role === "maint" && a.extra && a.state === S.IDLE && !a.manual) { this.ants.splice(i, 1); this.tally.rested++; over--; }
         }
     }
-    // THE RULE for a find of food (a guess, see drawMaint): meetings with foragers coming in along a pile's scent trail
-    // stir an idle nest maintenance worker or a resting patroller, as meetings stir a waiting forager. Each has its own
-    // number of meetings, close together, that sends it out as a forager. Its number is fixed by which ant it is.
-    _bar(a) { const r = a.role === "maint" ? this.p.drawMaint : this.p.drawPatrol; return r[0] + (r[1] - r[0]) * ((a.id * 0.6180339887) % 1); }
+    // THE RULE for a find of food (a guess, see drawMaint): each meeting with a forager coming in along a pile's scent
+    // trail has a small chance of sending an idle nest maintenance worker, or a resting patroller, out as a forager.
+    // This is called once for each real ant that comes in from the pile: the ant shown, and each of those it stands
+    // for as they follow it in (see _behindIt). Until step twelve the rule was a number of meetings close together
+    // (6 to 30, each ant its own), with the level of stirring usually about 2. Only a bunch of ants coming in together
+    // got a worker over its number, and with one ant for five they came in fives. So a pile drew two thirds of the nest
+    // maintenance workers with one ant for five and a quarter with every ant shown. A chance at each meeting gives
+    // the same answer however the ants are bunched.
     _drawToFood() {
       const p = this.p, d = this.today, chance = Math.min(1, p.meetChance * p.humidity), full = this.ants.length >= this.n(p.maxShown);
       for (const b of this.ants) {
         if (b.role === "forager" || (b.state !== S.IDLE && b.state !== S.REST)) continue;
-        b.e += this._binomial(p.standIn, chance);
-        if (full || d.over || b.e < this._bar(b)) continue;
+        if (this.rand() >= chance) continue;
+        b.e++;                                             // how stirred it is: for the picture of the nest only
+        if (full || d.over || this.rand() >= 1 / (b.role === "maint" ? p.drawMaint : p.drawPatrol)) continue;
         const from = b.role;
         if (!this.changeTask(b, "forager", "food")) continue;
         this._wait(b); b.recruited = true; for (let i = 0; i < p.leaveAt; i++) b.mt.push(this.time);      // it has had its meetings: it goes out along the trail
@@ -1779,7 +1791,6 @@ const Harvester = (() => {
       if (a.carrying) {
         a.carrying = false; this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1); this._husk();
         this._meet(a.lays, a); this._returned();
-        if (a.lays) this._drawToFood();
         a.lays = false; a.state = S.UNLOAD; a.t = p.unloadTime * (0.7 + 0.6 * this.rand());
       } else { this.tally.emptyTrips++; this._wait(a, true); }
     }
@@ -1821,7 +1832,9 @@ const Harvester = (() => {
       a.upAt = this.time + (this.time - Math.max(this._lastIn, a.freshAt || 0) < a.patience ? p.riseBack * (0.5 + this.rand()) : -p.riseAgain * Math.log(1 - this.rand()));
     }
     // An ant comes in, and the others it stands for come in behind it (see _behindIt).
-    _meet(fromPile, who, patrol) { this._meetOne(fromPile, who, patrol); this._behindIt(this._in, false, fromPile, who, patrol); }
+    // Those behind an ant from a pile come in over the time until the next ant from the pile is due, not the next ant of any kind:
+    // five meetings bunched together would stir the workers inside far more than five real ants coming in do.
+    _meet(fromPile, who, patrol) { this._meetOne(fromPile, who, patrol); this._behindIt(fromPile ? this._inPile : this._in, false, fromPile, who, patrol); }
     // One real ant comes in: each waiting forager touches antennae with it, or not.
     _meetOne(fromPile, who, patrol) {
       this._lastIn = this.time;
@@ -1835,6 +1848,7 @@ const Harvester = (() => {
         if (fromPile && this.rand() < 0.5) b.recruited = true;
         if (this.watch && who) this._met(who, b, 0, 0, true);
       }
+      if (fromPile) this._drawToFood();        // and it stirs the workers that are not foragers
     }
     _stepAnt(a, dt) {
       const p = this.p, d = this.today;
@@ -2221,8 +2235,14 @@ const Harvester = (() => {
       while (left > 1e-9) { const dt = Math.min(0.5, left); this.step(dt); left -= dt; }
     }
     // everyone is in for the day: go straight to five minutes before the next sunrise
+    // Night, as the page means it: the day's work is over, everyone is in, and sunrise is more than five minutes off.
+    // (Without that last part, a second skip in the five minutes before sunrise went on to the sunrise after it, and
+    // the day in between never dawned: the page, which skips by itself, then stayed at "day 1" for good.)
+    get night() { return this.today.over && !this.dead && ((this.p.sunrise - this.clock + DAY) % DAY) > 300 && !this.ants.some(a => this.isOut(a)); }
+    // The day as a calendar counts it. A day's work is counted from its sunrise, so from midnight to sunrise it is already the next one.
+    get dayShown() { return this._dawned ? this.day : this.day + 1; }
     skipNight() {
-      if (!this.today.over || this.ants.some(a => this.isOut(a))) return false;
+      if (!this.night) return false;
       const gap = ((this.p.sunrise - 300 - this.clock + DAY) % DAY);
       this._tick(gap);
       return true;
@@ -4660,7 +4680,7 @@ function watchDraw() {
   }
   $("w-ants").textContent = colony.ants.length; $("w-home").textContent = colony.delivered;
   $("w-pantry").textContent = Math.round(colony.pantry); $("w-starved").textContent = colony.tally.starved;
-  const secs = w.done / 30, day = harv ? `day ${Math.max(1, colony.world.day)}` : "";
+  const secs = w.done / 30, day = harv ? `day ${colony.world.dayShown}` : "";
   if (!w.seeking) $("w-time").value = Math.floor(w.done / w.rate);
   $("w-clock").textContent = harv ? (w.seeking ? "Jumping…" : `${day}, ${colony.world.clockText()}`) : w.seeking ? "Jumping to " + clock(w.want / 30) + "…" : `${clock(secs)} of ${clock(w.total / 30)}`;
   $("w-play").textContent = w.ended ? "Again" : w.playing ? "Pause" : "Play";
@@ -4826,10 +4846,27 @@ function hSync() {
   c.spiderEaten = w.tally.eaten - c.youEaten; c.events = w.events;
   if (c.trail !== w.scent) { c.trail = w.scent; }
   c.ants.length = w.ants.length;
+  // The way an ant is drawn to face (a.face; the engine never reads it). At real time that is the way it is heading. A
+  // searching forager changes its heading about once a second while it covers a patch half a meter across, so with the
+  // clock at ten times real time it turned through nearly two full turns in a second of the viewer's time and hardly
+  // moved its own length: it looked as if it were spinning on the spot. With the clock faster than real time an ant
+  // is therefore drawn facing the way it has in fact traveled over the last half second or so.
+  const now = performance.now(), real = (now - (c.facedAt || 0)) / 1000, fresh = real > 0.5, turnTo = hClockSpeed() > 2 && !fresh;
+  const tick = fresh || real >= 0.012, keep = Math.exp(-real / 0.5), ease = 1 - Math.exp(-real / 0.2), least = Math.pow(0.08 * w.p.speed * hClockSpeed(), 2);
+  if (tick) c.facedAt = now;
   for (let i = 0; i < w.ants.length; i++) {
     const a = w.ants[i], v = a.view || (a.view = { x: 0, y: 0, dir: 0, walked: 0, carrying: false, hidden: true, flee: 0, role: a.role });
+    const was = v.hidden;
     v.hidden = !w.isOut(a);
-    if (!v.hidden) { v.x = hX(a.x); v.y = hY(a.y); v.dir = a.h * deg; v.walked = a.walked * k; v.carrying = a.carrying; v.flee = a.flee; }
+    if (!v.hidden && tick) {
+      if (!turnTo || was || a.manual || a.face === undefined) { a.face = a.h; a.fvx = a.fvy = 0; }
+      else {
+        a.fvx = a.fvx * keep + (a.x - a.fx) / real * (1 - keep); a.fvy = a.fvy * keep + (a.y - a.fy) / real * (1 - keep);
+        if (a.fvx * a.fvx + a.fvy * a.fvy > least) { const d = Math.atan2(a.fvy, a.fvx) - a.face; a.face += Math.atan2(Math.sin(d), Math.cos(d)) * ease; }
+      }
+      a.fx = a.x; a.fy = a.y;
+    }
+    if (!v.hidden) { v.x = hX(a.x); v.y = hY(a.y); v.dir = (a.face === undefined ? a.h : a.face) * deg; v.walked = a.walked * k; v.carrying = a.carrying; v.flee = a.flee; }
     v.load = a.load;
     c.ants[i] = v;
   }
@@ -4862,11 +4899,11 @@ function hFrame(dt) {
   c.licks = c.licks.filter(l => l.t < 0.3);
   // in ant time nothing happens outside from the heat of the day until the next sunrise, so the night is skipped
   const speed = hClockSpeed();            // the Clock slider, held down to ant time while the view from the ground is open
-  if (speed <= H_ANT_TIME && w.today.over && !w.dead && !w.ants.some(a => w.isOut(a))) {
+  if (speed <= H_ANT_TIME && w.night) {
     c.nightT += dt;
     if (c.nightT > 5) {
       c.nightT = 0; w.skipNight();
-      const words = "The colony stayed in until the next sunrise. The night was skipped.";
+      const words = "Nothing happens outside from the heat of the day until sunrise, so the night was skipped.";
       if (ant3d.on) a3Toast(words); else flashTip(words);
     }
   } else c.nightT = 0;
@@ -5164,10 +5201,10 @@ function renderHarvester(g) {
   const w = hWorld(), dark = 1 - hLight(w);
   if (dark > 0) { g.fillStyle = `rgba(14, 18, 44, ${0.5 * dark})`; g.fillRect(0, 0, colony.W, colony.H); }
   $("hud-home").textContent = colony.delivered;
-  $("h-clock").textContent = `day ${Math.max(1, w.day)}, ${w.clockText()}`;
+  $("h-clock").textContent = `day ${w.dayShown}, ${w.clockText()}`;
   $("h-temp").textContent = Math.round(w.groundTemp()) + " °C";
   $("h-phase").textContent = H_PHASE[w.phase()];
-  const idle = w.today.over && !w.ants.some(a => w.isOut(a)) && !w.dead;
+  const idle = w.night;
   if (($("h-night").style.display === "none") === idle) $("h-night").style.display = idle ? "" : "none";
   const tip = `The ground's heat through the day is a guess: a smooth curve from ${w.p.tempDawn} °C at sunrise to ${w.p.tempPeak} °C at 2 in the afternoon. What is measured is that foraging stops when the ground passes about 50 °C.`;
   if ($("pill-temp").title !== tip) $("pill-temp").title = tip;
@@ -5449,7 +5486,7 @@ nestC.addEventListener("pointerup", e => {
 function hSense() {
   const w = hWorld(), c = w.counts(), p = w.p, d = w.today, L = [];
   const phase = w.phase(), five = n => n * p.standIn;
-  L.push(`Time: day ${Math.max(1, w.day)}, ${w.clockText()}. The ground is ${Math.round(w.groundTemp())} °C. ${{
+  L.push(`Time: day ${w.dayShown}, ${w.clockText()}. The ground is ${Math.round(w.groundTemp())} °C. ${{
     "before sunrise": "It is not yet sunrise and all my ants are inside.", "sunrise": "The sun is just up. Nobody has gone out yet.",
     "mound patrollers out": "My nest mound patrollers are out looking round the entrance. Nobody else will go until they come back.",
     "trail patrollers out": "My trail patrollers are out. My foragers are waiting inside for them to come back safely.",
@@ -5700,7 +5737,7 @@ const a3cm = () => 1 / (ANT_LEN * colony.sizeMul);                       // cent
 // What the view asks of a colony, whichever kind it is. Places are in the scene's centimeters, headings in radians.
 const A3_HARVESTER = {
   ants: () => colony.world.ants, out: a => colony.world.isOut(a),
-  x: a => a.x * 100, z: a => -a.y * 100, h: a => a.h, walked: a => a.walked * 100,
+  x: a => a.x * 100, z: a => -a.y * 100, h: a => a.manual || a.face === undefined ? a.h : a.face, walked: a => a.walked * 100,      // face: the way it is drawn to face, see hSync
   land: () => ({ x: 0, z: 0, s: 1 }),
   item: "seed",
   pick: a => a.state === Harvester.S.PICK ? Math.max(0, 1 - a.t / colony.world.p.pickTime) : -1,       // 0 to 1 as a seed is lifted; -1 when not

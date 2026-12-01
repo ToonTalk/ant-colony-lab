@@ -3150,7 +3150,7 @@ function watchDraw() {
   }
   $("w-ants").textContent = colony.ants.length; $("w-home").textContent = colony.delivered;
   $("w-pantry").textContent = Math.round(colony.pantry); $("w-starved").textContent = colony.tally.starved;
-  const secs = w.done / 30, day = harv ? `day ${Math.max(1, colony.world.day)}` : "";
+  const secs = w.done / 30, day = harv ? `day ${colony.world.dayShown}` : "";
   if (!w.seeking) $("w-time").value = Math.floor(w.done / w.rate);
   $("w-clock").textContent = harv ? (w.seeking ? "Jumping…" : `${day}, ${colony.world.clockText()}`) : w.seeking ? "Jumping to " + clock(w.want / 30) + "…" : `${clock(secs)} of ${clock(w.total / 30)}`;
   $("w-play").textContent = w.ended ? "Again" : w.playing ? "Pause" : "Play";

@@ -695,6 +695,36 @@ test("with foragers that go back down, a small colony still forages, and dry air
   return `trips for each forager in a morning: ${each.toFixed(1)} in a colony of 600, ${eachSmall.toFixed(1)} in one of 150, ${tiny.map(t => t.each.toFixed(1)).join(", ")} in three of 100 (${(none.today.departures / 20).toFixed(1)} if none ever went out without a meeting); ${Math.round(dry)} trips in dry air (0.4) against ${Math.round(damp)} in damp (1.6)`;
 });
 
+// ---------- piles at either scale, and the night skipped once (merge/STEP12.md) ----------
+test("a pile kept up draws about the same share of nest maintenance workers and patrollers at either scale", () => {
+  // Until step twelve: about two thirds of the nest maintenance workers with one ant for five and about a quarter with
+  // every ant shown, because the rule needed meetings close together and ants standing for five came in bunched.
+  const share = options => { const r = SEEDS.map(seed => foodMorning(seed, true, options)); return { maint: mean(r.map(x => x.at830.maint / x.w.n(12))), patrol: mean(r.map(x => x.at830.patrol / x.w.n(6))), said: r.map(x => `${x.at830.maint} of ${x.w.n(12)} and ${x.at830.patrol} of ${x.w.n(6)}`).join("; ") }; };
+  const five = share({}), one = share({ standIn: 1 });
+  assert(five.maint > 0.4 && five.maint < 0.9 && Math.abs(one.maint - five.maint) < 0.2, `nest maintenance workers drawn: ${pct(five.maint)} with one ant for five, ${pct(one.maint)} with every ant shown`);
+  assert(five.patrol > 0.2 && five.patrol < 0.8 && Math.abs(one.patrol - five.patrol) < 0.25, `patrollers drawn: ${pct(five.patrol)} with one ant for five, ${pct(one.patrol)} with every ant shown`);
+  // the rule is a chance at each meeting: with no chance nobody goes, and nobody is drawn on a morning with no pile
+  const never = foodMorning(3, true, { drawMaint: Infinity, drawPatrol: Infinity });
+  assert(never.w.today.maintToForager + never.w.today.patrolToForager === 0 && never.piles >= 3, "with no chance at a meeting, piles should draw nobody");
+  return `by 8:30 a pile kept up drew ${pct(five.maint)} of the nest maintenance workers and ${pct(five.patrol)} of the patrollers with one ant for five (${five.said}), and ${pct(one.maint)} and ${pct(one.patrol)} with every ant shown (${one.said})`;
+});
+
+test("the night is skipped once: a second skip before sunrise does nothing, and the day is numbered by the calendar", () => {
+  const w = new World(3, { layPerDay: 0 });
+  assert(w.dayShown === 1 && !w.night && !w.skipNight(), "before the first sunrise it is day 1, and there is no night to skip");
+  wholeDay(w);
+  assert(w.night && w.dayShown === 1, "with everyone in for the day it is night, still day 1");
+  assert(w.skipNight() && w.dayShown === 2 && Math.abs(w.clock - (w.p.sunrise - 300)) < 1, "a skip goes to five minutes before sunrise, on day 2");
+  // the page skips by itself every few seconds while it is night; until step twelve each such skip went on a whole day, and no day ever dawned
+  w.run(50);
+  assert(!w.night && !w.skipNight() && w.dayShown === 2 && w.day === 1, "a second skip in the five minutes before sunrise should do nothing");
+  w.run(300);
+  assert(w.day === 2 && w.dayShown === 2 && !w.today.over, "the sun should come up on day 2");
+  wholeDay(w); const trips = w.today.departures;
+  assert(trips > 500 && w.skipNight() && w.dayShown === 3, "the colony should forage on day 2, and the next skip lead to day 3: " + trips);
+  return `day 2 dawned after one skip, and the colony made ${trips * w.p.standIn} trips on it`;
+});
+
 // ---------- the search, the same at either scale (merge/STEP11.md) ----------
 test("a seed drawn stands for five real seeds and the colony uses four of its six directions a day, so trips are as long with every ant shown", () => {
   // a seed: all of it goes with an ant that stands for five; with every ant shown it takes five ants, no ant twice

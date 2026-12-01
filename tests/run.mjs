@@ -409,6 +409,29 @@ await test("harvester ants: the tools work on them, and licking up the patroller
   return `${s.stopped.licked} patrollers licked up and no forager left that morning`;
 });
 
+await test("harvester ants: the night is skipped once and the next day dawns; a searching ant is drawn facing the way it travels", async () => {
+  const s = await run(`setEngine("harvester"); const w = colony.world; hSpeed = 10;
+    let g = 0; while (!w.night && g++ < 400000) w.step(0.5); hSync(); render();
+    const evening = { shown: w.dayShown, readout: $("h-clock").textContent, button: $("h-night").style.display !== "none" };
+    // the page skips the night by itself after five seconds of it. It used to skip again every five seconds, a whole day each time
+    const said = []; for (let i = 0; i < 8; i++) { hFrame(5.2); hSync(); render(); said.push($("h-clock").textContent); }
+    render(); const morning = { day: w.day, shown: w.dayShown, over: w.today.over, button: $("h-night").style.display !== "none" };
+    // mid-morning, with the clock running at ten times real time for a second and a half of real time
+    g = 0; while (w.today.departures < 300 && g++ < 40000) stepHarvester(0.5);
+    const S = Harvester.S, turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    const was = paused; paused = false; let frames = 0, headed = 0, drawn = 0; const last = new Map();
+    await new Promise(done => { const t0 = performance.now(), tick = () => { frames++;
+      for (const a of w.ants) { if (a.state !== S.SEARCH || a.face === undefined) { last.delete(a); continue; } const q = last.get(a); if (q) { headed += turn(a.h, q.h); drawn += turn(a.face, q.f); } last.set(a, { h: a.h, f: a.face }); }
+      if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else done(); }; requestAnimationFrame(tick); });
+    paused = was;
+    return { evening, said, morning, frames, searching: last.size, headed, drawn, speed: hClockSpeed() };`);
+  assert(s.evening.shown === 1 && s.evening.button && /^day 1,/.test(s.evening.readout), "in the evening of the first day the skip button should show: " + JSON.stringify(s.evening));
+  assert(/^day 2, 05:5/.test(s.said[0]) && s.said.every(t => /^day 2,/.test(t)) && s.morning.day === 2 && s.morning.shown === 2 && !s.morning.over && !s.morning.button, "one skip, and then the sun should come up on day 2: " + JSON.stringify([s.said, s.morning]));
+  assert(s.frames > 20 && s.searching > 10 && s.speed === 10 && s.drawn < 0.4 * s.headed, `a searching ant should be drawn turning far less than its heading does: ${s.drawn.toFixed(0)} against ${s.headed.toFixed(0)} radians over ${s.frames} frames for ${s.searching} ants`);
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `the readout went ${s.said[0]} ... ${s.said.at(-1)}; searching ants were drawn turning ${Math.round(100 * s.drawn / s.headed)}% as much as they head`;
+});
+
 await test("harvester ants: Aunt Hillary is told what the colony is doing, and every fact she is given names its source", async () => {
   const s = await run(`${HSTEP} setEngine("harvester"); antTime(2 * 3600);
     ai.provider = "claude"; let got = null; sampleFn = async msgs => { got = msgs[0].content; return { text: "My foragers go out only when patrollers come back safely (Gordon 2002). A trip takes about 13 minutes (Beverly et al. 2009)." }; };
@@ -528,7 +551,8 @@ await test("Science lab, harvester ants: days by the rate rule, with chart, tabl
     assert(JSON.stringify(o.got) === JSON.stringify(o.want), `${name}: the replay should end on the row's numbers: ${JSON.stringify(o.got)} vs ${JSON.stringify(o.want)}`);
     assert(/numbers in row/.test(o.words) && o.back === 2 * o.rate, `${name}: ${o.words}; jumping back gave step ${o.back}`);
   }
-  assert(/^day 30, 05:55$/.test(s.days.clock) && /an hour goes by each second/.test(s.days.what) && /^day 1, 14:00$/.test(s.morning.clock) && /a minute goes by each second/.test(s.morning.what), s.days.clock + " / " + s.morning.clock);
+  // thirty days from 05:55 on day 1 end at 05:55 on day 31, by the calendar (the readout used to say day 30 until that sunrise)
+  assert(/^day 31, 05:55$/.test(s.days.clock) && /an hour goes by each second/.test(s.days.what) && /^day 1, 14:00$/.test(s.morning.clock) && /a minute goes by each second/.test(s.morning.what), s.days.clock + " / " + s.morning.clock);
   assert(s.morningRow.trips > 800 && s.closed && s.restored, JSON.stringify({ trips: s.morningRow.trips, closed: s.closed, restored: s.restored }));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `30 days: pantry ${poor.pantryEnd}% with few seeds, ${rich.pantryEnd}% with many; both replays end on their rows`;
