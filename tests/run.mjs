@@ -825,7 +825,7 @@ await test("harvester ants: Every ant shows the whole outside workforce, which f
   assert(s.big.ants === 690 && s.big.foragers === 600 && s.big.standIn === 1 && s.big.rule === "meetings" && s.big.pressed === "false/true" && s.big.slider === "800" && s.big.shown === "690" && s.big.maxa >= 700, JSON.stringify(s.big));
   assert(/every ant that works outside shown: about 700/.test(s.big.tip), s.big.tip);
   assert(s.run1.departures > 150 && s.run1.out > 100 && s.run1.drawn === s.run1.out && s.run1.pile === 225, "it should be foraging by 6:45, and a pile should be five times as many seeds: " + JSON.stringify({ ...s.run1, feels: 0, story: 0 }));
-  assert(/which is every one of my ants that works outside/.test(s.run1.feels) && s.run1.prompt && /It goes out when it has met 2 ants coming in from outside/.test(s.run1.story), s.run1.feels + " / " + s.run1.story);
+  assert(/which is every one of my ants that works outside/.test(s.run1.feels) && s.run1.prompt && /It goes out when it has met 2 ants coming in from outside|has an even chance of sending it out again/.test(s.run1.story), s.run1.feels + " / " + s.run1.story);
   assert(s.byRate.prompt && /the likelier it is to be the next to go/.test(s.byRate.story), "a colony given the rate rule should say so: " + JSON.stringify(s.byRate));
   assert(s.kept.ants === 690 && s.kept.standIn === 1 && s.kept.rule === "meetings", "New ground should keep the size chosen: " + JSON.stringify(s.kept));
   assert(s.back.ants === 138 && s.back.pressed === "true/false" && s.back.slider === "160" && s.back.rule === "meetings" && s.classicSlider === "160", JSON.stringify(s.back));

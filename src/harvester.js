@@ -32,6 +32,10 @@ const Harvester = (() => {
     gordon2024: { cite: "Gordon 2024", title: "The life history of harvester ant colonies", link: "https://bibbase.org/network/publication/gordon-thelifehistoryofharvesterantcolonies-2024" },
     gordon2025: { cite: "Gordon 2025", title: "Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122", link: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" },
     gordonHolldobler1987: { cite: "Gordon & Hölldobler 1987", title: "Worker longevity in harvester ants. Psyche 94: 341", link: "https://core.ac.uk/download/194599137.pdf" },
+    pless2015: { cite: "Pless et al. 2015", title: "Interactions increase forager availability and activity in harvester ants. PLoS ONE 10: e0141971", link: "https://doi.org/10.1371/journal.pone.0141971" },
+    friedman2019: { cite: "Friedman et al. 2019", title: "The physiology of forager hydration and variation among harvester ant (Pogonomyrmex barbatus) colonies in collective foraging behavior. Scientific Reports 9: 5126", link: "https://doi.org/10.1038/s41598-019-41586-3" },
+    gordonRestraint2013: { cite: "Gordon 2013", title: "The rewards of restraint in the collective regulation of foraging by harvester ant colonies. Nature 498: 91", link: "https://doi.org/10.1038/nature12137" },
+    lighton1988: { cite: "Lighton & Bartholomew 1988", title: "Standard energy metabolism of a desert harvester ant, Pogonomyrmex rugosus: effects of temperature, body mass, group size, and humidity. PNAS 85: 4765", link: "https://doi.org/10.1073/pnas.85.13.4765" },
     davidson2016: { cite: "Davidson et al. 2016", title: "Effect of interactions between harvester ants on forager decisions. Frontiers in Ecology and Evolution 4: 115", link: "https://doi.org/10.3389/fevo.2016.00115" },
     greeneRate2007: { cite: "Greene & Gordon 2007b", title: "Interaction rate informs harvester ant task decisions. Behavioral Ecology 18: 451", link: "https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007.pdf" },
     greene2007: { cite: "Greene & Gordon 2007", title: "How patrollers set foraging direction in harvester ants. American Naturalist 170(6)", link: "https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf" },
@@ -88,6 +92,11 @@ const Harvester = (() => {
 
     { id: "beadRates", value: true, unit: "", grade: M, says: "With the patrollers taken away, ten glass beads carrying the smell of patrollers were dropped into the nest. One every 10 seconds started the most foraging. One every 45 seconds, or every 3 minutes, started little. One a second started less than one every 10 seconds. Left alone, a colony's foragers came out once patrollers were coming back about one every 15 seconds.", sources: ["greeneRate2007"] },
     { id: "oneAntsDecision", value: true, unit: "", grade: M, says: "Filmed in the entrance chamber of four colonies, foragers that went out had met returning foragers at a higher rate than those that went back down (clearly so in three of the four). Some went out having met none on film. The authors fitted a rule in which each meeting pushes an ant toward leaving, with a good deal of chance in it; they say other rules might fit as well.", sources: ["davidson2016"] },
+    { id: "wentBackDown", value: true, unit: "", grade: M, says: "Of the ants that came up into the entrance chamber, about a third went back down without going out: 34% in one study, and 32%, 56%, 11% and 38% in the four colonies of another. Those that went out had stayed about 8 seconds and those that went back down about 16. Most did one or the other within 20 seconds.", sources: ["pless2015", "davidson2016"] },
+    { id: "waterLoss", value: true, unit: "", grade: D, says: "A forager loses water to the air while it is out. Kept in hot dry air in the lab (about 41 °C, 6 to 21% humidity), foragers of this species lost about 1 milligram of water an hour, from a body of about 15 milligrams that is two thirds water. On average they could no longer turn themselves over after 5.7 hours and were dead after 6.5. Worked out from the paper's data. Nobody has reported foragers dying this way in the field: a trip lasts minutes, not hours.", sources: ["friedman2019"] },
+    { id: "waterTrips", value: true, unit: "", grade: M, says: "Foragers given a small drop of water made 1.18 times as many trips the next day as their nestmates (5 colonies). The difference came in the later two thirds of the morning (1.29 times), not the first third, and was larger on drier days. When the air dries, every forager becomes less likely to go out again; no forager was found to be the one that always stops first.", sources: ["friedman2019", "nova2022"] },
+    { id: "waterSource", value: true, unit: "", grade: U, says: "Where a colony's water comes from. Several of the papers used here say that the ants get most of their water from the fats in the seeds they eat. No measurement of that was found. The one study cited for it that could be read, of a sister species resting in the lab, found that water made from food replaced about 1% of the water lost, and that the ants drank when given water. So how a colony gets its water is not settled here.", sources: ["gordonRestraint2013", "lighton1988"] },
+    { id: "dryDays", value: true, unit: "", grade: M, says: "Colonies differ in what they do on dry days, year after year. Of 93 colonies, 38% cut foraging by at least a fifth on the driest days compared with the dampest, and 24% never or rarely did. On two dry days, colonies that had founded daughter colonies were mostly foraging at a low rate, and colonies that had founded none were more often not foraging at all.", sources: ["gordon2023", "gordonRestraint2013"] },
 
     // ---- settings the engine uses ----
     { id: "foragers", value: 120, unit: "ants", grade: D, set: true, lab: { min: 20, max: 160, whole: true, name: "Foragers at the start", short: "Foragers", values: "30, 60, 120, 160" },
@@ -119,15 +128,19 @@ const Harvester = (() => {
     { id: "tunnelTime", value: 6, unit: "s", grade: U, set: true, says: "Time to walk the entrance tunnel, each way." },
     { id: "unloadTime", value: 40, unit: "s", grade: D, set: true, says: "Time to put down a seed. Not measured alone: set so that the whole stay in the nest comes to the measured 1 to 2 minutes.", sources: ["gordon2025"] },
     { id: "leaveDelay", value: [3, 8], unit: "s", grade: M, set: true, says: "A waiting forager leaves 3 to 8 seconds after its meetings with returning, seed-carrying foragers rise.", sources: ["pinter2013"] },
-    { id: "patience", value: [240, 300], unit: "s", grade: M, set: true, says: "If no forager returns for 4 to 5 minutes, the foragers waiting in the entrance chamber go down into the deeper nest.", sources: ["pinter2013"] },
-    { id: "meetChance", value: 0.5, unit: "chance", grade: U, set: true, says: "Chance that a waiting forager touches antennae with one ant coming in." },
+    { id: "patience", value: [30, 300], unit: "s", grade: D, set: true, says: "When no ant at all has come in for this long, a forager gives up for a good while: one waiting in the entrance chamber goes down, and one that goes down stays down. Each forager has its own time. With returning foragers held back, the number of ants in the entrance chamber fell steadily for 4 to 5 minutes and then held above zero.", sources: ["pinter2013"] },
+    { id: "meetChance", value: 0.5, unit: "chance", grade: U, set: true, says: "Chance that a forager waiting in the entrance chamber touches antennae with one patroller coming in, or with a bead that smells of one. Also used for an ant resting inside and a forager coming in along a pile's scent." },
+    { id: "meetForager", value: 0.2, unit: "chance", grade: D, set: true, says: "Chance that a waiting forager touches antennae with one forager coming in with its seed. Set so that in the full-size colony a waiting forager meets a returning forager about once in 11 seconds. In films of four colonies it was once in 5 to 12 seconds.", sources: ["davidson2016"] },
+    { id: "leaveAgain", value: 0.5, unit: "chance", grade: D, set: true, says: "Once a forager has been out this morning, each meeting with an ant coming in from outside has this chance of sending it out again. Not measured as such. In the films, foragers that went out had met about two returning foragers, and those that went back down had met one or so, which is what an even chance gives.", sources: ["davidson2016"] },
+    { id: "stay", value: [10, 30], unit: "s", grade: D, set: true, says: "How long a forager that has already been out today waits in the entrance chamber, each time it comes up, before it goes back down. In the films, ants that went back down had stayed about 16 seconds (3 to 48), and most ants went out or went down within 20.", sources: ["pless2015", "davidson2016"] },
+    { id: "riseBack", value: 40, unit: "s", grade: U, set: true, says: "About how long a forager that went back down stays down before it comes up to try again (half to one and a half times this). Not measured for one ant. Counted for whole colonies, ants coming up followed ants going down by about 39 seconds.", sources: ["pless2015"] },
     { id: "exciteLife", value: 20, unit: "s", grade: D, set: true, says: "How long a meeting goes on counting. Not measured directly. Beads smelling of patrollers started foraging when dropped in 10 seconds apart and hardly did when 45 seconds apart, so it lies between; the experimenters put it at the order of 10 seconds.", sources: ["greeneRate2007"] },
-    { id: "leaveAt", value: 2, unit: "meetings", grade: U, set: true, lab: { min: 1, max: 6, whole: true, name: "Meetings, close together, that send a forager out", short: "Meetings needed", values: "1, 2, 3, 4, 6" },
+    { id: "leaveAt", value: 2, unit: "meetings", grade: U, set: true, lab: { min: 1, max: 6, whole: true, name: "Meetings, close together, that send a forager out for the first time each morning", short: "Meetings needed", values: "1, 2, 3, 4, 6" },
       says: "A waiting forager goes out when it has had this many meetings with ants coming in, all within the time a meeting goes on counting (20 seconds). Nobody has measured the number. One would be too few: beads smelling of patrollers started little foraging when they came 45 seconds apart, so a single meeting is not enough. Two is the smallest number that fits, and it is a guess.", sources: ["greeneRate2007", "pinter2013", "davidson2016"] },
     { id: "riseDawn", value: 600, unit: "s", grade: U, set: true, says: "Average wait before a forager comes up to the entrance chamber in the morning." },
-    { id: "riseAgain", value: 1500, unit: "s", grade: U, set: true, says: "Average wait before a forager that went down comes up again. Set long because foraging recovers slowly after a stoppage of more than 10 minutes.", sources: ["pinter2013"] },
+    { id: "riseAgain", value: 1500, unit: "s", grade: U, set: true, says: "Average wait before a forager that has given up for a good while (see patience) comes up again. Set long because foraging recovers slowly after a stoppage of more than 10 minutes.", sources: ["pinter2013"] },
     { id: "humidity", value: 1, unit: "times ordinary", grade: U, set: true, lab: { min: 0.4, max: 1.6, name: "Dampness of the air (1 = an ordinary day)", short: "Dampness of the air", values: "0.4, 0.7, 1, 1.3, 1.6" },
-      says: "On humid days each returning forager has a stronger effect, and colonies cut back on dry days. That is measured; how much is not, so the size of the effect here is a guess. Here it shows under the rate rule (about a fifth fewer trips at 0.4). Under the meetings rule it makes almost no difference, because a forager back from a trip has its meetings within seconds either way; that is a weakness of the rule as built.", sources: ["gordon2013", "gordon2023"] },
+      says: "On humid days each returning forager has a stronger effect, and colonies cut back on dry days. That is measured; how much is not, so the size of the effect here is a guess. Here damp air makes each meeting in the entrance chamber more likely and dry air less, so in dry air more foragers go back down and fewer are out. Twelve colonies at each setting, one morning: about a sixth fewer trips at 0.4 than at 1.6 under the meetings rule, and about a quarter fewer at 0.4 than at 1 under the rate rule. The ants here have no thirst of their own, though a real forager's water matters (see waterTrips).", sources: ["gordon2013", "gordon2023"] },
     { id: "sunrise", value: 6 * 3600, unit: "s after midnight", grade: U, set: true, says: "Sunrise, taken as 6 o'clock." },
     { id: "hotLimit", value: 50, unit: "°C", grade: M, set: true, lab: { min: 35, max: 65, name: "Ground too hot to forage (°C)", short: "Too hot to forage (°C)", values: "40, 45, 50, 55" },
       says: "Foraging ends late in the morning, about 11 to noon on a clear summer day, when the ground passes about 50 °C and the air dries.", sources: ["nova2022", "gordon2023"] },
@@ -263,7 +276,7 @@ const Harvester = (() => {
       this.pantry = this.pantryMax * p.pantryStart;
       this.hatchAcc = 0; this.starveAcc = 0; this.starvingFor = 0; this.starved = 0; this.famineFrom = 0;
       this.today = this._blankDay(); this._dawned = false;
-      this._behind = []; this._in = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
+      this._behind = []; this._lastIn = -1e9; this._in = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
     }
 
     // ---------- numbers ----------
@@ -384,7 +397,7 @@ const Harvester = (() => {
     }
     count(role) { let n = 0; for (const a of this.ants) if (a.role === role) n++; return n; }
     isOut(a) { return OUTSIDE.has(a.state); }
-    _blankDay() { return { disturbed: false, debrisOut: 0, siltOut: 0, extras: 0, alarms: 0, extraSaid: false, alarmSaid: false, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0, cameUp: 0, drawSaid: false, maintTrips: 0, soilOut: 0, husksOut: 0, husksMade: 0, maintSaid: 0, seeds: 0, departures: 0, nmpOut: false, nmpReturns: 0, tpReturns: 0, opened: false, openDirs: [], over: false, firstForager: null, start: this.time }; }
+    _blankDay() { return { disturbed: false, debrisOut: 0, siltOut: 0, extras: 0, alarms: 0, extraSaid: false, alarmSaid: false, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0, cameUp: 0, ups: 0, downs: 0, outs: 0, drawSaid: false, maintTrips: 0, soilOut: 0, husksOut: 0, husksMade: 0, maintSaid: 0, seeds: 0, departures: 0, nmpOut: false, nmpReturns: 0, tpReturns: 0, opened: false, openDirs: [], over: false, firstForager: null, start: this.time }; }
     _newDay() {
       const p = this.p;
       this.day++; this.today = this._blankDay(); this.alpha = 0; this._lastD = 0;
@@ -399,7 +412,7 @@ const Harvester = (() => {
       if (p.takeAway === "trail" || p.takeAway === "both") this.remove("trail");
       for (const a of this.ants) {
         if (this.isOut(a) || a.state === S.HELD || a.role === "maint") continue;            // a straggler finishes its trip
-        a.wentDown = false; a.tripsToday = 0; a.seen = 0; a.e = 0;
+        a.wentDown = false; a.downs = 0; a.tripsToday = 0; a.seen = 0; a.e = 0;
         if (a.role === "forager") a.state = S.DEEP;
         else { a.state = S.REST; a.need = this.n(1 + ((this.rand() * 2) | 0)); a.wakeAt = a.role === "mound" ? this.time + this.rand() * 480 : Infinity; }
       }
@@ -473,7 +486,7 @@ const Harvester = (() => {
       if (!this.canChange(a, to)) return false;
       const from = a.role, key = (from === "maint" ? "maint" : "patrol") + (to === "forager" ? "ToForager" : "ToPatrol");
       a.was = from; a.role = to; a.since = this.day; a.changed = this.time; a.why = why; a.load = null;
-      a.wentDown = false; a.tripsToday = 0; a.seen = 0; a.e = 0; a.mem = null; a.dir = -1; a.plan = "";
+      a.wentDown = false; a.downs = 0; a.tripsToday = 0; a.seen = 0; a.e = 0; a.mem = null; a.dir = -1; a.plan = "";
       if (to === "forager") { a.state = S.DEEP; a.readyAt = this.time; }
       else { a.state = S.REST; a.need = this.n(1 + ((this.rand() * 2) | 0)); a.wakeAt = to === "mound" ? this.time + this.rand() * 480 : Infinity; }
       this.tally[key]++; this.today[key]++;
@@ -599,22 +612,22 @@ const Harvester = (() => {
     // in now; the others it stands for follow it in, unseen, spread over about the time until the next ant shown is due.
     // So a waiting ant has its meetings one at a time, at the rate a real ant would, however many ants are shown, and a
     // rule about one ant's meetings means the same thing at any scale.
-    _behindIt(stream, maint, pile, who) {
+    _behindIt(stream, maint, pile, who, patrol) {
       const more = this.p.standIn - 1; if (more < 1) return;
       stream.gap = (stream.gap + Math.min(60, this.time - stream.last)) / 2; stream.last = this.time;
-      for (let i = 0; i < more; i++) this._behind.push({ t: this.time + this.rand() * stream.gap, maint, pile, who });
+      for (let i = 0; i < more; i++) this._behind.push({ t: this.time + this.rand() * stream.gap, maint, pile, who, patrol });
     }
     _comeBehind() {
       const q = this._behind; let keep = 0;
       for (const f of q) {
         if (f.t > this.time) q[keep++] = f;
-        else if (f.maint) this._meetMaintOne(f.who); else this._meetOne(f.pile, f.who);
+        else if (f.maint) this._meetMaintOne(f.who); else this._meetOne(f.pile, f.who, f.patrol);
       }
       q.length = keep;
     }
     // A bead that smells of a patroller is dropped into the nest (Greene and Gordon's experiment): those waiting may
     // touch it as they would a patroller coming in. It is one thing, so nothing follows it in.
-    dropBead() { if (this.clockKind === "ant" && !this.dead) this._meetOne(false, null); }
+    dropBead() { if (this.clockKind === "ant" && !this.dead) this._meetOne(false, null, true); }
     // THE RULE (a guess, see extraPer): urgent work draws ants up from inside the nest into nest maintenance, one for
     // every so many loads waiting, half a minute apart. They stay nest maintenance workers afterwards.
     _callUp(dt) {
@@ -806,7 +819,7 @@ const Harvester = (() => {
         d.tpReturns++;
         if (!d.opened) { d.opened = true; this.note("Patrollers have come back safely."); }
         if (a.plan === "trail" && a.dir >= 0 && !d.openDirs.includes(a.dir)) d.openDirs.push(a.dir);
-        this._meet(false, a); this._returned();           // a returning patroller counts as a return in the rate rule
+        this._meet(false, a, true); this._returned();     // a returning patroller counts as a return in the rate rule
         a.state = S.REST; a.wakeAt = this.time + 60 + this.rand() * 60;
         return;
       }
@@ -818,7 +831,7 @@ const Harvester = (() => {
         this._meet(a.lays, a); this._returned();
         if (a.lays) this._drawToFood();
         a.lays = false; a.state = S.UNLOAD; a.t = p.unloadTime * (0.7 + 0.6 * this.rand());
-      } else { this.tally.emptyTrips++; this._wait(a); }
+      } else { this.tally.emptyTrips++; this._wait(a, true); }
     }
     // THE RULE as measured in the field (Prabhakar, Dektar & Gordon 2012), used with every ant walking when leaveRule is
     // "rate": the colony's leaving rate, in real ants a second, goes up by rateC for each forager that comes back with
@@ -843,17 +856,32 @@ const Harvester = (() => {
     _returned(n = 1) { if (this.p.leaveRule === "rate") this.alpha = Math.min(this.p.rateMax, this.alpha + this.p.rateC * this.p.humidity * this.p.standIn * n); }
     // a forager starts its wait with nothing remembered: mt holds the times of its recent meetings with ants coming in
     // from outside, mn of those with nest maintenance workers that count against them
-    _wait(a) { a.state = S.CHAMBER; a.e = 0; a.mm = 0; a.mt = []; a.mn = []; a.lastStim = this.time; a.patience = this._range(this.p.patience); }
+    _wait(a, fresh) {
+      a.state = S.CHAMBER; a.e = 0; a.mm = 0; a.mt = []; a.mn = []; a.go = false; a.met = 0; a.lastStim = this.time; a.patience = this._range(this.p.patience);
+      a.came = this.time; a.stayFor = this.p.leaveRule === "rate" || !this.p.stay || !a.tripsToday ? Infinity : this._range(this.p.stay);
+      this.today.ups++;
+      if (fresh || !a.wentDown) a.freshAt = this.time;      // just back from a trip, or up for the first time today
+    }
+    // A forager gives up its wait and goes back down (merge/STEP10.md). While ants are still coming in from outside it
+    // comes up to try again in under a minute. Once none has come in for its patience (and it is not just back from a
+    // trip itself), it stays down for a good while: that is how the entrance chamber empties when returns stop.
+    _goDown(a) {
+      const p = this.p;
+      a.state = S.DEEP; a.wentDown = true; a.downs = (a.downs || 0) + 1; this.today.downs++;
+      a.upAt = this.time + (this.time - Math.max(this._lastIn, a.freshAt || 0) < a.patience ? p.riseBack * (0.5 + this.rand()) : -p.riseAgain * Math.log(1 - this.rand()));
+    }
     // An ant comes in, and the others it stands for come in behind it (see _behindIt).
-    _meet(fromPile, who) { this._meetOne(fromPile, who); this._behindIt(this._in, false, fromPile, who); }
+    _meet(fromPile, who, patrol) { this._meetOne(fromPile, who, patrol); this._behindIt(this._in, false, fromPile, who, patrol); }
     // One real ant comes in: each waiting forager touches antennae with it, or not.
-    _meetOne(fromPile, who) {
-      const p = this.p, chance = Math.min(1, p.meetChance * p.humidity);
+    _meetOne(fromPile, who, patrol) {
+      this._lastIn = this.time;
+      const p = this.p, chance = Math.min(1, (patrol ? p.meetChance : p.meetForager) * p.humidity);
       for (const b of this.ants) {
         if (b.role !== "forager" || b.state !== S.CHAMBER) continue;
         b.lastStim = this.time;
         if (this.rand() >= chance) continue;
-        (b.mt || (b.mt = [])).push(this.time);
+        (b.mt || (b.mt = [])).push(this.time); b.met = (b.met || 0) + 1;      // met: meetings in this stay, for the record
+        if (b.tripsToday > 0) { if (b.mn && b.mn.length) b.mn.shift(); else if (this.rand() < p.leaveAgain) b.go = true; }
         if (fromPile && this.rand() < 0.5) b.recruited = true;
         if (this.watch && who) this._met(who, b, 0, 0, true);
       }
@@ -862,26 +890,29 @@ const Harvester = (() => {
       const p = this.p, d = this.today;
       switch (a.state) {
         case S.DEEP:
-          if (d.nmpOut && !d.over && this.rand() < dt / (a.wentDown ? p.riseAgain : p.riseDawn)) this._wait(a);
+          if (d.nmpOut && !d.over && (a.wentDown ? this.time >= a.upAt : this.rand() < dt / p.riseDawn)) this._wait(a);
           return;
         case S.CHAMBER:
-          // THE RULE for one waiting forager (see leaveAt, and merge/STEP9.md): it goes out when it has had enough
-          // meetings, close together, with ants coming in from outside. A meeting stops counting after exciteLife
-          // seconds. That one meeting is not enough, and that they must come close together, is from Greene and
-          // Gordon's beads; the number itself is a guess.
+          // THE RULE for one waiting forager, in two parts (merge/STEP9.md and STEP10.md).
+          // Not yet out today: it waits, and goes out when it has had enough meetings (leaveAt), close together, with
+          // ants coming in from outside. A meeting stops counting after exciteLife seconds. That one meeting is not
+          // enough, and that they must come close together, is from Greene and Gordon's beads; the number is a guess.
+          // Already out today: it waits only a short while (stay). Each meeting has a chance (leaveAgain, see
+          // _meetOne) of sending it out again; if none does, it goes back down and comes up to try again. About a
+          // third going back down, the lengths of the stays and the number of meetings are from films of the chamber.
           if (!a.mt) { a.mt = []; a.mn = []; }
           while (a.mt.length && this.time - a.mt[0] > p.exciteLife) a.mt.shift();
           while (a.mn.length && this.time - a.mn[0] > p.exciteLife) a.mn.shift();
           a.e = a.mt.length; a.mm = a.mn.length;
           if (d.over) a.state = S.DEEP;
-          else if (p.leaveRule !== "rate" && a.e - a.mm >= p.leaveAt) { a.state = S.LEAVING; a.t = this._range(p.leaveDelay) + p.tunnelTime; }
-          else if (this.time - a.lastStim > a.patience) { a.state = S.DEEP; a.wentDown = true; }
+          else if (p.leaveRule !== "rate" && (a.tripsToday > 0 ? a.go : a.e - a.mm >= p.leaveAt)) { a.state = S.LEAVING; a.t = this._range(p.leaveDelay) + p.tunnelTime; a.downs = 0; d.outs++; }
+          else if (this.time - a.came > a.stayFor || this.time - a.lastStim > a.patience) this._goDown(a);
           return;
         case S.LEAVING:
           a.t -= dt;
           if (a.t <= 0) { if (d.over) a.state = S.DEEP; else this._depart(a); }
           return;
-        case S.UNLOAD: a.t -= dt; if (a.t <= 0) this._wait(a); return;
+        case S.UNLOAD: a.t -= dt; if (a.t <= 0) this._wait(a, true); return;
         case S.ENTER: a.t -= dt; if (a.t <= 0) this._arrive(a); return;
         case S.HELD: return;
         case S.REST: this._restPatroller(a); return;
@@ -993,7 +1024,7 @@ const Harvester = (() => {
       }
     }
     // bring a forager up from the deeper nest to wait in the entrance chamber
-    comeUp(a) { if (a.role === "forager" && a.state === S.DEEP) this._wait(a); return a.state === S.CHAMBER; }
+    comeUp(a) { if (a.role === "forager" && a.state === S.DEEP) this._wait(a, true); return a.state === S.CHAMBER; }
     _manual(a, dt, v) {
       a.atEdge = false;
       this._move(a, dt, a.inTurn, 0, v * a.inFwd * (a.carrying ? 0.9 : 1));

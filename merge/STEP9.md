@@ -92,7 +92,7 @@ Why the per-ant rule does not help: once foraging is under way, a forager back f
 
 ## What the rule still does not do
 
-- **It does not limit foraging once it is under way.** The old rule did not either. In the field it seems to: a third of the foragers Davidson and others filmed went back down without leaving. Building that (a forager that does not get its meetings soon goes back down, and comes up again later) is the next mend, and is what a fair test of Gordon's idea needs.
+- **It does not limit foraging once it is under way.** The old rule did not either. In the field it seems to: a third of the foragers Davidson and others filmed went back down without leaving. Building that (a forager that does not get its meetings soon goes back down, and comes up again later) is the next mend, and is what a fair test of Gordon's idea needs. (Built on 1 December: see `STEP10.md`.)
 - **Dry air makes no difference under it**, between 0.4 and 1.6 on the lab's setting. Under the old rule it made none either until the colony failed altogether at 0.4. Under the rate rule dry air cuts trips by about a fifth at 0.4, which is nearer what is measured. Same cause as above.
 - **Beads one a second** work as well as beads 10 seconds apart here. In the field they did less. The experimenters suggest a short spell after each meeting in which another does not count. Not built.
 - **Chance.** Davidson's fitted rule has a lot of chance in it, and some filmed ants left having met nobody. Here the rule is exact.

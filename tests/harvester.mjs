@@ -440,7 +440,8 @@ test("tasks 2. seed put out early and kept up until 8:30: nest maintenance worke
   const sm = first.seen.maint;
   nextDawn(w);
   assert(w.count("mound") === 2 && w.count("trail") === 4 && w.count("maint") === 12, "every place should be filled at sunrise");
-  assert(w.today.maintToPatrol === gone.patrol && w.today.cameUp === gone.maint + gone.patrol && w.ants.length === 138 + gone.maint + gone.patrol, `${w.today.maintToPatrol} nest maintenance workers took patrollers' places and ${w.today.cameUp} ants came up, for ${gone.patrol} and ${gone.maint + gone.patrol} places`);
+  // a patroller's place goes to a nest maintenance worker while there is one left to take it, and otherwise to an ant from inside
+  assert(w.today.maintToPatrol === Math.min(gone.patrol, 12 - gone.maint) && w.today.cameUp === gone.maint + gone.patrol && w.ants.length === 138 + gone.maint + gone.patrol, `${w.today.maintToPatrol} nest maintenance workers took patrollers' places and ${w.today.cameUp} ants came up, for ${gone.patrol} and ${gone.maint + gone.patrol} places`);
   assert(w.changes.filter(c => c.why === "place").every(c => c.from === "maint" && patroller(c.to)), "a patroller's place should go to a nest maintenance worker");
   wholeDay(w);
   assert(turned.every(a => a.role === "forager") && turned.filter(a => a.tripsToday > 0).length >= turned.length * 0.7 && w.today.maintToForager + w.today.patrolToForager === 0, "the day after, with no pile, they should still forage and nobody else should change");
@@ -652,6 +653,37 @@ test("beads that smell of patrollers start foraging when dropped in 10 seconds a
     said.push(`${fast.out} foragers went out with beads 10 s apart, ${fast.waiting} having been waiting when the beads began${options.standIn ? " (shown one for one)" : ""}`);
   }
   return said.join("; ") + "; none with beads 45 s or 3 min apart, or with no beads";
+});
+
+// ---------- foragers that go back down (merge/STEP10.md) ----------
+test("a forager that has been out waits a short while and about a third of the time goes back down; the chamber empties when returns stop", () => {
+  // films of real entrance chambers: 0.34 ± 0.19 of the ants that came up went back down; 11 to 36 ants in the chamber at once
+  const rows = SEEDS.map(seed => {
+    const w = new World(seed, { layPerDay: 0 }); until(w, 8);
+    const d = w.today, inChamber = () => w.ants.filter(a => a.role === "forager" && a.state === S.CHAMBER).length * w.p.standIn;
+    const avg = seconds => { let sum = 0, n = 0; for (let t = 0; t < seconds; t += 5) { w.run(5); sum += inChamber(); n++; } return sum / n; };
+    const d0 = d.downs, o0 = d.outs, waiting = avg(1800), share = (d.downs - d0) / (d.downs - d0 + d.outs - o0);
+    // Pinter-Wollman et al. 2013: with returns held back the number in the chamber falls for 4 to 5 minutes, then holds above zero
+    w.holdReturns = true; const early = avg(120); w.run(360); const late = avg(120); w.holdReturns = false;
+    return { share, waiting, early, late };
+  });
+  const share = mean(rows.map(r => r.share)), waiting = mean(rows.map(r => r.waiting)), early = mean(rows.map(r => r.early)), late = mean(rows.map(r => r.late));
+  assert(share > 0.2 && share < 0.5, `share of foragers that went back down in mid-morning: ${rows.map(r => pct(r.share)).join(", ")}`);
+  assert(waiting > 5 && waiting < 36, `foragers in the entrance chamber at once: ${waiting.toFixed(1)}`);
+  assert(early > 0.6 * waiting && late < 0.3 * waiting, `with returns held back the chamber should stay peopled for two minutes and be nearly empty after eight: ${waiting.toFixed(1)}, then ${early.toFixed(1)}, then ${late.toFixed(1)}`);
+  // a forager not yet out today is not hurried: it waits for its meetings
+  const dawn = new World(3, { layPerDay: 0 }); dawn.run(START + 420); const fresh = dawn.ants.filter(a => a.role === "forager" && a.state === S.CHAMBER);
+  assert(fresh.length >= 5 && fresh.every(a => a.stayFor === Infinity && a.tripsToday === 0), "before the first trip of the day a forager should wait for its meetings, not go back down after a few seconds");
+  return `in mid-morning ${pct(share)} of foragers that came up went back down (filmed: about a third), with ${waiting.toFixed(0)} in the chamber at once; returns held back: ${early.toFixed(0)} there in the first two minutes, ${late.toFixed(1)} after eight`;
+});
+
+test("with foragers that go back down, a small colony still forages, and dry air brings fewer trips than damp", () => {
+  const trips = options => mean(SEEDS.map(seed => { const w = new World(seed, { layPerDay: 0, ...options }); wholeDay(w); return w.today.departures * w.p.standIn; }));
+  const usual = trips({}), small = trips({ foragers: 30 }), dry = trips({ humidity: 0.4 }), damp = trips({ humidity: 1.6 });
+  const each = usual / 600, eachSmall = small / 150;
+  assert(eachSmall > 0.4 * each && eachSmall < 1.05 * each, `a colony of 150 foragers made ${eachSmall.toFixed(1)} trips for each forager, against ${each.toFixed(1)} in a colony of 600`);
+  assert(dry < 0.95 * damp && dry > 0.6 * damp, `trips in dry air ${Math.round(dry)}, in damp air ${Math.round(damp)}`);
+  return `trips for each forager in a morning: ${each.toFixed(1)} in a colony of 600, ${eachSmall.toFixed(1)} in one of 150; ${Math.round(dry)} trips in dry air (0.4) against ${Math.round(damp)} in damp (1.6)`;
 });
 
 // ---------- who meets whom, and the lab's settings for the rules that are guesses (merge/STEP7.md) ----------
