@@ -274,7 +274,7 @@ await test("Science lab: the form runs an experiment and shows a chart, a table 
   assert(s.head.includes("Scent half-life (s)") && s.head.includes("Crumbs brought home") && s.title === "Ants at the end", s.head.join(" | "));
   assert(s.sideways <= 0, "on a desktop-width page the table should show every column without scrolling sideways; it overflows by " + s.sideways + "px");
   assert(s.csvRows === 13 && /^Run,Scent half-life \(s\),Scent,/.test(s.csvHead) && /Minutes run/.test(s.csvHead) && /^1,2,on,0,2,40,5,2,300,1,1,1,2,/.test(s.csvFirst), s.csvHead + " / " + s.csvFirst);
-  assert(/Saved as ant-playground-experiment.csv/.test(s.saveNote) && /^Run\t/.test(s.copy), s.saveNote);
+  assert(/Saved as ant-colony-lab-experiment.csv/.test(s.saveNote) && /^Run\t/.test(s.copy), s.saveNote);
   assert(/Changed: Scent half-life/.test(s.brief) && /Longer-lasting scent/.test(s.brief) && s.guideShown && s.liveOk, JSON.stringify({ guide: s.guideShown, live: s.liveOk }) + " " + s.brief);
 });
 

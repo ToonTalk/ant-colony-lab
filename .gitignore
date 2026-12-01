@@ -1,5 +1,5 @@
 .claude/
-ant-playground.html
+ant-colony-lab.html
 build/*.png
 build/preview.html
 build/ant-atlas*

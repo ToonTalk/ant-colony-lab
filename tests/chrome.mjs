@@ -29,7 +29,7 @@ export async function openPage({ file = "index.html", width = 1280, height = 800
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${server.address().port}/${file}`;
 
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "ant-playground-test-"));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "ant-colony-lab-test-"));
   const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`,
     "--no-first-run", "--no-default-browser-check", "--mute-audio", "about:blank"], { stdio: "ignore" });
   const portFile = path.join(profile, "DevToolsActivePort");       // Chrome writes the port it chose here

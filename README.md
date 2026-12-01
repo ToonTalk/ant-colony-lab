@@ -1,6 +1,8 @@
-# Ant Playground
+# Ant Colony Lab
 
-**Live:** https://toontalk.github.io/ant-playground/ · **How it was made:** https://toontalk.github.io/ant-playground/making-of.html · **Guides:** [for students](https://toontalk.github.io/ant-playground/student-guide.html) and [for teachers](https://toontalk.github.io/ant-playground/teacher-guide.html), tying each feature to the paper it comes from · **Ken Kahn's post about it:** https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing
+**Live:** https://toontalk.github.io/ant-colony-lab/ · **How it was made:** https://toontalk.github.io/ant-colony-lab/making-of.html · **Guides:** [for students](https://toontalk.github.io/ant-colony-lab/student-guide.html) and [for teachers](https://toontalk.github.io/ant-colony-lab/teacher-guide.html), tying each feature to the paper it comes from · **Ken Kahn's post about it:** https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing
+
+Ant Colony Lab grew out of [Ant Playground](https://toontalk.github.io/ant-playground/), which stays as it was. This release adds red harvester ants that follow what field studies have found, a lab for running experiments on them, a way to go down among them in 3D, and two guides.
 
 A top-down ant colony built from AI-drawn sprite sheets. Ants wander, find crumbs, carry them home and lay scent trails that the others follow. A spider can be let in to hunt them. You are the Anteater, and you can chat with **Aunt Hillary**, the colony as a whole, who answers as a superorganism.
 
@@ -133,7 +135,7 @@ The sprite sheets are AI-generated 4×2 grids: ant walking, ant carrying a crumb
 ```
 python tools/extract_topdown.py   # ant sheets  -> build/topdown-atlas.webp
 python tools/extract_extras.py    # food + spider -> build/food-atlas.webp, build/spider-atlas.webp
-python tools/build.py             # -> index.html (this site) and ant-playground.html (artifact)
+python tools/build.py             # -> index.html (this site) and ant-colony-lab.html (artifact)
 ```
 
 `src/index.src.html` is the page source. The build inlines the atlases, so `index.html` is one self-contained file. The harvester ants are in three more files that the build puts into the page's script:

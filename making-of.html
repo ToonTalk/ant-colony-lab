@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Making Ant Playground</title>
-<meta name="description" content="How Ant Playground was made: from one AI-drawn ant sprite sheet to a living colony with a spider, an anteater, hunger, Aunt Hillary (the talking colony from Gödel, Escher, Bach) and a science lab, and then real harvester ants built from field studies, which you can join on the ground in 3D.">
+<title>Making Ant Colony Lab</title>
+<meta name="description" content="How Ant Colony Lab was made: from one AI-drawn ant sprite sheet to a living colony with a spider, an anteater, hunger, Aunt Hillary (the talking colony from Gödel, Escher, Bach) and a science lab, and then real harvester ants built from field studies, which you can join on the ground in 3D.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cellipse cx=%2216%22 cy=%2222%22 rx=%225%22 ry=%227%22 fill=%22%232a1a10%22/%3E%3Ccircle cx=%2216%22 cy=%2212%22 r=%223.4%22 fill=%22%23a8431c%22/%3E%3Ccircle cx=%2216%22 cy=%226.5%22 r=%223%22 fill=%22%23a8431c%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,13 +68,13 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
 <body>
 <main>
   <header class="top">
-    <a href="./">← Play Ant Playground</a>
-    <span><a href="https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing">Ken Kahn's post about the app</a> · <a href="student-guide.html">Student guide</a> · <a href="teacher-guide.html">Teacher guide</a> · <a href="https://github.com/ToonTalk/ant-playground">Source on GitHub</a></span>
+    <a href="./">← Play Ant Colony Lab</a>
+    <span><a href="https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing">Ken Kahn's post about the app</a> · <a href="student-guide.html">Student guide</a> · <a href="teacher-guide.html">Teacher guide</a> · <a href="https://github.com/ToonTalk/ant-colony-lab">Source on GitHub</a></span>
   </header>
 
   <p class="kicker">Making of · 9 to 11 November 2026, and 21 November to 1 December</p>
-  <h1>Making <em>Ant Playground</em></h1>
-  <p class="lede">In one day, a single AI-drawn sprite sheet of a walking ant grew into a living colony with scent trails, hunger, a spider, an anteater, and Aunt Hillary: the talking ant colony from <i>Gödel, Escher, Bach</i>, played by an AI. On the second day it gained rules you can change and a science lab for running experiments on the colony. Ken Kahn directed, mostly one short request at a time. Claude, an AI from Anthropic, wrote the code in Claude Code: the Opus 5.5 model on the first day and the Fable 5.2 model on the second. Ten days later it gained a second kind of ant: <a href="#harvester">red harvester ants</a> that follow what field studies have found, with a source beside every number, and a way to go down among them in 3D. This page tells the story.</p>
+  <h1>Making <em>Ant Colony Lab</em></h1>
+  <p class="lede">In one day, a single AI-drawn sprite sheet of a walking ant grew into a living colony with scent trails, hunger, a spider, an anteater, and Aunt Hillary: the talking ant colony from <i>Gödel, Escher, Bach</i>, played by an AI. On the second day it gained rules you can change and a science lab for running experiments on the colony. Ken Kahn directed, mostly one short request at a time. Claude, an AI from Anthropic, wrote the code in Claude Code: the Opus 5.5 model on the first day and the Fable 5.2 model on the second. Ten days later it gained a second kind of ant: <a href="#harvester">red harvester ants</a> that follow what field studies have found, with a source beside every number, and a way to go down among them in 3D. It was called <a href="https://toontalk.github.io/ant-playground/">Ant Playground</a>. By 1 December the harvester ants, their lab and their guides were most of it, so Ken gave it a new name, Ant Colony Lab, and a release of its own. The earlier Ant Playground stays as it was. This page tells the story.</p>
 
   <figure>
     <img src="making-of/colony-spider.webp" alt="The colony: ants on golden scent trails between the nest and two crumb piles, with a spider dropping in from above" width="764" height="402">
@@ -222,7 +222,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <li><b>Her fading mind became real.</b> The first day's reflections had said what a truer version would be, and this is it. As the ants dwindle, the summary she is sent arrives with gaps: whole lines missing, words lost (shown as …) and numbers she can't make out (shown as ?). Her mind is clear with 30 ants or more, a little foggy below 30, failing below 18 and almost gone below 8. You can watch the gaps appear in the "What she feels" tab.</li>
     <li><b>Starving became slower,</b> so there are about four minutes to watch her fade, where before the colony was gone too soon to see it.</li>
     <li><b>You can change the ants' rules:</b> scent on or off, how fast it fades, whether it spreads, and how far away an ant can smell food. Aunt Hillary is told about each change.</li>
-    <li><b>She was tested with a real AI</b> for the first time, on four Claude models. She stayed in character, stepped out of it when asked whether she is real, and her first words arrive in about a second. Two of her instructions needed tightening; one model had told the Anteater where to put the food. <a href="https://github.com/ToonTalk/ant-playground/blob/main/tests/hillary-transcript.md">One whole test conversation</a> is kept with the code.</li>
+    <li><b>She was tested with a real AI</b> for the first time, on four Claude models. She stayed in character, stepped out of it when asked whether she is real, and her first words arrive in about a second. Two of her instructions needed tightening; one model had told the Anteater where to put the food. <a href="https://github.com/ToonTalk/ant-colony-lab/blob/main/tests/hillary-transcript.md">One whole test conversation</a> is kept with the code.</li>
     <li><b>Automated tests arrived:</b> checks that run the colony forward in a real browser with no window. There were 21 by the end of those three days; there are 40 now.</li>
     <li><b>Smaller things:</b> the pointer for dropping crumbs became the picture of a crumb pile, only one spider can hunt at a time, and "What she feels" moved to a tab of its own so the conversation no longer scrolls it away.</li>
   </ul>
@@ -242,7 +242,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <img src="making-of/lab-experiment.webp" alt="The Science lab: a form for setting up an experiment on the left, and on the right a chart of crumbs brought home against how long scent lasts, with one line for each food distance" width="1240" height="858" loading="lazy">
     <figcaption>An experiment with 45 colonies. Each dot is one colony and each line joins the averages. When the food is close (blue) every crumb comes home whatever the scent does; when it is far away (green), scent that fades in two seconds brings home less.</figcaption>
   </figure>
-  <p>The results can be saved as a spreadsheet. A lab guide, played by an AI, helps you think them through, and it is told to ask more than it tells. When a pretend student in a test said "Just tell me the answer", it replied "I won't hand you the answer, but here's a smaller step" and pointed at two sets of rows to compare. <a href="https://github.com/ToonTalk/ant-playground/blob/main/tests/labguide-transcript.md">That conversation</a> is kept with the code too.</p>
+  <p>The results can be saved as a spreadsheet. A lab guide, played by an AI, helps you think them through, and it is told to ask more than it tells. When a pretend student in a test said "Just tell me the answer", it replied "I won't hand you the answer, but here's a smaller step" and pointed at two sets of rows to compare. <a href="https://github.com/ToonTalk/ant-colony-lab/blob/main/tests/labguide-transcript.md">That conversation</a> is kept with the code too.</p>
 
   <h3>Watching a run again</h3>
   <p>Ken then asked for a button on each row of the table to see that experiment in action, "ideally as it ran". It could be exactly as it ran. A run is decided entirely by its settings and its starting luck (a number that seeds every random choice), so playing it again step for step shows what really happened and ends on the same numbers as its row. You can pause it, speed it up to 64 times, and jump to any moment. A test replays one colony that lives and one that starves and checks every number against the table.</p>
@@ -375,7 +375,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
   <h3>Does she say who found it?</h3>
   <p>Aunt Hillary is given the whole table, each line with its grade and its source, and told to name who found a thing when she states it. The page turns the name into a link. Ken allowed the test key to be used, so a real AI was asked ten things about the harvester ants. She named a source for all five facts, called both guesses guesses, said "I don't know" about the one thing that was not in her table, and named no paper she had not been given.</p>
   <blockquote class="said"><span class="lbl">Aunt Hillary, asked "How fast do your ants walk? Has anyone measured it?"</span>My ants here walk at about 3 cm a second, but that is arithmetic, not a measurement: it comes from a round trip of 10.7 m fitted into the 44% of a 13.1-minute trip that isn't spent searching (<a href="https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf" title="How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633">Beverly et al. 2009</a>). So the <i>trip</i> numbers are measured, and the <i>speed</i> is what they imply. It's a bit like knowing how fast a train goes from the timetable and never once seeing the train.</blockquote>
-  <p>The lab guide failed the same test at first. Asked "do real harvester ants do that too? How do you know?", it gave a fair answer and named nobody. It is now given the measured facts as well, and asked again it cited the paper, and still would not hand over the answer to "just tell me why". <a href="https://github.com/ToonTalk/ant-playground/blob/main/tests/hillary-harvester-transcript.md">The whole conversation</a> is kept with the code.</p>
+  <p>The lab guide failed the same test at first. Asked "do real harvester ants do that too? How do you know?", it gave a fair answer and named nobody. It is now given the measured facts as well, and asked again it cited the paper, and still would not hand over the answer to "just tell me why". <a href="https://github.com/ToonTalk/ant-colony-lab/blob/main/tests/hillary-harvester-transcript.md">The whole conversation</a> is kept with the code.</p>
 
   <h2><span class="n">11</span>By the numbers</h2>
   <div class="stats">
@@ -400,7 +400,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <li><span class="t">21 November</span>The colony's variables gathered into one object; a fact sheet from the field studies; the harvester ant engine and its ten tests; harvester colonies in the Science lab; Be an ant, in 3D; Aunt Hillary asked for her sources by a real AI</li>
     <li><span class="t">22 November</span>Three views of the colony: Ground, Be an ant, Inside the nest; a second fact sheet, for the colony's tasks</li>
     <li><span class="t">30 November</span>Nest maintenance workers, rubbish and a midden; ants that change task; debris, intruders and rain; paths and meetings; every ant shown; a student guide and a teacher guide; the leaving rule mended to work at any size</li>
-    <li><span class="t">1 December</span>Foragers that go back down; what is known about water, and thirst left out; seeds that stand for five, four directions a day, and a small colony that no longer stops; the guides checked against the program; seed piles the same at both sizes; a night that is skipped once; ants drawn facing the way they travel</li>
+    <li><span class="t">1 December</span>Foragers that go back down; what is known about water, and thirst left out; seeds that stand for five, four directions a day, and a small colony that no longer stops; the guides checked against the program; seed piles the same at both sizes; a night that is skipped once; ants drawn facing the way they travel; ants that no longer pass over a seed; a queen that looks like one, and her room; a new name, Ant Colony Lab, and a release of its own</li>
   </ol>
 
   <h2 id="sources"><span class="n">12</span>Sources</h2>
@@ -501,10 +501,10 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
   </section>
 
   <footer>
-    <p><a class="cta" href="./">Play Ant Playground</a></p>
+    <p><a class="cta" href="./">Play Ant Colony Lab</a></p>
     <p>Ken Kahn has written about the app: <a href="https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing">read his post</a>.</p>
     <p>Two guides set the harvester ants beside the research they follow: a <a href="student-guide.html">student guide</a> and a <a href="teacher-guide.html">teacher guide</a>.</p>
-    <p>Code: MIT. Sprite sheets drawn by an AI image generator at Ken Kahn's request. Aunt Hillary is a character from Douglas Hofstadter's <i>Gödel, Escher, Bach</i> (1979). Source and build scripts: <a href="https://github.com/ToonTalk/ant-playground">github.com/ToonTalk/ant-playground</a>.</p>
+    <p>Code: MIT. Sprite sheets drawn by an AI image generator at Ken Kahn's request. Aunt Hillary is a character from Douglas Hofstadter's <i>Gödel, Escher, Bach</i> (1979). Source and build scripts: <a href="https://github.com/ToonTalk/ant-colony-lab">github.com/ToonTalk/ant-colony-lab</a>.</p>
   </footer>
 </main>
 </body>
