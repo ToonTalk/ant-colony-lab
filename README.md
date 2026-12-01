@@ -131,9 +131,11 @@ The sprite sheets are AI-generated 4×2 grids: ant walking, ant carrying a crumb
 - Each walking frame is pinned on the tip of the abdomen, and each sheet uses one scale, so bodies hold still while the legs move.
 - The carrying ant is tinted to match the walking one.
 - Everything is drawn facing up, so one row can be turned to any of 360 headings.
+- The harvester ants have sheets of their own, walking and carrying a seed, and a picture of their queen. They were drawn with photographs of the real ant as the guide: red all over, a big square head, two knobs at the waist. Each frame is placed by its body with the legs worn away, at the same length as the playground's ant, so the page draws either kind with the same numbers.
 
 ```
 python tools/extract_topdown.py   # ant sheets  -> build/topdown-atlas.webp
+python tools/extract_harvester.py # harvester ant sheets and the queen -> build/harvester-atlas.webp
 python tools/extract_extras.py    # food + spider -> build/food-atlas.webp, build/spider-atlas.webp
 python tools/build.py             # -> index.html (this site) and ant-colony-lab.html (artifact)
 ```
@@ -151,7 +153,7 @@ python tools/build.py             # -> index.html (this site) and ant-colony-lab
 ## Tests
 
 ```
-node tests/run.mjs                # 43 checks on the built page in headless Chrome; no AI is called
+node tests/run.mjs                # 44 checks on the built page in headless Chrome; no AI is called
 node tests/harvester.mjs          # 42 checks on the harvester ant engine, in Node alone
 node tests/hillary.mjs            # talks to Aunt Hillary with a real Claude key (costs a little)
 node tests/labguide.mjs           # a pretend student talks to the Science lab's guide (costs a little)

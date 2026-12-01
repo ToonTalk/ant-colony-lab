@@ -448,7 +448,7 @@ await test("harvester ants: a dropped pile is the same heap whichever colony is 
     // the nest picture, at a size that shows the deep rooms
     hSetScale(5); setView("nest"); const row = document.querySelector(".colony-row"); row.classList.add("full"); resize(); hSync(); render(); nestFrame();
     const cv = $("nest"), g = cv.getContext("2d"), d = cv.width / cv.clientWidth;
-    out.nest = { w: cv.clientWidth, h: cv.clientHeight, pupa: !!pupaPic, queen: QUEEN.long > 1 && QUEEN.gaster > 1 };
+    out.nest = { w: cv.clientWidth, h: cv.clientHeight, pupa: !!pupaPic, queen: QUEEN.long > 1 && hAtlas.complete && hAtlas.naturalHeight === 3 * TILE };
     row.classList.remove("full"); resize(); setView("ground");
     return out;`);
   assert(s[5].seeds === 45 && s[1].seeds === 45 && s[5].loads === s[1].loads && s[5].piles === 1 && s[1].piles === 1, "a pile should be 45 seeds drawn and as many real seeds at either scale: " + JSON.stringify([s[5], s[1]]));
@@ -1113,6 +1113,30 @@ await test("on a phone: Aunt Hillary is one line until asked for; Be an ant keep
   assert(!wide.guide.button && wide.guide.box, "beside the colony she is always open: " + JSON.stringify(wide.guide));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
   return `on a phone the picture is ${s.behind.picture} px high with the bar ${s.behind.under} px under it; antennae end at ${JSON.stringify(s.eyes.tips)}, the seed at ${JSON.stringify(s.eyes.held)}`;
+});
+
+await test("harvester ants have pictures of their own: a red worker walking and carrying a seed, a queen larger than a worker, and a body with no legs for the pupae", async () => {
+  const s = await run(`setEngine("harvester"); const mine = antPic() === hAtlas; setEngine("classic"); const theirs = antPic() === atlas;
+    const c = document.createElement("canvas"); c.width = hAtlas.naturalWidth; c.height = hAtlas.naturalHeight;
+    const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(hAtlas, 0, 0);
+    const tile = (col, row) => {                     // what is drawn in one tile: how much, how wide, what color, and how much of it is pale
+      const d = x.getImageData(col * TILE, row * TILE, TILE, TILE).data; let n = 0, lo = TILE, hi = 0, top = TILE, bottom = 0, r = 0, g = 0, b = 0, pale = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) {
+        const px = (i / 4) % TILE, py = Math.floor(i / 4 / TILE); n++; lo = Math.min(lo, px); hi = Math.max(hi, px); top = Math.min(top, py); bottom = Math.max(bottom, py);
+        r += d[i]; g += d[i + 1]; b += d[i + 2]; if (d[i] + d[i + 1] + d[i + 2] > 480) pale++;
+      }
+      return { n, wide: hi - lo + 1, top, bottom, rgb: [r, g, b].map(v => Math.round(v / (n || 1))), pale };
+    };
+    return { mine, theirs, size: [hAtlas.naturalWidth, hAtlas.naturalHeight], walk: tile(0, 0), walk5: tile(4, 0), carry: tile(0, 1), queen: tile(0, 2), body: tile(1, 2), none: tile(2, 2).n };`);
+  assert(s.mine && s.theirs, "each colony should be drawn from its own pictures");
+  assert(s.size[0] === 8 * 200 && s.size[1] === 3 * 200, "the atlas should be 8 tiles by 3: " + s.size);
+  assert(s.walk.n > 1500 && s.walk.rgb[0] > 1.6 * s.walk.rgb[1] && s.walk.rgb[0] > 2.2 * s.walk.rgb[2], "the worker should be a red ant: " + JSON.stringify(s.walk));
+  assert(Math.abs(s.walk.n - s.walk5.n) < 60, "frame 5 is frame 1 the other way round: " + JSON.stringify([s.walk.n, s.walk5.n]));
+  assert(s.carry.pale > 120 && s.walk.pale < 40, "only the carrying ant has a pale seed: " + JSON.stringify([s.walk.pale, s.carry.pale]));
+  assert(s.queen.n > 1.3 * s.body.n && s.queen.bottom - s.queen.top > 1.05 * (s.walk.bottom - s.walk.top) && s.queen.rgb[0] > 1.6 * s.queen.rgb[1], "the queen should be a longer red ant: " + JSON.stringify([s.queen, s.walk, s.body]));
+  assert(s.body.n > 800 && s.body.wide < 60 && s.walk.wide > 90, "the pupa's body should have no legs: " + JSON.stringify([s.body, s.walk.wide]));
+  assert(s.none === 0, "the rest of the third row should be empty");
+  return `worker ${s.walk.n} pixels of color ${s.walk.rgb}, queen ${s.queen.n}, legless body ${s.body.n} and ${s.body.wide} wide`;
 });
 
 await page.close();

@@ -393,7 +393,8 @@ function drawLitter(g) {
   }
 }
 let hMiddenBox = null;
-// Ants of another species on the mound: the same drawing, darkened, since no picture of them was made for this page.
+// Ants of another species on the mound: the playground's ant, which is a slimmer ant than the harvester, darkened,
+// since no picture of them was made for this page.
 function drawIntruders(g, s, stride) {
   g.save(); g.filter = "grayscale(1) brightness(0.42)";
   for (const q of hWorld().intruders) drawAnt(g, atlas, hX(q.x), hY(q.y), q.h * 180 / Math.PI, Math.floor(q.walked * colony.ppm / stride) % 8, s * 1.08, false);
@@ -465,20 +466,13 @@ function hLabels(g, w) {
 // yet: the piles of seeds and rubbish beside the entrance chamber, brood under the edge of the mound, the queen.
 // The same picture stands in for the view beside one ant while that ant is underground.
 const nestC = $("nest"), nestG = nestC.getContext("2d");
-// The queen. There is no picture of a queen among the sprites, so she is the worker's own picture drawn longer, with
-// the two parts of her that differ drawn larger over it: the thorax, which held her flight muscles, and the gaster,
-// which holds her eggs (QUEEN; see merge/FACTS-tasks.md, "The queen and the young", for what is measured).
-const QUEEN = { long: 1.15, thorax: 1.5, gaster: 1.5 };     // modestly bigger than a worker, not a giant: her thorax measures about 1.3 to 1.7 times a worker's
-function drawQueen(g, img, x, y, deg, frame, scale, alpha = 1) {
+// The queen has a picture of her own, the third row of the harvester ants' atlas. tools/extract_harvester.py puts her
+// there 1.15 times as long as a worker (QUEEN.long): modestly bigger, not a giant. Her thorax, which held her flight
+// muscles, measures about 1.3 to 1.7 times a worker's (merge/FACTS-tasks.md, "The queen and the young").
+const QUEEN = { long: 1.15 };
+function drawQueen(g, img, x, y, deg, scale, alpha = 1) {
   g.save(); g.translate(x, y); g.rotate((90 - deg) * Math.PI / 180); if (alpha !== 1) g.globalAlpha = alpha;
-  const s = TILE * scale, u = s / TILE, fx = (frame % 8) * TILE;
-  g.drawImage(img, fx, 0, TILE, TILE, -s / 2, -s / 2, s, s);
-  const gw = 48 * u * QUEEN.gaster, gh = 46 * u * QUEEN.gaster;          // the gaster is rows 124 to 170 of the tile; it hangs from the waist
-  g.fillStyle = "#3a251a"; g.beginPath(); g.ellipse(0, 24 * u + gh * 0.47, gw * 0.33, gh * 0.44, 0, 0, 7); g.fill();
-  g.drawImage(img, fx + 76, 124, 48, 46, -gw / 2, 24 * u, gw, gh);
-  const tw = 26 * u * QUEEN.thorax, th = 34 * u * 1.12;                  // the thorax is rows 88 to 122
-  g.fillStyle = "#82412a"; g.beginPath(); g.ellipse(0, 5 * u, tw * 0.3, th * 0.42, 0, 0, 7); g.fill();
-  g.drawImage(img, fx + 87, 88, 26, 34, -tw / 2, 5 * u - th / 2, tw, th);
+  const s = TILE * scale; g.drawImage(img, 0, 2 * TILE, TILE, TILE, -s / 2, -s / 2, s, s);
   g.restore();
 }
 // A pupa: the shape of the ant it will be, pale and still, with no cocoon. Made once from the worker's picture.
@@ -486,7 +480,7 @@ let pupaPic = null;
 function pupaImage() {
   if (pupaPic) return pupaPic;
   const c = document.createElement("canvas"); c.width = 44; c.height = 112;
-  const x = c.getContext("2d"); x.drawImage(atlas, 86, 64, 28, 108, 8, 2, 28, 108);       // the body only: its legs and antennae are folded under it
+  const x = c.getContext("2d"); x.drawImage(hAtlas, TILE + 81, 2 * TILE + 62, 38, 112, 3, 0, 38, 112);      // the body only (the atlas has one with its legs taken off): a pupa's legs and antennae are folded under it
   x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(243, 234, 212, .84)"; x.fillRect(0, 0, 44, 112);
   return pupaPic = c;
 }
@@ -615,9 +609,9 @@ function drawNest() {
     // two or three workers among the young, and the queen
     for (let i = 0; i < (lw ? 2 : 3); i++) {
       const x = q.x + q.w * (i === 0 ? (at.eggs + at.larvae) / 2 : i === 1 ? (at.larvae + at.pupae) / 2 : (at.queen + at.eggs) / 2) + Math.sin(now * 0.3 + i * 2) * 1.2, y = (lw ? mid - Lw * 0.1 : floor - Lw * (i === 2 ? 0.7 : 1.75)) + Math.cos(now * 0.27 + i) * 1.2;      // above the heaps and their names; one beside the queen
-      drawAnt(g, atlas, x, y, 250 + 40 * hash01(i + 71), Math.floor(now * 2 + i) % 8, k, false, 0.85);
+      drawAnt(g, hAtlas, x, y, 250 + 40 * hash01(i + 71), Math.floor(now * 2 + i) % 8, k, false, 0.85);
     }
-    drawQueen(g, atlas, q.x + q.w * at.queen, mid + (lw ? 0 : Lw * 0.1), 15, 0, k * QUEEN.long, 0.95);
+    drawQueen(g, hAtlas, q.x + q.w * at.queen, mid + (lw ? 0 : Lw * 0.1), 15, k, 0.95);
     if (!lw) young.push(["the queen", at.queen, mid - Lw * 0.95], ["eggs", at.eggs, floor - Lw * 0.62], ["larvae", at.larvae, floor - Lw * 0.62], ["pupae", at.pupae, floor - Lw * 1.08]);
   }
   const mine = a => inAnt && a.id === ant3d.id;
@@ -631,7 +625,7 @@ function drawNest() {
   };
   const paint = (a, x, y, dir, len, scale, seed, glow) => {
     if (glow > 0.05) halo(x, y, len * (0.42 + 0.34 * glow), glow);
-    drawAnt(g, atlas, x, y, dir, Math.floor(now * 2 + a.id) % 8, scale, seed);
+    drawAnt(g, hAtlas, x, y, dir, Math.floor(now * 2 + a.id) % 8, scale, seed);
   };
   const put = (a, x, y, dir, len, scale, seed, glow) => {
     hits.push({ id: a.id, x, y, r: Math.max(16, len * 0.6) });

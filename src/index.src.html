@@ -817,6 +817,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
 <script>
 "use strict";
 const ATLAS_URI = "%%ATLAS%%";
+const HATLAS_URI = "%%HATLAS%%";   // the harvester ants: row 0 walking, row 1 carrying a seed, row 2 the queen, then a body with no legs for the pupae
 const FOOD_URI = "%%FOOD%%";
 const SPIDER_URI = "%%SPIDER%%";
 const ANTEATER_URI = "%%ANTEATER%%";
@@ -933,6 +934,8 @@ function makeGround(w, h, seed, wrap) {
 
 const atlas = new Image();
 atlas.src = ATLAS_URI;
+const hAtlas = new Image(); hAtlas.src = HATLAS_URI;
+const antPic = () => colony.kind === "harvester" ? hAtlas : atlas;       // each kind of colony has its own pictures
 const foodImg = new Image(); foodImg.src = FOOD_URI;
 const spiderImg = new Image(); spiderImg.src = SPIDER_URI;
 const anteaterImg = new Image(); anteaterImg.src = ANTEATER_URI;
@@ -1424,7 +1427,7 @@ function drawColony(g, gr, tc, tx, ti, trails) {
   // the dead: darkened, still, fading away over eight seconds
   if (colony.bodies.length) {
     g.save(); g.filter = "grayscale(0.85) brightness(0.5)";
-    for (const b of colony.bodies) drawAnt(g, atlas, b.x, b.y, b.dir, b.frame, s * 0.95, b.carrying, 0.85 * Math.min(1, (8 - b.t) / 3));
+    for (const b of colony.bodies) drawAnt(g, antPic(), b.x, b.y, b.dir, b.frame, s * 0.95, b.carrying, 0.85 * Math.min(1, (8 - b.t) / 3));
     g.restore();
   }
   // newborns grow to full size as they leave the nest
@@ -1432,7 +1435,7 @@ function drawColony(g, gr, tc, tx, ti, trails) {
   for (const a of colony.ants) if (!a.hidden) drawShadow(g, a.x, a.y, a.dir, s * grow(a));
   for (const a of colony.ants) {
     if (a.hidden) continue;              // inside the nest
-    drawAnt(g, atlas, a.x, a.y, a.dir, Math.floor(a.walked / stride) % 8, s * grow(a), a.carrying);
+    drawAnt(g, antPic(), a.x, a.y, a.dir, Math.floor(a.walked / stride) % 8, s * grow(a), a.carrying);
     if (a.load) drawLoad(g, a.x, a.y, a.dir, ANT_LEN * colony.sizeMul, a.load);
     if (a.carrying) carrying++;
   }
@@ -3358,5 +3361,5 @@ function start() {
 }
 setupAI();
 // wait for the sheets with load events (decode() can stall in a background tab)
-Promise.all([atlas, foodImg, spiderImg, anteaterImg].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; }))).then(start);
+Promise.all([atlas, hAtlas, foodImg, spiderImg, anteaterImg].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; }))).then(start);
 </script>

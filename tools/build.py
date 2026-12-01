@@ -4,7 +4,7 @@
     ant-colony-lab.html  the claude.ai artifact (no document skeleton; Aunt Hillary speaks via the viewer's claude.ai account)
     index.html           the GitHub Pages site (full document; Aunt Hillary speaks via Gemini Nano or the visitor's own key)
     build/preview.html   a copy of the site page for the local test server
-Run tools/extract_topdown.py and tools/extract_extras.py first if the source sheets change.
+Run tools/extract_topdown.py, tools/extract_harvester.py and tools/extract_extras.py first if the source sheets change.
 The page is src/index.src.html, with src/harvester.js, src/harvester-page.js and src/harvester-3d.js put into its script.
 """
 import base64, pathlib
@@ -15,6 +15,7 @@ uri = lambda p: "data:image/webp;base64," + base64.b64encode(p.read_bytes()).dec
 src = (root / "src" / "index.src.html").read_text(encoding="utf-8")
 for key, val in {
     "%%ATLAS%%": uri(b / "topdown-atlas.webp"),
+    "%%HATLAS%%": uri(b / "harvester-atlas.webp"),      # the harvester ants and their queen (tools/extract_harvester.py)
     "%%FOOD%%": uri(b / "food-atlas.webp"),
     "%%SPIDER%%": uri(b / "spider-atlas.webp"),
     "%%ANTEATER%%": uri(b / "anteater-atlas.webp"),
