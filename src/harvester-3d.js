@@ -237,20 +237,35 @@ function a3Build() {
   })();
 
   // seeds for the harvester ants, crumbs for the playground's ants: half-lengths in centimeters, and shades
-  const SEED_W = 0.06, ITEMS = { seed: { l: 0.14, h: 0.06, w: 0.069, shades: [C(0xf0dea6), C(0xe2c988), C(0xf6e9c0), C(0xd6ba74)] },
+  const SEED_W = 0.06, ITEMS = { seed: { l: 0.15, h: 0.058, w: 0.066, shades: [C(0xdcc07c), C(0xcdac66), C(0xe6cd90), C(0xbf9c56)] },
     crumb: { l: 0.12, h: 0.085, w: 0.1, shades: [C(0xd9a85b), C(0xc48f44), C(0xe6bf7c), C(0xb47c36)] },
     husk: { l: 0.2, h: 0.025, w: 0.09, shades: [C(0xe9dcb8), C(0xdccb9c), C(0xf1e7c9), C(0xcdb98a)] },       // a papery flake
     soil: { l: 0.075, h: 0.06, w: 0.07, shades: [C(0x5a4630), C(0x4a3824), C(0x6b543a), C(0x3f2f1e)] },
     stick: { l: 3.2, h: 0.1, w: 0.1, shades: [C(0xf0e2bd), C(0xe6d3a4), C(0xf5ead0), C(0xdcc793)] } };          // a toothpick, six and a half centimeters long
   const seeds = G.seeds = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), A3.MAXSEED);
   seeds.castShadow = seeds.receiveShadow = true; seeds.frustumCulled = false; scene.add(seeds);
-  let ns = 0;
-  const putSeed = (x, y, z, yaw, roll, shade, kind) => {
-    if (ns >= A3.MAXSEED) return;
-    const it = ITEMS[kind];
+  // A seed is a grain: a spindle with a point at each end and a darker crease along its top, so that one held in an
+  // ant's jaws is not taken for a white pebble. Everything else an ant carries stays a rounded lump.
+  const grainShape = (() => {
+    const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new T.Vector2(Math.pow(Math.sin(Math.PI * t), 0.7), 1 - 2 * t)); }
+    const g = new T.LatheGeometry(pts, 14); g.rotateZ(Math.PI / 2);                 // its length along x, as the lumps' sizes are given
+    const p = g.attributes.position, c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const round = Math.atan2(p.getY(i), p.getZ(i)) - Math.PI / 2, crease = Math.exp(-round * round / 0.16), tip = Math.abs(p.getX(i)) > 0.78 ? 0.72 : 1;
+      const v = tip * (1 - 0.55 * crease); c[i * 3] = v; c[i * 3 + 1] = v * 0.96; c[i * 3 + 2] = v * 0.86;
+    }
+    g.setAttribute("color", new T.BufferAttribute(c, 3)); return g;
+  })();
+  const grains = G.grains = new T.InstancedMesh(grainShape, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, vertexColors: true }), A3.MAXSEED);
+  grains.castShadow = grains.receiveShadow = true; grains.frustumCulled = false; scene.add(grains);
+  let ns = 0, ng = 0;
+  const putSeed = (x, y, z, yaw, roll, shade, kind, size = 1) => {
+    const it = ITEMS[kind], grain = kind === "seed";
+    if ((grain ? ng : ns) >= A3.MAXSEED) return;
     tmpE.set(0, yaw, roll, "YXZ"); tmpQ.setFromEuler(tmpE);
-    tmpM.compose(tmpP.set(x, y, z), tmpQ, tmpS.set(it.l, it.h, it.w));
-    seeds.setMatrixAt(ns, tmpM); seeds.setColorAt(ns, it.shades[shade & 3]); ns++;
+    tmpM.compose(tmpP.set(x, y, z), tmpQ, tmpS.set(it.l * size, it.h * size, it.w * size));
+    if (grain) { grains.setMatrixAt(ng, tmpM); grains.setColorAt(ng, it.shades[shade & 3]); ng++; }
+    else { seeds.setMatrixAt(ns, tmpM); seeds.setColorAt(ns, it.shades[shade & 3]); ns++; }
   };
 
   // Scent, drawn as a glow on the ground. Harvester ants lay it only to a dropped pile. The playground's ants lay
@@ -311,8 +326,13 @@ function a3Build() {
     putBody(x - fx * (0.5 * m + gl), by - 0.02 * m, z - fz * (0.5 * m + gl), gl, gw * 0.95, gw, COL_GASTER);
     if (!own) for (const side of [-1, 1]) putBody(x + fx * 1.66 * m + lx * 0.4 * side * m, by + 0.12 * m - dip, z + fz * 1.66 * m + lz * 0.4 * side * m, 0.1 * m, 0.1 * m, 0.08 * m, COL_EYE);
     // the one seed or crumb it can carry, held in its jaws
-    if (a.carrying) putSeed(x + fx * (own ? 2.75 : 2.6) * m, by - (own ? (K.item === "crumb" ? 1.0 : 0.72) : 0.15) * m, z + fz * (own ? 2.75 : 2.6) * m, h + Math.PI / 2, 0.1, id, K.item);
-    else if (a.load) putSeed(x + fx * (own ? 2.75 : 2.6) * m, by - (own ? 0.72 : 0.15) * m, z + fz * (own ? 2.75 : 2.6) * m, h + Math.PI / 2, 0.1, id, a.load);
+    // (through its own eyes the load is held a little further out and lower than it is, or it would be under the chin and out of
+    // the picture, and it is drawn at about half its size, or a seed a few millimeters from the eye would fill the picture)
+    const low = own ? Math.tan(G.camera.fov * Math.PI / 360) * (ant3d.clear ?? 1) * 0.97 * 0.95 : 0;      // at the bottom edge of what shows of the picture: its top half is seen
+    const holdF = (own ? 3.1 : 2.85) * m, holdY = own ? g + Math.max(0.25, 1.25 - low) * m : by - 0.05 * m, held = own ? 0.55 : 1;       // and never sunk into the ground
+    if (own) ant3d.heldAt = a.carrying || a.load ? [x + fx * holdF, holdY, z + fz * holdF] : null;      // for the checks
+    if (a.carrying) putSeed(x + fx * holdF, holdY - (own && K.item === "crumb" ? 0.15 * m : 0), z + fz * holdF, h + Math.PI / 2, 0.1, id, K.item, held);
+    else if (a.load) putSeed(x + fx * holdF, holdY, z + fz * holdF, h + Math.PI / 2, 0.1, id, a.load, a.load === "stick" ? 1 : held);
     else if (pick >= 0) putSeed(x + fx * 2.6 * m, g + SEED_W * 0.85 + (0.8 * m - SEED_W * 0.85) * pick, z + fz * 2.6 * m, h + Math.PI / 2, 0.1, id, K.item);
     const phase = K.walked(a) / (STRIDE * m);
     for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
@@ -329,9 +349,21 @@ function a3Build() {
     for (const side of [-1, 1]) {          // elbowed antennae, tapping the ground harder while it searches
       const busy = K.busy(a) ? 1 : 0.35;
       const w = Math.sin(tNow * (busy > 0.5 ? 17 : 6) + id * 1.7 + side) * 0.5 + 0.5;
+      const tipY = g + (0.25 + (1 - busy) * 0.55 + w * 0.45 * (busy > 0.5 ? 1 : 0.6)) * m;
+      if (own) {
+        // Seen from between them, real antennae would be out at the edges of what a wide eye takes in. The picture is
+        // narrower than an ant's eye, on a phone much narrower, so they are drawn reaching forward where it can show them.
+        const cam = G.camera, halfW = Math.tan(cam.fov * Math.PI / 360) * cam.aspect, ahead = 2.3 * m;      // the camera is 2.15 units in front of the ant's middle
+        const out = Math.min(1.15 + 0.35 * (1 - w), halfW * 0.5 * 2.3) * side * m, elbow = 0.6 * side * m;
+        vK.set(x + fx * 2.4 * m + lx * elbow, g + 1.12 * m, z + fz * 2.4 * m + lz * elbow);          // beside the eye, a little below it
+        vB.set(x + fx * (2.15 * m + ahead + 0.15 * w * m) + lx * out, tipY, z + fz * (2.15 * m + ahead + 0.15 * w * m) + lz * out);
+        putLimb(vK, vB, 0.03 * m);
+        (ant3d.tips ||= [])[side > 0 ? 1 : 0] = [vB.x, vB.y, vB.z];             // for the checks: where its antennae end
+        continue;
+      }
       vA.set(x + fx * 1.82 * m + lx * 0.2 * side * m, by + 0.1 * m - dip, z + fz * 1.82 * m + lz * 0.2 * side * m);
       vK.set(x + fx * 2.35 * m + lx * 0.95 * side * m, by + 0.5 * m - dip, z + fz * 2.35 * m + lz * 0.95 * side * m);
-      const tipF = (3.5 + 0.15 * w) * m, tipL = (1.15 + 0.35 * (1 - w)) * side * m, tipY = g + (0.25 + (1 - busy) * 0.55 + w * 0.45 * (busy > 0.5 ? 1 : 0.6)) * m;
+      const tipF = (3.5 + 0.15 * w) * m, tipL = (1.15 + 0.35 * (1 - w)) * side * m;
       vB.set(x + fx * tipF + lx * tipL, tipY, z + fz * tipF + lz * tipL);
       putLimb(vA, vK, 0.045 * m); putLimb(vK, vB, 0.035 * m);
     }
@@ -352,7 +384,7 @@ function a3Build() {
   }
   const renderH = new Map();
   G.draw = (K, tNow, simDt) => {
-    nb = 0; nl = 0; ns = 0;
+    nb = 0; nl = 0; ns = 0; ng = 0;
     K.food(putSeed);
     const k = simDt > 0 ? 1 - Math.exp(-simDt / 0.14) : 0, seen = new Set();
     let drawn = 0;
@@ -372,8 +404,9 @@ function a3Build() {
       COL_BODY = COL_OWN; COL_GASTER = COL_OWN_GASTER;
     }
     for (const sp of K.spiders()) drawSpider(sp);
-    bodies.count = nb; limbs.count = nl; seeds.count = ns;
-    bodies.instanceMatrix.needsUpdate = limbs.instanceMatrix.needsUpdate = seeds.instanceMatrix.needsUpdate = true;
+    bodies.count = nb; limbs.count = nl; seeds.count = ns; grains.count = ng;
+    bodies.instanceMatrix.needsUpdate = limbs.instanceMatrix.needsUpdate = seeds.instanceMatrix.needsUpdate = grains.instanceMatrix.needsUpdate = true;
+    if (grains.instanceColor) grains.instanceColor.needsUpdate = true;
     if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
     if (seeds.instanceColor) seeds.instanceColor.needsUpdate = true;
     return drawn;
@@ -710,7 +743,7 @@ function a3Frame(dt) {
     const front = 2.15 * m;
     px = ax + Math.cos(cam.smYaw) * front; py = gy + 1.25 * m; pz = az - Math.sin(cam.smYaw) * front;
     tx = px + Math.cos(yaw) * 10; ty = py - 0.6 - (cam.fPitch - 0.36) * 8; tz = pz - Math.sin(yaw) * 10;
-    camera.fov = 78; camera.near = 0.012;
+    camera.fov = camera.aspect < 0.8 ? 92 : 78; camera.near = 0.012;        // a tall, narrow picture (a phone held upright) takes a wider look
   } else {
     const cp = Math.cos(cam.fPitch), sp = Math.sin(cam.fPitch), dist = out ? cam.fDist : Math.max(cam.fDist, 14);
     tx = ax + Math.cos(cam.smYaw) * 2 * m; ty = gy + 1.2 * m; tz = az - Math.sin(cam.smYaw) * 2 * m;
@@ -718,9 +751,10 @@ function a3Frame(dt) {
     camera.fov = 42; camera.near = Math.max(0.05, dist * 0.02);
   }
   camera.far = 6000;
-  // the bar of words and buttons covers the bottom of the picture, so the picture is slid up by half the bar's height
+  // where the bar of words and buttons covers the bottom of the picture, the picture is slid up by half of what is
+  // covered. On a phone the bar is under the picture and covers none of it.
   const el = $("scene3d"), cw = el.clientWidth, ch = el.clientHeight;
-  if (cw && ch) camera.setViewOffset(cw, ch, 0, Math.round(($("antbar").offsetHeight + 24) / 2), cw, ch);
+  if (cw && ch) { const covered = Math.max(0, el.getBoundingClientRect().bottom - $("antbar").getBoundingClientRect().top); camera.setViewOffset(cw, ch, 0, covered > 0 ? Math.round((covered + 12) / 2) : 0, cw, ch); ant3d.clear = 1 - covered / ch; }      // clear: how far down from the middle the picture shows, as a share of half its height
   camera.position.set(px, Math.max(a3Ground(px, pz) + 0.12, py), pz); camera.lookAt(tx, ty, tz); camera.updateProjectionMatrix();
   const half = Math.max(6, (ant3d.eyes ? 10 : cam.fDist) * 2.4);
   G.sun.target.position.set(ax, 0, az); G.sun.position.set(ax + G.sunDir.x * 900, G.sunDir.y * 900, az + G.sunDir.z * 900);
@@ -733,7 +767,11 @@ ant3d.look = () => {
   ant3d.looking = true; a3Frame(0); ant3d.looking = false;
   const gl = G.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4), seen = new Set();
   for (let i = 0; i < 400; i++) { gl.readPixels((i * 7919) % w, (i * 104729) % h, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); seen.add((px[0] >> 3) << 10 | (px[1] >> 3) << 5 | px[2] >> 3); }
-  return { width: w, height: h, colors: seen.size, drawn: ant3d.drawn };
+  // where on the picture the ant's own antennae end and its load is held, through its eyes: -1 to 1 across and up, and
+  // `floor` is the lowest height that the bar of buttons leaves showing
+  const on = p => { const v = new THREE.Vector3(p[0], p[1], p[2]).project(G.camera); return [+v.x.toFixed(2), +v.y.toFixed(2)]; };
+  return { width: w, height: h, colors: seen.size, drawn: ant3d.drawn, grains: G.grains.count, lumps: G.seeds.count, floor: +(1 - 2 * (ant3d.clear ?? 1)).toFixed(2),
+    tips: ant3d.eyes && ant3d.tips ? ant3d.tips.map(on) : null, held: ant3d.eyes && ant3d.heldAt ? on(ant3d.heldAt) : null };
 };
 
 // ---- buttons and keys ----

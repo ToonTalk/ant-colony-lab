@@ -150,6 +150,13 @@ h1 em { font-style: normal; color: var(--ant); }
 .a-toast { position: absolute; left: 50%; top: 158px; transform: translateX(-50%); background: #f3e7d3; color: #1a1511; border-radius: 999px; padding: 7px 16px; font-weight: 700; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: calc(100% - 24px); text-align: center; }
 .a-toast.show { opacity: 1; }
 @media (max-width: 640px) { .views button { padding: 5px 10px; font-size: 12.5px; } .antbar .a-hint, .a-home .a-guess { display: none; } .antbar p { font-size: 14px; } }
+/* Be an ant on a phone: the words and buttons go under the picture and not over it, and the colony's counts, which
+   are not an ant's business, are put away. In full screen there is nowhere under the picture, so the bar stays on it. */
+@media (max-width: 640px) {
+  .ant-view .hud-row:not(.views):not(#hud-h):not(#hud-clock) { display: none !important; }
+  .ant-view .colony-row:not(.full) .antbar { position: relative; left: auto; bottom: auto; transform: none; width: auto; border-radius: 0; background: #241c15; backdrop-filter: none; padding: 10px 12px 12px; }
+  .ant-view .colony-row:not(.full) .scene3d, .ant-view .colony-row:not(.full) .nest { bottom: auto; height: clamp(360px, 66vh, 720px); }
+}
 @media (prefers-reduced-motion: reduce) { .a-toast { transition: none; } }
 .night-btn { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 12px; background: #f3e7d3; color: #1a1511; padding: 5px 10px; border-radius: 999px; }
 .night-btn:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
@@ -165,6 +172,18 @@ a.cite { color: inherit; text-decoration: underline; text-underline-offset: 2px;
 @media (min-width: 1060px) { .colony-row { grid-template-columns: minmax(0, 1fr) 340px; } }
 .guide { background: var(--burrow); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 @media (min-width: 1060px) { .guide { height: clamp(360px, 66vh, 720px); } }
+/* Where she has no room beside the colony she sits under it, above the sliders: there she is shut to one line until
+   asked for, so the colony's settings are not a long way down. Beside the colony, and in full screen, she is always open. */
+.g-toggle, .g-shut-note { display: none; }
+@media (max-width: 1059px) {
+  .g-toggle { all: unset; cursor: pointer; display: inline-block; font-size: 13.5px; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: var(--fg); color: var(--loam); white-space: nowrap; }
+  .g-toggle:focus-visible { outline: 2px solid var(--ant); outline-offset: 2px; }
+  .colony-row:not(.full) .guide .g-head { align-items: center; flex-wrap: wrap; }
+  .colony-row:not(.full) .guide:not(.shut) .g-toggle { background: none; color: var(--muted); border: 1px solid var(--line); font-weight: 500; }
+  .colony-row:not(.full) .guide.shut > :not(.g-head), .colony-row:not(.full) .guide.shut .g-links { display: none !important; }
+  .colony-row:not(.full) .guide.shut .g-shut-note { display: block; order: 3; flex-basis: 100%; font-size: 13px; color: var(--muted); }
+  .colony-row.full .g-toggle { display: none; }
+}
 @media (max-width: 1059px) { .g-scroll, .g-feel { height: 360px; } }
 .g-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .g-head h2 { font-family: var(--display); font-size: 20px; margin: 0; font-weight: 800; letter-spacing: -0.01em; }
@@ -459,9 +478,11 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
       </div>
     </div>
 
-    <aside class="guide" id="guide" aria-labelledby="g-title">
+    <aside class="guide shut" id="guide" aria-labelledby="g-title">
       <div class="g-head">
         <h2 id="g-title">Aunt Hillary</h2>
+        <span class="g-shut-note">the colony as a whole, who can talk</span>
+        <button class="g-toggle" id="g-toggle" type="button" aria-expanded="false" aria-controls="guide">Talk with her</button>
         <span class="g-links">
           <button class="voice-btn" id="g-voice" type="button" aria-pressed="false" title="Hear Aunt Hillary speak her answers aloud">
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -1012,8 +1033,13 @@ const Harvester = (() => {
     // nest maintenance, rubbish and the midden (merge/FACTS-tasks.md)
     { id: "fourTasks", value: true, unit: "", grade: M, says: "Four tasks are seen outside the nest: foraging, patrolling, nest maintenance and midden work. In colonies five years old or more, each is done by its own group of ants.", sources: ["gordon1989"] },
     { id: "interiorWorkers", value: true, unit: "", grade: M, says: "Most of the colony never works outside. Those ants stay in the lower nest, caring for the brood, storing food and keeping up the nest. This page does not show them yet.", sources: ["gordon1989"] },
-    { id: "queen", value: true, unit: "", grade: M, says: "A colony has one queen, and lives as long as she does: 20 to 30 years. Nobody has watched one queen for that long; it is worked out from colonies counted every year since 1985. She is the color of her workers and has no wings. She is a little longer than a worker, with a thorax about one and a half times as long, which held the muscles she flew with, and a larger gaster. When nests were dug up she was near the bottom, a meter and a half to two meters down, with the eggs and the smallest larvae and with workers, some of them new. Where she is on an ordinary day, and whether she keeps to one chamber, is not known. In the picture of the nest her room is a still picture: this page works none of it out.", sources: ["wildermuth1931", "gordon1992", "gordon2025"] },
-    { id: "young", value: true, unit: "", grade: M, says: "The young go through three ages. Eggs are milky white capsules about half a millimeter long, kept in clusters. Larvae are cream-colored grubs with no legs, shaped like a crookneck squash with a very small head, up to about 6 mm. Pupae are the size and shape of the ant to come, pale cream, with legs and antennae folded under, and spin no cocoon. A new worker is pale for its first days. From egg to worker takes about six weeks. Young workers tend them and do not leave the nest. A large colony in midsummer has about 2,000 young. On warm late mornings larvae and pupae are carried up to chambers under the edge of the mound, and down again.", sources: ["wildermuth1931", "johnson1998", "gordon1991", "gordonKulig1996", "gordon2025"] },
+    { id: "queen", value: true, unit: "", grade: M, says: "A colony has one queen. She is the color of her workers and has no wings: she shed them after her mating flight. She is a little bigger than a worker, with a higher thorax, which held the muscles she flew with, and a larger gaster.", sources: ["wildermuth1931"] },
+    { id: "queenLife", value: [20, 30], unit: "years", grade: D, says: "A colony lives as long as its queen does: 20 to 30 years. Nobody has watched one queen for that long. It is worked out from colonies counted every year since 1985, which do not seem to take a new queen.", sources: ["gordon1991"] },
+    { id: "queenWhere", value: true, unit: "", grade: M, says: "When nests were dug up, the queen was near the bottom, a meter and a half to two meters down, with the eggs and the smallest larvae and with workers, some of them new. Where she is on an ordinary day, and whether she keeps to one chamber, is not known. In the picture of the nest her room is a still picture: this page works none of it out.", sources: ["gordon1992", "gordon2025"] },
+    { id: "young", value: true, unit: "", grade: M, says: "The young go through three ages. Eggs are milky white capsules about half a millimeter long, kept in clusters. Larvae are cream-colored grubs with no legs, shaped like a crookneck squash with a very small head, up to about 6 mm. Pupae are the size and shape of the ant to come, pale cream, with legs and antennae folded under, and spin no cocoon.", sources: ["wildermuth1931"] },
+    { id: "youngTime", value: 6, unit: "weeks", grade: M, says: "From egg to worker takes about six weeks.", sources: ["gordon1991", "johnson1998"] },
+    { id: "youngCount", value: 2000, unit: "young", grade: M, says: "A large colony in midsummer has about 2,000 young.", sources: ["gordonKulig1996"] },
+    { id: "youngMoved", value: true, unit: "", grade: M, says: "A new worker is pale for its first two or three days. When nests were dug up, the larger larvae and the pupae were packed into chambers apart from the queen, with new workers. On warm late mornings larvae and pupae are carried up to chambers under the edge of the mound, and down again.", sources: ["gordon2025"] },
     { id: "seedsDown", value: true, unit: "", grade: M, says: "A forager drops its seed in the entrance chamber and goes out again. Other ants, coming up from below, pick the seeds up; sometimes one takes a seed from a forager's jaws. Chambers beside the entrance chamber often hold a pile of seeds to go down, and there are still seeds there when the morning's foraging ends. How many seeds wait there, for how long, and how many ants carry them down has not been measured, so in the picture of the nest that room has a dashed edge and a heap that is only for show. In another harvester ant, seeds an hour old were already partly in deeper chambers, and most were in the deep store within a day.", sources: ["gordon2025"] },
     { id: "maintWhat", value: true, unit: "", grade: M, says: "A nest maintenance worker comes out of the entrance carrying soil or rubbish, puts it down on the mound and goes straight back in. Most of its work is inside the nest: repairing chambers and plastering their walls with moist soil.", sources: ["gordon1986", "wagner1998"] },
     { id: "maintBursts", value: 2, unit: "a day", grade: M, says: "Nest maintenance outside comes in two bursts a day: one before foraging begins, and one at the end of the morning as foraging falls away.", sources: ["das2025"] },
@@ -1134,8 +1160,9 @@ const Harvester = (() => {
     { id: "maintDamps", value: 0.25, unit: "meetings", grade: U, set: true, lab: { min: 0, max: 2, name: "How much meeting a nest maintenance worker holds a waiting forager back (0 = not at all)", short: "Nest maintenance holds foragers back", values: "0, 0.1, 0.25, 1, 2" }, says: "Each recent meeting with a nest maintenance worker passing through the entrance chamber counts against this many of a waiting forager's meetings with ants coming in from outside. A part of one is taken as a chance: at 0.25, one such meeting in four cancels a meeting. At 0, nest maintenance has no effect on foraging. That more nest maintenance brings less foraging, though no forager changes task, is measured. This way of doing it follows an example Gordon gives in a talk, and the number is a guess.", sources: ["gordon1986", "gordonTalk2003"] },
     { id: "intruders", value: 2, unit: "ants", grade: D, set: true, says: "Two intruders here stand for the ten ants of another species put on the mound in the experiment.", sources: ["gordon1987"] },
     { id: "intruderStay", value: 3300, unit: "s", grade: D, set: true, says: "An intruder is gone within the hour whatever happens: after 55 minutes here.", sources: ["gordon1987"] },
-    { id: "intruderHarried", value: 300, unit: "s", grade: U, set: true, says: "An intruder leaves once it has been chased for five minutes in all. A guess." },
-    { id: "alarmBar", value: [2, 12], unit: "meetings", grade: U, set: true, says: "How many meetings, close together, with patrollers coming in from an intruder it takes to send an idle nest maintenance worker out as a patroller. Each has its own number in this range. That they turn to patrolling is measured; the rule and the numbers are a guess.", sources: ["gordon1989"] },
+    { id: "intruderHarried", value: 300, unit: "s", grade: U, set: true, says: "An intruder leaves once it has been chased hard for five minutes in all. A guess." },
+    { id: "intruderCrowd", value: 2, unit: "patrollers", grade: U, set: true, says: "Two patrollers or more at an intruder chase it as hard as it can be chased; one alone chases it half as hard. A guess, and the number was set so that the intruders are gone about as soon whichever colony is shown. One ant shown that stands for five always counts as a crowd." },
+    { id: "alarmDraw", value: 40, unit: "meetings, on average", grade: U, set: true, says: "When ants come in from meeting an intruder, each meeting with one of them has one chance in this many of sending an idle nest maintenance worker out as a patroller. That they turn to patrolling is measured; the rule and the number are a guess.", sources: ["gordon1989"] },
     { id: "patrolMost", value: 12, unit: "ants", grade: U, set: true, says: "At most twice the usual number of patrollers. A guess." },
     { id: "floodLoads", value: 2350, unit: "loads", grade: D, set: true, says: "Rain washes this many loads of silt into the nest. Fitted so that about a third of that day's rubbish goes out the same day, as in a wet summer.", sources: ["das2025"] },
     // colony time: the published rate rule
@@ -1224,7 +1251,7 @@ const Harvester = (() => {
       this.pantry = this.pantryMax * p.pantryStart;
       this.hatchAcc = 0; this.starveAcc = 0; this.starvingFor = 0; this.starved = 0; this.famineFrom = 0;
       this.today = this._blankDay(); this._dawned = false;
-      this._behind = []; this._lastIn = -1e9; this._in = { last: -1e9, gap: 60 }; this._inPile = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
+      this._behind = []; this._lastIn = -1e9; this._in = { last: -1e9, gap: 60 }; this._inPile = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 }; this._inAlarm = { last: -1e9, gap: 60 };
     }
 
     // ---------- numbers ----------
@@ -1383,7 +1410,7 @@ const Harvester = (() => {
     _newDay() {
       const p = this.p;
       this.day++; this.today = this._blankDay(); this.alpha = 0; this._lastD = 0;
-      this._behind.length = 0; this._in = { last: -1e9, gap: 60 }; this._inPile = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
+      this._behind.length = 0; this._in = { last: -1e9, gap: 60 }; this._inPile = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 }; this._inAlarm = { last: -1e9, gap: 60 };
       this._fillPlaces();
       if (this.debris.length) this.debris = this.debris.filter(q => q.at !== 2);       // debris left at the mound's edge is cleared away overnight, as the experimenter did
       // rubbish: today's gets a heap of its own, and what was not carried out by the end of the next day stays below
@@ -1608,6 +1635,7 @@ const Harvester = (() => {
       const q = this._behind; let keep = 0;
       for (const f of q) {
         if (f.t > this.time) q[keep++] = f;
+        else if (f.alarm) this._alarmOne();
         else if (f.maint) this._meetMaintOne(f.who); else this._meetOne(f.pile, f.who, f.patrol);
       }
       q.length = keep;
@@ -2302,7 +2330,7 @@ const Harvester = (() => {
       q.t += dt;
       let near = null, nd = 0.2;                           // the nearest patroller: it dodges one that is close
       for (const a of this.ants) if ((a.role === "mound" || a.role === "trail") && this.isOut(a)) { const d = Math.hypot(a.x - q.x, a.y - q.y); if (d < nd) { nd = d; near = a; } }
-      if (near) q.harried += dt;
+      if (near) { let at = 0; for (const a of this.ants) if ((a.role === "mound" || a.role === "trail") && this.isOut(a) && Math.hypot(a.x - q.x, a.y - q.y) < 0.2) at++; q.harried += dt * Math.min(1, at * p.standIn / p.intruderCrowd); }
       if (!q.leaving && (q.harried >= p.intruderHarried || q.t >= p.intruderStay || this.today.over)) q.leaving = true;
       let target, speed = v, noise = 0.8;
       if (q.leaving) { target = Math.atan2(q.y, q.x); speed = v * 1.8; noise = 0.2; if (r > 1.6) { q.gone = true; return; } }
@@ -2328,19 +2356,28 @@ const Harvester = (() => {
       this._move(a, dt, 4 * wrap(Math.atan2(q.y - a.y, q.x - a.x) - a.h), 0.3, v * 1.5);
       return true;
     }
-    // THE RULE for intruders (a guess, see alarmBar): an ant that comes in from meeting an intruder stirs those inside.
-    // Resting mound patrollers go straight out. An idle nest maintenance worker that has had enough such meetings,
-    // close together, goes out as a mound patroller, and stays one.
-    _alarmBar(a) { const r = this.p.alarmBar; return r[0] + (r[1] - r[0]) * ((a.id * 0.7548776662) % 1); }
+    // THE RULE for intruders (a guess, see alarmDraw): an ant that comes in from meeting an intruder stirs those inside.
+    // Resting mound patrollers go straight out. Each meeting with such an ant has a small chance of sending an idle
+    // nest maintenance worker out as a mound patroller, and it stays one. This is called once for each real ant that
+    // comes in: the ant shown, and each of those it stands for as they follow it in. Until step fourteen the rule
+    // was a number of meetings close together (2 to 12, each ant its own), and the ant shown brought all the meetings
+    // of those it stood for at a stroke: the third rule built that way, and the third to give a different answer
+    // with every ant shown (see _drawToFood and merge/STEP14.md).
     _alarm() {
+      this._alarmOne();
+      const more = this.p.standIn - 1, q = this._inAlarm; if (more < 1) return;
+      q.gap = (q.gap + Math.min(60, this.time - q.last)) / 2; q.last = this.time;
+      for (let i = 0; i < more; i++) this._behind.push({ t: this.time + this.rand() * q.gap, alarm: true });
+    }
+    _alarmOne() {
       const p = this.p, d = this.today, chance = Math.min(1, p.meetChance);
       if (d.over || this.day === 0) return;
       let patrollers = this.count("mound") + this.count("trail");
       for (const b of this.ants) {
         if (b.role === "mound" && b.state === S.REST) { b.wakeAt = Math.min(b.wakeAt, this.time + 2 + this.rand() * 8); continue; }
-        if (b.role !== "maint" || b.state !== S.IDLE) continue;
-        b.al = (b.al || 0) + this._binomial(p.standIn, chance);
-        if (b.al < this._alarmBar(b) || patrollers >= this.n(p.patrolMost) || this.ants.length >= this.n(p.maxShown)) continue;
+        if (b.role !== "maint" || b.state !== S.IDLE || this.rand() >= chance) continue;
+        b.al = (b.al || 0) + 1;                            // how stirred it is by the news
+        if (patrollers >= this.n(p.patrolMost) || this.ants.length >= this.n(p.maxShown) || this.rand() >= 1 / p.alarmDraw) continue;
         if (!this.changeTask(b, "mound", "alarm")) continue;
         patrollers++; b.al = 0; b.wakeAt = this.time + 2 + this.rand() * 8;
         if (!d.alarmSaid) { d.alarmSaid = true; this.note("A nest maintenance worker has gone out as a patroller, to the intruders."); }
@@ -4090,6 +4127,16 @@ function checkHunger() {
 }
 $("plea-hear").onclick = () => pleaFromAI(plea(Math.max(1, desperation())));
 $("plea-x").onclick = hidePlea;
+// Aunt Hillary's panel, where it sits under the colony and not beside it: shut to one line until she is asked for,
+// so that the sliders are not a long way down a phone. It stays as it was left.
+const GUIDE_STORE = "antplay.guide";
+function guideOpen(open, keep) {
+  $("guide").classList.toggle("shut", !open);
+  $("g-toggle").setAttribute("aria-expanded", String(open)); $("g-toggle").textContent = open ? "Hide" : "Talk with her";
+  if (keep) try { localStorage.setItem(GUIDE_STORE, open ? "open" : "shut"); } catch {}
+}
+$("g-toggle").onclick = () => guideOpen($("guide").classList.contains("shut"), true);
+try { guideOpen(localStorage.getItem(GUIDE_STORE) === "open"); } catch { guideOpen(false); }
 setInterval(() => {
   if ($("plea").style.display !== "none") placePlea();   // the stats can rewrap as numbers grow
   if (seeded && !paused && !$("view-colony").hidden) checkHunger();
@@ -4220,6 +4267,7 @@ const HOVER = {
   "hud-fps": "Pictures drawn each second. A low number means the page is struggling to keep up.",
   "b-refound": "Start a new colony at the nest",
   "plea-hear": "Let Aunt Hillary say what she wants",
+  "g-toggle": "Open or shut Aunt Hillary's panel, where you can talk with the colony as a whole",
   "plea-x": "Put this message away",
   "nest": "The nest cut open, like an ant farm behind glass. The entrance chamber is the small room just under the mound, where foragers wait. The glow round one shows how stirred it is by meeting foragers that come in with seeds; those meetings are what send it out. The ants that work outside rest in the chambers just below. Who is in each room comes from the colony itself; where each ant stands, and how deep the store is drawn, is only for show. Rooms with a dashed edge were found in real nests, but this page does not work them out yet: seeds waiting to go down and rubbish waiting to go out, brood carried up under the edge of the mound to warm late in the morning, and the queen with the young.",
   "a-new": "Go down beside an ant by the nest and steer it yourself",
@@ -6048,20 +6096,35 @@ function a3Build() {
   })();
 
   // seeds for the harvester ants, crumbs for the playground's ants: half-lengths in centimeters, and shades
-  const SEED_W = 0.06, ITEMS = { seed: { l: 0.14, h: 0.06, w: 0.069, shades: [C(0xf0dea6), C(0xe2c988), C(0xf6e9c0), C(0xd6ba74)] },
+  const SEED_W = 0.06, ITEMS = { seed: { l: 0.15, h: 0.058, w: 0.066, shades: [C(0xdcc07c), C(0xcdac66), C(0xe6cd90), C(0xbf9c56)] },
     crumb: { l: 0.12, h: 0.085, w: 0.1, shades: [C(0xd9a85b), C(0xc48f44), C(0xe6bf7c), C(0xb47c36)] },
     husk: { l: 0.2, h: 0.025, w: 0.09, shades: [C(0xe9dcb8), C(0xdccb9c), C(0xf1e7c9), C(0xcdb98a)] },       // a papery flake
     soil: { l: 0.075, h: 0.06, w: 0.07, shades: [C(0x5a4630), C(0x4a3824), C(0x6b543a), C(0x3f2f1e)] },
     stick: { l: 3.2, h: 0.1, w: 0.1, shades: [C(0xf0e2bd), C(0xe6d3a4), C(0xf5ead0), C(0xdcc793)] } };          // a toothpick, six and a half centimeters long
   const seeds = G.seeds = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), A3.MAXSEED);
   seeds.castShadow = seeds.receiveShadow = true; seeds.frustumCulled = false; scene.add(seeds);
-  let ns = 0;
-  const putSeed = (x, y, z, yaw, roll, shade, kind) => {
-    if (ns >= A3.MAXSEED) return;
-    const it = ITEMS[kind];
+  // A seed is a grain: a spindle with a point at each end and a darker crease along its top, so that one held in an
+  // ant's jaws is not taken for a white pebble. Everything else an ant carries stays a rounded lump.
+  const grainShape = (() => {
+    const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new T.Vector2(Math.pow(Math.sin(Math.PI * t), 0.7), 1 - 2 * t)); }
+    const g = new T.LatheGeometry(pts, 14); g.rotateZ(Math.PI / 2);                 // its length along x, as the lumps' sizes are given
+    const p = g.attributes.position, c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const round = Math.atan2(p.getY(i), p.getZ(i)) - Math.PI / 2, crease = Math.exp(-round * round / 0.16), tip = Math.abs(p.getX(i)) > 0.78 ? 0.72 : 1;
+      const v = tip * (1 - 0.55 * crease); c[i * 3] = v; c[i * 3 + 1] = v * 0.96; c[i * 3 + 2] = v * 0.86;
+    }
+    g.setAttribute("color", new T.BufferAttribute(c, 3)); return g;
+  })();
+  const grains = G.grains = new T.InstancedMesh(grainShape, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, vertexColors: true }), A3.MAXSEED);
+  grains.castShadow = grains.receiveShadow = true; grains.frustumCulled = false; scene.add(grains);
+  let ns = 0, ng = 0;
+  const putSeed = (x, y, z, yaw, roll, shade, kind, size = 1) => {
+    const it = ITEMS[kind], grain = kind === "seed";
+    if ((grain ? ng : ns) >= A3.MAXSEED) return;
     tmpE.set(0, yaw, roll, "YXZ"); tmpQ.setFromEuler(tmpE);
-    tmpM.compose(tmpP.set(x, y, z), tmpQ, tmpS.set(it.l, it.h, it.w));
-    seeds.setMatrixAt(ns, tmpM); seeds.setColorAt(ns, it.shades[shade & 3]); ns++;
+    tmpM.compose(tmpP.set(x, y, z), tmpQ, tmpS.set(it.l * size, it.h * size, it.w * size));
+    if (grain) { grains.setMatrixAt(ng, tmpM); grains.setColorAt(ng, it.shades[shade & 3]); ng++; }
+    else { seeds.setMatrixAt(ns, tmpM); seeds.setColorAt(ns, it.shades[shade & 3]); ns++; }
   };
 
   // Scent, drawn as a glow on the ground. Harvester ants lay it only to a dropped pile. The playground's ants lay
@@ -6122,8 +6185,13 @@ function a3Build() {
     putBody(x - fx * (0.5 * m + gl), by - 0.02 * m, z - fz * (0.5 * m + gl), gl, gw * 0.95, gw, COL_GASTER);
     if (!own) for (const side of [-1, 1]) putBody(x + fx * 1.66 * m + lx * 0.4 * side * m, by + 0.12 * m - dip, z + fz * 1.66 * m + lz * 0.4 * side * m, 0.1 * m, 0.1 * m, 0.08 * m, COL_EYE);
     // the one seed or crumb it can carry, held in its jaws
-    if (a.carrying) putSeed(x + fx * (own ? 2.75 : 2.6) * m, by - (own ? (K.item === "crumb" ? 1.0 : 0.72) : 0.15) * m, z + fz * (own ? 2.75 : 2.6) * m, h + Math.PI / 2, 0.1, id, K.item);
-    else if (a.load) putSeed(x + fx * (own ? 2.75 : 2.6) * m, by - (own ? 0.72 : 0.15) * m, z + fz * (own ? 2.75 : 2.6) * m, h + Math.PI / 2, 0.1, id, a.load);
+    // (through its own eyes the load is held a little further out and lower than it is, or it would be under the chin and out of
+    // the picture, and it is drawn at about half its size, or a seed a few millimeters from the eye would fill the picture)
+    const low = own ? Math.tan(G.camera.fov * Math.PI / 360) * (ant3d.clear ?? 1) * 0.97 * 0.95 : 0;      // at the bottom edge of what shows of the picture: its top half is seen
+    const holdF = (own ? 3.1 : 2.85) * m, holdY = own ? g + Math.max(0.25, 1.25 - low) * m : by - 0.05 * m, held = own ? 0.55 : 1;       // and never sunk into the ground
+    if (own) ant3d.heldAt = a.carrying || a.load ? [x + fx * holdF, holdY, z + fz * holdF] : null;      // for the checks
+    if (a.carrying) putSeed(x + fx * holdF, holdY - (own && K.item === "crumb" ? 0.15 * m : 0), z + fz * holdF, h + Math.PI / 2, 0.1, id, K.item, held);
+    else if (a.load) putSeed(x + fx * holdF, holdY, z + fz * holdF, h + Math.PI / 2, 0.1, id, a.load, a.load === "stick" ? 1 : held);
     else if (pick >= 0) putSeed(x + fx * 2.6 * m, g + SEED_W * 0.85 + (0.8 * m - SEED_W * 0.85) * pick, z + fz * 2.6 * m, h + Math.PI / 2, 0.1, id, K.item);
     const phase = K.walked(a) / (STRIDE * m);
     for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
@@ -6140,9 +6208,21 @@ function a3Build() {
     for (const side of [-1, 1]) {          // elbowed antennae, tapping the ground harder while it searches
       const busy = K.busy(a) ? 1 : 0.35;
       const w = Math.sin(tNow * (busy > 0.5 ? 17 : 6) + id * 1.7 + side) * 0.5 + 0.5;
+      const tipY = g + (0.25 + (1 - busy) * 0.55 + w * 0.45 * (busy > 0.5 ? 1 : 0.6)) * m;
+      if (own) {
+        // Seen from between them, real antennae would be out at the edges of what a wide eye takes in. The picture is
+        // narrower than an ant's eye, on a phone much narrower, so they are drawn reaching forward where it can show them.
+        const cam = G.camera, halfW = Math.tan(cam.fov * Math.PI / 360) * cam.aspect, ahead = 2.3 * m;      // the camera is 2.15 units in front of the ant's middle
+        const out = Math.min(1.15 + 0.35 * (1 - w), halfW * 0.5 * 2.3) * side * m, elbow = 0.6 * side * m;
+        vK.set(x + fx * 2.4 * m + lx * elbow, g + 1.12 * m, z + fz * 2.4 * m + lz * elbow);          // beside the eye, a little below it
+        vB.set(x + fx * (2.15 * m + ahead + 0.15 * w * m) + lx * out, tipY, z + fz * (2.15 * m + ahead + 0.15 * w * m) + lz * out);
+        putLimb(vK, vB, 0.03 * m);
+        (ant3d.tips ||= [])[side > 0 ? 1 : 0] = [vB.x, vB.y, vB.z];             // for the checks: where its antennae end
+        continue;
+      }
       vA.set(x + fx * 1.82 * m + lx * 0.2 * side * m, by + 0.1 * m - dip, z + fz * 1.82 * m + lz * 0.2 * side * m);
       vK.set(x + fx * 2.35 * m + lx * 0.95 * side * m, by + 0.5 * m - dip, z + fz * 2.35 * m + lz * 0.95 * side * m);
-      const tipF = (3.5 + 0.15 * w) * m, tipL = (1.15 + 0.35 * (1 - w)) * side * m, tipY = g + (0.25 + (1 - busy) * 0.55 + w * 0.45 * (busy > 0.5 ? 1 : 0.6)) * m;
+      const tipF = (3.5 + 0.15 * w) * m, tipL = (1.15 + 0.35 * (1 - w)) * side * m;
       vB.set(x + fx * tipF + lx * tipL, tipY, z + fz * tipF + lz * tipL);
       putLimb(vA, vK, 0.045 * m); putLimb(vK, vB, 0.035 * m);
     }
@@ -6163,7 +6243,7 @@ function a3Build() {
   }
   const renderH = new Map();
   G.draw = (K, tNow, simDt) => {
-    nb = 0; nl = 0; ns = 0;
+    nb = 0; nl = 0; ns = 0; ng = 0;
     K.food(putSeed);
     const k = simDt > 0 ? 1 - Math.exp(-simDt / 0.14) : 0, seen = new Set();
     let drawn = 0;
@@ -6183,8 +6263,9 @@ function a3Build() {
       COL_BODY = COL_OWN; COL_GASTER = COL_OWN_GASTER;
     }
     for (const sp of K.spiders()) drawSpider(sp);
-    bodies.count = nb; limbs.count = nl; seeds.count = ns;
-    bodies.instanceMatrix.needsUpdate = limbs.instanceMatrix.needsUpdate = seeds.instanceMatrix.needsUpdate = true;
+    bodies.count = nb; limbs.count = nl; seeds.count = ns; grains.count = ng;
+    bodies.instanceMatrix.needsUpdate = limbs.instanceMatrix.needsUpdate = seeds.instanceMatrix.needsUpdate = grains.instanceMatrix.needsUpdate = true;
+    if (grains.instanceColor) grains.instanceColor.needsUpdate = true;
     if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;
     if (seeds.instanceColor) seeds.instanceColor.needsUpdate = true;
     return drawn;
@@ -6521,7 +6602,7 @@ function a3Frame(dt) {
     const front = 2.15 * m;
     px = ax + Math.cos(cam.smYaw) * front; py = gy + 1.25 * m; pz = az - Math.sin(cam.smYaw) * front;
     tx = px + Math.cos(yaw) * 10; ty = py - 0.6 - (cam.fPitch - 0.36) * 8; tz = pz - Math.sin(yaw) * 10;
-    camera.fov = 78; camera.near = 0.012;
+    camera.fov = camera.aspect < 0.8 ? 92 : 78; camera.near = 0.012;        // a tall, narrow picture (a phone held upright) takes a wider look
   } else {
     const cp = Math.cos(cam.fPitch), sp = Math.sin(cam.fPitch), dist = out ? cam.fDist : Math.max(cam.fDist, 14);
     tx = ax + Math.cos(cam.smYaw) * 2 * m; ty = gy + 1.2 * m; tz = az - Math.sin(cam.smYaw) * 2 * m;
@@ -6529,9 +6610,10 @@ function a3Frame(dt) {
     camera.fov = 42; camera.near = Math.max(0.05, dist * 0.02);
   }
   camera.far = 6000;
-  // the bar of words and buttons covers the bottom of the picture, so the picture is slid up by half the bar's height
+  // where the bar of words and buttons covers the bottom of the picture, the picture is slid up by half of what is
+  // covered. On a phone the bar is under the picture and covers none of it.
   const el = $("scene3d"), cw = el.clientWidth, ch = el.clientHeight;
-  if (cw && ch) camera.setViewOffset(cw, ch, 0, Math.round(($("antbar").offsetHeight + 24) / 2), cw, ch);
+  if (cw && ch) { const covered = Math.max(0, el.getBoundingClientRect().bottom - $("antbar").getBoundingClientRect().top); camera.setViewOffset(cw, ch, 0, covered > 0 ? Math.round((covered + 12) / 2) : 0, cw, ch); ant3d.clear = 1 - covered / ch; }      // clear: how far down from the middle the picture shows, as a share of half its height
   camera.position.set(px, Math.max(a3Ground(px, pz) + 0.12, py), pz); camera.lookAt(tx, ty, tz); camera.updateProjectionMatrix();
   const half = Math.max(6, (ant3d.eyes ? 10 : cam.fDist) * 2.4);
   G.sun.target.position.set(ax, 0, az); G.sun.position.set(ax + G.sunDir.x * 900, G.sunDir.y * 900, az + G.sunDir.z * 900);
@@ -6544,7 +6626,11 @@ ant3d.look = () => {
   ant3d.looking = true; a3Frame(0); ant3d.looking = false;
   const gl = G.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4), seen = new Set();
   for (let i = 0; i < 400; i++) { gl.readPixels((i * 7919) % w, (i * 104729) % h, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); seen.add((px[0] >> 3) << 10 | (px[1] >> 3) << 5 | px[2] >> 3); }
-  return { width: w, height: h, colors: seen.size, drawn: ant3d.drawn };
+  // where on the picture the ant's own antennae end and its load is held, through its eyes: -1 to 1 across and up, and
+  // `floor` is the lowest height that the bar of buttons leaves showing
+  const on = p => { const v = new THREE.Vector3(p[0], p[1], p[2]).project(G.camera); return [+v.x.toFixed(2), +v.y.toFixed(2)]; };
+  return { width: w, height: h, colors: seen.size, drawn: ant3d.drawn, grains: G.grains.count, lumps: G.seeds.count, floor: +(1 - 2 * (ant3d.clear ?? 1)).toFixed(2),
+    tips: ant3d.eyes && ant3d.tips ? ant3d.tips.map(on) : null, held: ant3d.eyes && ant3d.heldAt ? on(ant3d.heldAt) : null };
 };
 
 // ---- buttons and keys ----

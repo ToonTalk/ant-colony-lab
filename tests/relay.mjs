@@ -73,6 +73,6 @@ export const shim = model => `
   };
   window.__fromNode = (id, kind, v) => window.__pending.get(id)[kind](v);
   window.stepFor = s => { for (let i = 0; i < s * 60; i++) step(1 / 60); };
-  window.setAnts = n => { ants.length = Math.min(ants.length, n); while (ants.length < n) ants.push(makeAnt()); };
+  window.setAnts = n => { const ants = colony.ants; ants.length = Math.min(ants.length, n); while (ants.length < n) ants.push(makeAnt()); };
   ai.provider = "anthropic"; ai.keys.anthropic = ${JSON.stringify(STAND_IN)}; ai.models.anthropic = ${JSON.stringify(model)};
   0`;

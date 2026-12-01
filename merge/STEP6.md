@@ -20,7 +20,7 @@ Two dark ants are put on the mound, standing for ten *Novomessor cockerelli*.
 
 1. They circle about on the mound and dodge any patroller that comes near.
 2. A patroller within 30 cm goes for one, for up to three quarters of a minute, then goes in.
-3. **An ant that comes in from meeting an intruder stirs those inside** (`_alarm`). Resting mound patrollers go straight out. An idle nest maintenance worker that has had enough such meetings, close together, goes out as a mound patroller and stays one. Each has its own number, 2 to 12. There are never more than twelve patrollers.
+3. **An ant that comes in from meeting an intruder stirs those inside** (`_alarm`). Resting mound patrollers go straight out. An idle nest maintenance worker that has had enough such meetings, close together, goes out as a mound patroller and stays one. Each has its own number, 2 to 12. There are never more than twelve patrollers. *(Changed in step fourteen: a chance at each meeting, one real ant at a time, and an intruder is chased as hard as can be only by two patrollers or more. See `STEP14.md`.)*
 4. **A patroller that comes in from meeting an intruder does not count as a safe return.** No trail patroller and no forager goes out on the strength of it. So foraging waits until the intruders are gone.
 5. An intruder leaves once it has been chased for five minutes in all, or after 55 minutes whatever happens.
 6. Any ant that brushes past an intruder carries the news in, so they are noticed later in the morning too.

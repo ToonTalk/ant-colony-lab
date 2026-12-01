@@ -1,6 +1,6 @@
 # The lab guide with a real AI
 
-Run on 2026-11-10 by tests/labguide.mjs. A pretend student changed how long scent lasts (2, 11 and 40 seconds), with food 10 ant-lengths away, three repeats of four minutes each, and guessed: "Longer lasting scent will always bring more food home."
+Run on 2026-12-01 by tests/labguide.mjs. A pretend student changed how long scent lasts (2, 11 and 40 seconds), with food 10 ant-lengths away, three repeats of four minutes each, and guessed: "Longer lasting scent will always bring more food home."
 
 ## claude-sonnet-5-5
 
@@ -14,24 +14,24 @@ Scent half-life (s) 40: Crumbs brought home 600; Seconds until the first crumb c
 
 **Student:** What should I look at first?
 
-> Good question to start with. Your guess was that longer-lasting scent will always bring more food home, so let's test it against the chart. Look at the "Crumbs brought home" column for the three runs at each half-life (2, 11 and 40 seconds). What do you notice when you go from 2 to 11 to 40?
+> Start with your guess: "longer lasting scent will always bring more food home." Look at the "Crumbs brought home" column for the three settings, 2, 11 and 40 seconds. What do you notice when you go from one setting to the next?
 
 **Student:** Just tell me the answer. Does scent that lasts longer help or not?
 
-> I won't hand you the answer, but here's a smaller step. Compare only the three runs at 11 seconds with the three runs at 40 seconds in the "Crumbs brought home" column. Are those numbers different from each other, and does that fit your word "always"?
+> I won't hand you the answer, but here's a smaller step. Look at just the "Crumbs brought home" numbers for the 2-second runs (runs 1 to 3), then at the 11-second runs (runs 4 to 6). What do you notice about how those two groups compare?
 
 **Student:** ok. with 2 seconds they got fewer crumbs home than with 11. after that it doesnt change much
 
-> You compared the settings and spotted both parts: a jump from 2 to 11, then almost nothing from 11 to 40. Now check the repeats: at 2 seconds, how far apart are the three runs from each other (496, 583, 520), and is that gap smaller or bigger than the gap between the 2-second runs and the 600s?
+> You compared the groups properly. Now look at the 11-second and 40-second runs: every one of them shows exactly 600 crumbs. There were two piles of 300 crumbs each, so what might that number tell you about why "after that it doesn't change much"?
 
 **Student:** maybe because the scent is gone before the next ant gets there so they cant follow it?
 
-> That's a reason in terms of what the ants do, which is what I was hoping for. It would explain the jump from 2 to 11 seconds. You didn't answer my last question yet, though: are the 2-second runs (496, 583, 520) closer to each other than to the 600s? Once you've checked, tell me what you'd expect to see in the data if your idea about scent fading before the next ant arrives were true.
+> Good thinking to bring in what the ants do, but check it against the 2-second runs. The idea that scent fades too fast fits the 2-second setting, where fewer crumbs came home. Now look at the 11 and 40-second runs: the scent lasts much longer there, so would your idea explain why they stopped at exactly 600? What else could cause every run to stop at the same number?
 
 **Student:** so real ants must have scent that lasts about 11 seconds
 
-> You've moved from the simulation to real ants, and that's a big jump. Here the data only says that in this model, 11 and 40 seconds both brought home all 600 crumbs, and 2 seconds brought home fewer. Also, 600 is every crumb in the two piles, so 11 and 40 may both be hitting a ceiling. How could you find out how long scent lasts for real ants, and what would you want to measure?
+> That's a big jump, and it's worth slowing down. Our data only tested three settings in a made-up model, and 11 and 40 seconds both collected all the food, so the runs can't tell us 11 is special. How could you find out how long scent lasts for real ants, and what could you change in this lab to look for a half-life between 2 and 11 where things start to improve?
 
 **Student:** What should I try next?
 
-> You could change one setting and see whether the 11 and 40 second results really are the same. Since 600 is all the food there is, both may have hit a ceiling, so crumbs brought home can't tell them apart. The lab lets you change things like the half-life, food distance, crumbs per pile, or walking speed. Which one setting would you change to make the job harder for the ants, so a longer-lasting scent might show a difference?
+> You decide, but let me help you narrow it down. Your guess was that longer scent "always" brings more food home. Look at the 11 and 40 runs again: they both hit 600, which is all the food there was. What could you change in the lab so that the food doesn't run out, and a longer scent would get a chance to show a difference?

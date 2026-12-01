@@ -549,6 +549,24 @@ test("tasks 5. intruders on the mound are chased off within the hour; nest maint
   return got.join("; ");
 });
 
+test("intruders at either scale: the same share of nest maintenance workers turn to patrolling, and the intruders are gone about as soon", () => {
+  // Until step fourteen a worker turned after a number of meetings close together, and the ant shown brought the meetings
+  // of all five it stood for at a stroke: 30 real workers turned with one ant for five and 19 with every ant shown. And an
+  // intruder was chased as hard by one real patroller as by five, so with every ant shown it was gone 5 minutes sooner.
+  const at = standIn => SEEDS.map(seed => {
+    const w = new World(seed, { standIn, disturb: "intruders", layPerDay: 0 }), maint = w.count("maint");
+    let t0 = null, gone = null;
+    while (w.clock < 7.25 * HOUR) { w.step(0.5); if (t0 === null && w.intruders.length) t0 = w.time; if (t0 !== null && gone === null && !w.intruders.length) gone = (w.time - t0) / 60; }
+    return { share: w.today.maintToPatrol / maint, gone, first: w.today.firstForager === null ? null : (w.today.firstForager - START) / 60 };
+  });
+  const five = at(5), one = at(1), avg = (r, k) => mean(r.map(x => x[k]));
+  assert([...five, ...one].every(x => x.gone !== null && x.first !== null), "by 7:15 the intruders should be gone and foraging begun: " + JSON.stringify(one));
+  assert(Math.abs(avg(five, "share") - avg(one, "share")) < 0.1 && avg(one, "share") > 0.3, `share turned to patrolling: ${pct(avg(five, "share"))} with one ant for five, ${pct(avg(one, "share"))} with every ant shown`);
+  assert(Math.abs(avg(five, "gone") - avg(one, "gone")) < 6, `intruders gone in ${avg(five, "gone").toFixed(1)} min with one ant for five, ${avg(one, "gone").toFixed(1)} with every ant shown`);
+  assert(Math.abs(avg(five, "first") - avg(one, "first")) < 7, `first forager ${avg(five, "first").toFixed(1)} min after sunrise with one ant for five, ${avg(one, "first").toFixed(1)} with every ant shown`);
+  return `one ant for five: ${pct(avg(five, "share"))} turned, intruders gone in ${avg(five, "gone").toFixed(0)} min, first forager at ${avg(five, "first").toFixed(0)} min; every ant shown: ${pct(avg(one, "share"))}, ${avg(one, "gone").toFixed(0)} min, ${avg(one, "first").toFixed(0)} min`;
+});
+
 test("tasks 13. rain washes silt in: it is carried out before any rubbish, more ants do nest maintenance, and about a third of the day's rubbish goes out that day", () => {
   const same = [], next = [];
   for (const seed of SEEDS) {

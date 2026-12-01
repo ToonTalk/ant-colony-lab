@@ -84,8 +84,13 @@ const Harvester = (() => {
     // nest maintenance, rubbish and the midden (merge/FACTS-tasks.md)
     { id: "fourTasks", value: true, unit: "", grade: M, says: "Four tasks are seen outside the nest: foraging, patrolling, nest maintenance and midden work. In colonies five years old or more, each is done by its own group of ants.", sources: ["gordon1989"] },
     { id: "interiorWorkers", value: true, unit: "", grade: M, says: "Most of the colony never works outside. Those ants stay in the lower nest, caring for the brood, storing food and keeping up the nest. This page does not show them yet.", sources: ["gordon1989"] },
-    { id: "queen", value: true, unit: "", grade: M, says: "A colony has one queen, and lives as long as she does: 20 to 30 years. Nobody has watched one queen for that long; it is worked out from colonies counted every year since 1985. She is the color of her workers and has no wings. She is a little longer than a worker, with a thorax about one and a half times as long, which held the muscles she flew with, and a larger gaster. When nests were dug up she was near the bottom, a meter and a half to two meters down, with the eggs and the smallest larvae and with workers, some of them new. Where she is on an ordinary day, and whether she keeps to one chamber, is not known. In the picture of the nest her room is a still picture: this page works none of it out.", sources: ["wildermuth1931", "gordon1992", "gordon2025"] },
-    { id: "young", value: true, unit: "", grade: M, says: "The young go through three ages. Eggs are milky white capsules about half a millimeter long, kept in clusters. Larvae are cream-colored grubs with no legs, shaped like a crookneck squash with a very small head, up to about 6 mm. Pupae are the size and shape of the ant to come, pale cream, with legs and antennae folded under, and spin no cocoon. A new worker is pale for its first days. From egg to worker takes about six weeks. Young workers tend them and do not leave the nest. A large colony in midsummer has about 2,000 young. On warm late mornings larvae and pupae are carried up to chambers under the edge of the mound, and down again.", sources: ["wildermuth1931", "johnson1998", "gordon1991", "gordonKulig1996", "gordon2025"] },
+    { id: "queen", value: true, unit: "", grade: M, says: "A colony has one queen. She is the color of her workers and has no wings: she shed them after her mating flight. She is a little bigger than a worker, with a higher thorax, which held the muscles she flew with, and a larger gaster.", sources: ["wildermuth1931"] },
+    { id: "queenLife", value: [20, 30], unit: "years", grade: D, says: "A colony lives as long as its queen does: 20 to 30 years. Nobody has watched one queen for that long. It is worked out from colonies counted every year since 1985, which do not seem to take a new queen.", sources: ["gordon1991"] },
+    { id: "queenWhere", value: true, unit: "", grade: M, says: "When nests were dug up, the queen was near the bottom, a meter and a half to two meters down, with the eggs and the smallest larvae and with workers, some of them new. Where she is on an ordinary day, and whether she keeps to one chamber, is not known. In the picture of the nest her room is a still picture: this page works none of it out.", sources: ["gordon1992", "gordon2025"] },
+    { id: "young", value: true, unit: "", grade: M, says: "The young go through three ages. Eggs are milky white capsules about half a millimeter long, kept in clusters. Larvae are cream-colored grubs with no legs, shaped like a crookneck squash with a very small head, up to about 6 mm. Pupae are the size and shape of the ant to come, pale cream, with legs and antennae folded under, and spin no cocoon.", sources: ["wildermuth1931"] },
+    { id: "youngTime", value: 6, unit: "weeks", grade: M, says: "From egg to worker takes about six weeks.", sources: ["gordon1991", "johnson1998"] },
+    { id: "youngCount", value: 2000, unit: "young", grade: M, says: "A large colony in midsummer has about 2,000 young.", sources: ["gordonKulig1996"] },
+    { id: "youngMoved", value: true, unit: "", grade: M, says: "A new worker is pale for its first two or three days. When nests were dug up, the larger larvae and the pupae were packed into chambers apart from the queen, with new workers. On warm late mornings larvae and pupae are carried up to chambers under the edge of the mound, and down again.", sources: ["gordon2025"] },
     { id: "seedsDown", value: true, unit: "", grade: M, says: "A forager drops its seed in the entrance chamber and goes out again. Other ants, coming up from below, pick the seeds up; sometimes one takes a seed from a forager's jaws. Chambers beside the entrance chamber often hold a pile of seeds to go down, and there are still seeds there when the morning's foraging ends. How many seeds wait there, for how long, and how many ants carry them down has not been measured, so in the picture of the nest that room has a dashed edge and a heap that is only for show. In another harvester ant, seeds an hour old were already partly in deeper chambers, and most were in the deep store within a day.", sources: ["gordon2025"] },
     { id: "maintWhat", value: true, unit: "", grade: M, says: "A nest maintenance worker comes out of the entrance carrying soil or rubbish, puts it down on the mound and goes straight back in. Most of its work is inside the nest: repairing chambers and plastering their walls with moist soil.", sources: ["gordon1986", "wagner1998"] },
     { id: "maintBursts", value: 2, unit: "a day", grade: M, says: "Nest maintenance outside comes in two bursts a day: one before foraging begins, and one at the end of the morning as foraging falls away.", sources: ["das2025"] },
@@ -206,8 +211,9 @@ const Harvester = (() => {
     { id: "maintDamps", value: 0.25, unit: "meetings", grade: U, set: true, lab: { min: 0, max: 2, name: "How much meeting a nest maintenance worker holds a waiting forager back (0 = not at all)", short: "Nest maintenance holds foragers back", values: "0, 0.1, 0.25, 1, 2" }, says: "Each recent meeting with a nest maintenance worker passing through the entrance chamber counts against this many of a waiting forager's meetings with ants coming in from outside. A part of one is taken as a chance: at 0.25, one such meeting in four cancels a meeting. At 0, nest maintenance has no effect on foraging. That more nest maintenance brings less foraging, though no forager changes task, is measured. This way of doing it follows an example Gordon gives in a talk, and the number is a guess.", sources: ["gordon1986", "gordonTalk2003"] },
     { id: "intruders", value: 2, unit: "ants", grade: D, set: true, says: "Two intruders here stand for the ten ants of another species put on the mound in the experiment.", sources: ["gordon1987"] },
     { id: "intruderStay", value: 3300, unit: "s", grade: D, set: true, says: "An intruder is gone within the hour whatever happens: after 55 minutes here.", sources: ["gordon1987"] },
-    { id: "intruderHarried", value: 300, unit: "s", grade: U, set: true, says: "An intruder leaves once it has been chased for five minutes in all. A guess." },
-    { id: "alarmBar", value: [2, 12], unit: "meetings", grade: U, set: true, says: "How many meetings, close together, with patrollers coming in from an intruder it takes to send an idle nest maintenance worker out as a patroller. Each has its own number in this range. That they turn to patrolling is measured; the rule and the numbers are a guess.", sources: ["gordon1989"] },
+    { id: "intruderHarried", value: 300, unit: "s", grade: U, set: true, says: "An intruder leaves once it has been chased hard for five minutes in all. A guess." },
+    { id: "intruderCrowd", value: 2, unit: "patrollers", grade: U, set: true, says: "Two patrollers or more at an intruder chase it as hard as it can be chased; one alone chases it half as hard. A guess, and the number was set so that the intruders are gone about as soon whichever colony is shown. One ant shown that stands for five always counts as a crowd." },
+    { id: "alarmDraw", value: 40, unit: "meetings, on average", grade: U, set: true, says: "When ants come in from meeting an intruder, each meeting with one of them has one chance in this many of sending an idle nest maintenance worker out as a patroller. That they turn to patrolling is measured; the rule and the number are a guess.", sources: ["gordon1989"] },
     { id: "patrolMost", value: 12, unit: "ants", grade: U, set: true, says: "At most twice the usual number of patrollers. A guess." },
     { id: "floodLoads", value: 2350, unit: "loads", grade: D, set: true, says: "Rain washes this many loads of silt into the nest. Fitted so that about a third of that day's rubbish goes out the same day, as in a wet summer.", sources: ["das2025"] },
     // colony time: the published rate rule
@@ -296,7 +302,7 @@ const Harvester = (() => {
       this.pantry = this.pantryMax * p.pantryStart;
       this.hatchAcc = 0; this.starveAcc = 0; this.starvingFor = 0; this.starved = 0; this.famineFrom = 0;
       this.today = this._blankDay(); this._dawned = false;
-      this._behind = []; this._lastIn = -1e9; this._in = { last: -1e9, gap: 60 }; this._inPile = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
+      this._behind = []; this._lastIn = -1e9; this._in = { last: -1e9, gap: 60 }; this._inPile = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 }; this._inAlarm = { last: -1e9, gap: 60 };
     }
 
     // ---------- numbers ----------
@@ -455,7 +461,7 @@ const Harvester = (() => {
     _newDay() {
       const p = this.p;
       this.day++; this.today = this._blankDay(); this.alpha = 0; this._lastD = 0;
-      this._behind.length = 0; this._in = { last: -1e9, gap: 60 }; this._inPile = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 };
+      this._behind.length = 0; this._in = { last: -1e9, gap: 60 }; this._inPile = { last: -1e9, gap: 60 }; this._inMaint = { last: -1e9, gap: 60 }; this._inAlarm = { last: -1e9, gap: 60 };
       this._fillPlaces();
       if (this.debris.length) this.debris = this.debris.filter(q => q.at !== 2);       // debris left at the mound's edge is cleared away overnight, as the experimenter did
       // rubbish: today's gets a heap of its own, and what was not carried out by the end of the next day stays below
@@ -680,6 +686,7 @@ const Harvester = (() => {
       const q = this._behind; let keep = 0;
       for (const f of q) {
         if (f.t > this.time) q[keep++] = f;
+        else if (f.alarm) this._alarmOne();
         else if (f.maint) this._meetMaintOne(f.who); else this._meetOne(f.pile, f.who, f.patrol);
       }
       q.length = keep;
@@ -1374,7 +1381,7 @@ const Harvester = (() => {
       q.t += dt;
       let near = null, nd = 0.2;                           // the nearest patroller: it dodges one that is close
       for (const a of this.ants) if ((a.role === "mound" || a.role === "trail") && this.isOut(a)) { const d = Math.hypot(a.x - q.x, a.y - q.y); if (d < nd) { nd = d; near = a; } }
-      if (near) q.harried += dt;
+      if (near) { let at = 0; for (const a of this.ants) if ((a.role === "mound" || a.role === "trail") && this.isOut(a) && Math.hypot(a.x - q.x, a.y - q.y) < 0.2) at++; q.harried += dt * Math.min(1, at * p.standIn / p.intruderCrowd); }
       if (!q.leaving && (q.harried >= p.intruderHarried || q.t >= p.intruderStay || this.today.over)) q.leaving = true;
       let target, speed = v, noise = 0.8;
       if (q.leaving) { target = Math.atan2(q.y, q.x); speed = v * 1.8; noise = 0.2; if (r > 1.6) { q.gone = true; return; } }
@@ -1400,19 +1407,28 @@ const Harvester = (() => {
       this._move(a, dt, 4 * wrap(Math.atan2(q.y - a.y, q.x - a.x) - a.h), 0.3, v * 1.5);
       return true;
     }
-    // THE RULE for intruders (a guess, see alarmBar): an ant that comes in from meeting an intruder stirs those inside.
-    // Resting mound patrollers go straight out. An idle nest maintenance worker that has had enough such meetings,
-    // close together, goes out as a mound patroller, and stays one.
-    _alarmBar(a) { const r = this.p.alarmBar; return r[0] + (r[1] - r[0]) * ((a.id * 0.7548776662) % 1); }
+    // THE RULE for intruders (a guess, see alarmDraw): an ant that comes in from meeting an intruder stirs those inside.
+    // Resting mound patrollers go straight out. Each meeting with such an ant has a small chance of sending an idle
+    // nest maintenance worker out as a mound patroller, and it stays one. This is called once for each real ant that
+    // comes in: the ant shown, and each of those it stands for as they follow it in. Until step fourteen the rule
+    // was a number of meetings close together (2 to 12, each ant its own), and the ant shown brought all the meetings
+    // of those it stood for at a stroke: the third rule built that way, and the third to give a different answer
+    // with every ant shown (see _drawToFood and merge/STEP14.md).
     _alarm() {
+      this._alarmOne();
+      const more = this.p.standIn - 1, q = this._inAlarm; if (more < 1) return;
+      q.gap = (q.gap + Math.min(60, this.time - q.last)) / 2; q.last = this.time;
+      for (let i = 0; i < more; i++) this._behind.push({ t: this.time + this.rand() * q.gap, alarm: true });
+    }
+    _alarmOne() {
       const p = this.p, d = this.today, chance = Math.min(1, p.meetChance);
       if (d.over || this.day === 0) return;
       let patrollers = this.count("mound") + this.count("trail");
       for (const b of this.ants) {
         if (b.role === "mound" && b.state === S.REST) { b.wakeAt = Math.min(b.wakeAt, this.time + 2 + this.rand() * 8); continue; }
-        if (b.role !== "maint" || b.state !== S.IDLE) continue;
-        b.al = (b.al || 0) + this._binomial(p.standIn, chance);
-        if (b.al < this._alarmBar(b) || patrollers >= this.n(p.patrolMost) || this.ants.length >= this.n(p.maxShown)) continue;
+        if (b.role !== "maint" || b.state !== S.IDLE || this.rand() >= chance) continue;
+        b.al = (b.al || 0) + 1;                            // how stirred it is by the news
+        if (patrollers >= this.n(p.patrolMost) || this.ants.length >= this.n(p.maxShown) || this.rand() >= 1 / p.alarmDraw) continue;
         if (!this.changeTask(b, "mound", "alarm")) continue;
         patrollers++; b.al = 0; b.wakeAt = this.time + 2 + this.rand() * 8;
         if (!d.alarmSaid) { d.alarmSaid = true; this.note("A nest maintenance worker has gone out as a patroller, to the intruders."); }

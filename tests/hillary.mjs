@@ -16,6 +16,9 @@ const quick = process.argv.includes("--quick");     // two scenes only, to check
 const page = await openPage();
 const log = await relay(page, KEY);      // one entry per request: model, status, tokens, timings
 
+// the colony's own variables (ants, crumbs, pantry and so on) live in one object since 21 November: `with` keeps them in reach by name, as in run.mjs
+const NOW = `new Proxy({}, { has: (_, k) => typeof k === "string" && Object.hasOwn(colony, k), get: (_, k) => colony[k], set: (_, k, v) => { colony[k] = v; return true; } })`;
+const STEP = `const stepFor = s => { for (let i = 0; i < s * 60; i++) step(1 / 60); };`;
 // each scene: set the colony up, then either a question or one of her own pleas
 const scenes = [
   { name: "fed and content: How are you feeling?", setup: ``, ask: "How are you feeling?" },
@@ -40,14 +43,14 @@ for (const model of models) {
     await page.fresh();
     await page.evaluate(shim(model));
     const n0 = log.length;
-    const r = await page.evaluate(`(async () => {
+    const r = await page.evaluate(`(async () => { with (${NOW}) { ${STEP}
       ${sc.setup}
       paused = false;        // or she is told time is standing still
       const feels = felt();
       const text = await speak(${sc.ask ? JSON.stringify(sc.ask) : "null"}, ${sc.plea ? `plea(${sc.plea})` : sc.cue ? sc.cue : "undefined"});
       const err = text === null ? [...document.querySelectorAll(".msg.err .body")].at(-1)?.textContent : null;
       return { text, err, feels, mind: mind(), ants: ants.length };
-    })()`);
+    } })()`);
     const e = log[n0] || {};
     const retry = log.length - n0 > 1 ? ` (retried: ${log.length - n0} requests)` : "";
     console.log(`${r.text ? "ok  " : "FAIL"} ${model}  ${sc.name}  [${e.status} ${e.stop} in ${e.in} out ${e.out} first ${e.firstText}ms total ${e.ms}ms${e.servedBy && e.servedBy !== model ? " served by " + e.servedBy : ""}]${retry}`);

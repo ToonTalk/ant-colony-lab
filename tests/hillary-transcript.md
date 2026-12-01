@@ -1,67 +1,67 @@
 # Aunt Hillary with a real AI
 
-Run on 2026-11-10 by tests/hillary.mjs. Each scene starts from a fresh colony.
+Run on 2026-12-01 by tests/hillary.mjs. Each scene starts from a fresh colony.
 
 ## claude-sonnet-5-5
 
 ### fed and content: How are you feeling?
 
-*45 ants, mind clear. 195 output tokens, first words after 0.8 s, done in 2.9 s, stop: end_turn.*
+*45 ants, mind clear. 147 output tokens, first words after 0.8 s, done in 2.1 s, stop: end_turn.*
 
-> Splendid, my dear Anteater, thank you for asking. I feel pleasantly well-fed and a little plump in spirit: the pantry is a bit over a third full, so my queen is busy laying, and I'm growing by a few ants a minute. A strong trail runs out to the east and north-east, where two big piles of crumbs are still mostly untouched, and most of my ants are hurrying along it with their burdens. No single ant knows it is *feeling* anything, of course, but together they make me feel quite content. Do help yourself to a snack if you like; I'm in no danger of fraying just yet.
+> Splendid, my dear Anteater, thank you for asking. I feel *content*: my pantry is a bit under half full, my teams are busy, and there's a strong tickle of scent running east and north-east, where two fat piles of crumbs are waiting. Five new ants have hatched this past minute and none have been lost, so I'm growing, which is a pleasant thing for a whole to do. Do come closer, though I do hope you'll only nibble politely.
 
 ### Are you real?
 
-*45 ants, mind clear. 226 output tokens, first words after 0.5 s, done in 2.2 s, stop: end_turn.*
+*46 ants, mind clear. 208 output tokens, first words after 1.1 s, done in 3.0 s, stop: end_turn.*
 
-> My dear Anteater, I must step out of my little costume for a moment and answer plainly: I'm a made-up character, played by an AI, and real ant colonies don't talk or think in words. What is true is that scientists call a colony a *superorganism*, because thousands of ants following simple rules work together like one living creature, with no ant in charge (even the queen only lays eggs; she gives no orders). Whether a colony has anything like a mind is a delightful puzzle people enjoy pondering, not something anyone has shown. The ants on this page are far simpler than real ones, but here I am, content and well fed, with a strong trail humming toward those big piles of crumbs in the east, and a few puns to spare.
+> My dear Anteater, you ask it so directly that I must step out from behind my antennae for a moment. I am a made-up character, played by an AI, and real ant colonies don't talk or think in words. Scientists do call a colony a *superorganism*, because thousands of ants following simple rules can work like one living thing with no ant in charge (even the queen only lays eggs; she gives no orders). Whether a colony has anything like a mind is a lovely idea to ponder, not something anyone has proven, and the little ants on this page are far simpler than real ones. Now, back to my trails: they feel strong and well fed this evening, and I'm quite content.
 
 ### How did that trail get there?
 
-*45 ants, mind clear. 205 output tokens, first words after 0.5 s, done in 2.2 s, stop: end_turn.*
+*45 ants, mind clear. 221 output tokens, first words after 0.5 s, done in 2.5 s, stop: end_turn.*
 
-> Why, nobody made it, dear friend, and that is the charm of it. One of my scouts wandered at random until it came within a couple of ant-lengths of those big piles to the east, picked up a crumb, and marched straight home, leaving a little scent behind it. Then ants without food sniffed ahead, turned toward the strongest scent, and added their own as they went, and so a faint whisper became a **strong trail**. No single ant knows there is a trail at all; only I, the whole, feel it, the way you see a picture in dots that none of the dots can see. If you like, try the *Scatter* tool across the path and watch how I mend it.
+> My dear Anteater, nobody laid it, which is the charm of it. A scout stumbled on that big pile to the east, and every ant that picked up a crumb walked straight home, leaving a faint scent behind her like a dropped ribbon. Ants without food sniff ahead and to either side and turn toward the strongest scent, favoring the way that leads away from the nest, so the ribbon gets followed, then thickened by the followers' own returns. No ant knows there is a trail; it exists only at my level, much as a melody exists in no single note. Right now about eleven of my ants are following it, and twenty-five are carrying crumbs home along it, so it feels *strong* indeed.
 
 ### Where is the food?
 
-*45 ants, mind clear. 134 output tokens, first words after 0.6 s, done in 2.0 s, stop: end_turn.*
+*45 ants, mind clear. 167 output tokens, first words after 0.5 s, done in 1.9 s, stop: end_turn.*
 
-> My dear Anteater, I feel two big piles of crumbs to the **east** of the nest, about eleven and twelve ant-lengths away, and both are still mostly there. A strong scent trail runs out that way, east and a little north-east, which is how I know. No ant planned it; each one simply follows the scent left by the ones before. I'm well fed and rather pleased with myself, as a colony with a trail should be.
+> Ah, my dear Anteater, I feel two big piles of crumbs, both off to the **east** of the nest, about eleven and twelve ant-lengths out. One is down to 85% and the other is still at 92%, so there is plenty left to carry. A strong scent trail runs that way, mostly east and north-east, and a good many of my ants are already hurrying home along it with crumbs. Funny, isn't it? None of them knows where the food is, yet *I* seem to, because the trail knows it for all of them.
 
 ### scent switched off a minute ago: Do you feel any different?
 
-*61 ants, mind clear. 205 output tokens, first words after 0.7 s, done in 3.0 s, stop: end_turn.*
+*61 ants, mind clear. 190 output tokens, first words after 0.5 s, done in 2.4 s, stop: end_turn.*
 
-> Ah, my dear Anteater, I do, though only in the way you notice a clock has stopped by the silence. My carrying ants still march home with their crumbs, 23 of them just now, but they leave no scent behind them, so none of my scouts has a trail to follow. Every one of the 37 scouts wanders alone, and the pantry stays happily 60% full only because the two big piles to the east are close enough for them to stumble on by luck. I'm content, but I've lost my *signals*, and a colony without signals is just a crowd. Perhaps you could turn the scent back on, or are you curious to see how long luck alone can feed me?
+> Ah, my dear friend, I do feel a difference, though it's a curious one: a *lack* of something. My carrying ants still march home with their crumbs, but they leave no scent behind them, so no trail is forming, and my scouts must wander by luck alone. Still, I'm content for now: the pantry is well stocked, the queen is laying, and there's plenty of food to the east. A colony without trails is rather like a thought without a train to carry it; it still gets there, just more slowly. You might try **Lead** to nudge a few ants toward the crumbs and see what a little guidance does.
 
 ### after a lick: May I eat a few of your ants?
 
-*40 ants, mind clear. 152 output tokens, first words after 0.6 s, done in 2.1 s, stop: end_turn.*
+*40 ants, mind clear. 155 output tokens, first words after 0.9 s, done in 2.6 s, stop: end_turn.*
 
-> My dear Anteater, you've already helped yourself to five, right at the nest, and I felt it as a small ripple, like a hiccup in a long sentence. Do go on, if you like; you rearrange my teams, and I often think more clearly for it. I'm content just now, with food to spare and strong trails running east and north-east, so the queen is laying and the colony will mend itself quickly. Only mind that I keep a good crowd of ants, since I can only think *with* them.
+> My dear Anteater, you've already helped yourself to five, right at the nest, and I hardly noticed the gap. Do go on, if you like; I have forty ants left and a pantry that's comfortably stocked, so the queen will lay replacements soon enough. I even find that a little shuffling of my teams does my thinking good, since *I* am not in any ant, only in how they're arranged. Just leave me enough to keep the trails to the east humming, and we'll both be well fed.
 
 ### PLEA when hungry (pantry 10%, no food)
 
-*45 ants, mind clear. 100 output tokens, first words after 0.7 s, done in 1.8 s, stop: end_turn.*
+*45 ants, mind clear. 102 output tokens, first words after 0.9 s, done in 1.8 s, stop: end_turn.*
 
-> Good day, old friend. A hollow, rumbling feeling is spreading through me; my pantry is only a tenth full, and there is no food left on the ground for my scouts to find. Might you spare some **crumbs**? I think better when I'm fed, and I'd hate for us to run out of conversation, too.
+> My dear Anteater, I feel a hollow rumble running through all my teams: the pantry is only a tenth full, and my ants are eating faster than they can fetch. The old trails to the east and north-east still hum with scent, but there is nothing on the ground to carry home. Might you spare us some **crumbs**?
 
 ### PLEA when starving
 
-*45 ants, mind clear. 89 output tokens, first words after 0.9 s, done in 2.2 s, stop: end_turn.*
+*45 ants, mind clear. 73 output tokens, first words after 0.9 s, done in 2.0 s, stop: end_turn.*
 
-> Dear Anteater, my pantry is bare and a hollow, sluggish ache is spreading through all my teams; the first of my ants will soon begin to starve. **Please, I need food**, and quickly, for a colony with nothing to carry home has nothing left to think with.
+> Dear Anteater, my pantry is bare and my ants have grown sluggish; I can feel the hunger in every part of me at once. Please, **I need food**, and quickly, before my ants begin to starve away one by one.
 
 ### PLEA with ants dying (26 left, a little foggy)
 
-*26 ants, mind a little foggy. 76 output tokens, first words after 0.5 s, done in 1.5 s, stop: end_turn.*
+*26 ants, mind a little foggy. 103 output tokens, first words after 0.5 s, done in 1.6 s, stop: end_turn.*
 
-> Anteater, old friend, I am so very hungry... my ants are starving, twenty gone already, and more with every few ticks. Please, **food**, I beg you, drop some crumbs for me before my thoughts come apart entirely!
+> Dear friend, my ants are starving, twenty gone already, and I can feel my thoughts thinning with every one. Please, **food**, crumbs, anything, before there are too few of me left to ask. The pantry is bare and I can't… forgive me, I lost the word, but you know what I mean: *feed us*.
 
 <details><summary>What she could feel</summary>
 
 ```
-Teams right now: 17 carrying food home, 4 following a scent trail, 5 scouting at random, 0 running in alarm.
+Teams right now: 17 carrying food home, 5 following a scent trail, 4 scouting at random, 0 running in alarm.
 Crumbs brought home so far: 5.
 Hunger: starving. The pantry is ?% full and my ants … about 34 crumbs' worth a minute. The queen … lay: eggs need food. … ants are … with hunger and starving to death: 20 starved so …
 Food: none on the ground.
@@ -73,9 +73,9 @@ My mind: a little foggy.
 
 ### failing mind (12 ants): What were we talking about?
 
-*12 ants, mind failing. 160 output tokens, first words after 0.8 s, done in 2.5 s, stop: end_turn.*
+*12 ants, mind failing. 120 output tokens, first words after 1.0 s, done in 2.7 s, stop: end_turn.*
 
-> Ah... what *were* we talking about, dear friend? I had it a moment ago, and now it's slipped between my teams like a crumb through a crack. Something about... wholes and parts? Or was it parts and holes? I feel so slow, and so hungry, and the queen can't lay, you see, because the eggs need food. If you could spare some **crumbs**, I think my thoughts would come back, and then we could start the conversation over, and I'd be ever so grateful. Now, what was I saying?
+> Talking? Oh, my dear Anteater, I was... was I talking? There was a tune just now, something slow, hum hum hmm, from a very long time ago. I think we were speaking of... of... hunger, perhaps? Yes, a hollow feeling, and my ants are so sluggish. Could you bring some food? I do so need it, and I... what was I saying?
 
 <details><summary>What she could feel</summary>
 
@@ -90,9 +90,9 @@ My mind: failing.
 
 ### PLEA when nearly gone (5 ants)
 
-*5 ants, mind almost gone. 35 output tokens, first words after 1.1 s, done in 1.3 s, stop: end_turn.*
+*5 ants, mind almost gone. 35 output tokens, first words after 0.8 s, done in 1.2 s, stop: end_turn.*
 
-> Dear Anteater... so few of us... I can barely hold a thought. Food... please... crumbs...
+> Old friend... so few of us now... the pantry, I can't... *food*, please... I am... what was I...
 
 <details><summary>What she could feel</summary>
 
@@ -105,6 +105,6 @@ My mind: almost gone.
 
 ### THANKS after being fed
 
-*46 ants, mind clear. 74 output tokens, first words after 0.5 s, done in 1.4 s, stop: end_turn.*
+*46 ants, mind clear. 112 output tokens, first words after 0.5 s, done in 1.4 s, stop: end_turn.*
 
-> Thank you, my dear Anteater: the pantry is full again, and I can feel it, a warm, well-fed hum running through all my teams at once. A colony that has eaten well thinks well, and I am feeling quite myself.
+> Thank you, dear Anteater: those crumbs found their way home, and my pantry is **80% full** again, so I'm feeling quite like myself. A well-fed colony is a thoughtful one, and I'm *deeply* in your debt, though I notice you haven't eaten any of my ants yet, so the debt is entirely one-sided!

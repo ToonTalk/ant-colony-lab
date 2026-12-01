@@ -141,6 +141,13 @@ h1 em { font-style: normal; color: var(--ant); }
 .a-toast { position: absolute; left: 50%; top: 158px; transform: translateX(-50%); background: #f3e7d3; color: #1a1511; border-radius: 999px; padding: 7px 16px; font-weight: 700; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: calc(100% - 24px); text-align: center; }
 .a-toast.show { opacity: 1; }
 @media (max-width: 640px) { .views button { padding: 5px 10px; font-size: 12.5px; } .antbar .a-hint, .a-home .a-guess { display: none; } .antbar p { font-size: 14px; } }
+/* Be an ant on a phone: the words and buttons go under the picture and not over it, and the colony's counts, which
+   are not an ant's business, are put away. In full screen there is nowhere under the picture, so the bar stays on it. */
+@media (max-width: 640px) {
+  .ant-view .hud-row:not(.views):not(#hud-h):not(#hud-clock) { display: none !important; }
+  .ant-view .colony-row:not(.full) .antbar { position: relative; left: auto; bottom: auto; transform: none; width: auto; border-radius: 0; background: #241c15; backdrop-filter: none; padding: 10px 12px 12px; }
+  .ant-view .colony-row:not(.full) .scene3d, .ant-view .colony-row:not(.full) .nest { bottom: auto; height: clamp(360px, 66vh, 720px); }
+}
 @media (prefers-reduced-motion: reduce) { .a-toast { transition: none; } }
 .night-btn { all: unset; cursor: pointer; pointer-events: auto; font-family: var(--mono); font-size: 12px; background: #f3e7d3; color: #1a1511; padding: 5px 10px; border-radius: 999px; }
 .night-btn:focus-visible { outline: 2px solid #f0b85a; outline-offset: 2px; }
@@ -156,6 +163,18 @@ a.cite { color: inherit; text-decoration: underline; text-underline-offset: 2px;
 @media (min-width: 1060px) { .colony-row { grid-template-columns: minmax(0, 1fr) 340px; } }
 .guide { background: var(--burrow); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 @media (min-width: 1060px) { .guide { height: clamp(360px, 66vh, 720px); } }
+/* Where she has no room beside the colony she sits under it, above the sliders: there she is shut to one line until
+   asked for, so the colony's settings are not a long way down. Beside the colony, and in full screen, she is always open. */
+.g-toggle, .g-shut-note { display: none; }
+@media (max-width: 1059px) {
+  .g-toggle { all: unset; cursor: pointer; display: inline-block; font-size: 13.5px; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: var(--fg); color: var(--loam); white-space: nowrap; }
+  .g-toggle:focus-visible { outline: 2px solid var(--ant); outline-offset: 2px; }
+  .colony-row:not(.full) .guide .g-head { align-items: center; flex-wrap: wrap; }
+  .colony-row:not(.full) .guide:not(.shut) .g-toggle { background: none; color: var(--muted); border: 1px solid var(--line); font-weight: 500; }
+  .colony-row:not(.full) .guide.shut > :not(.g-head), .colony-row:not(.full) .guide.shut .g-links { display: none !important; }
+  .colony-row:not(.full) .guide.shut .g-shut-note { display: block; order: 3; flex-basis: 100%; font-size: 13px; color: var(--muted); }
+  .colony-row.full .g-toggle { display: none; }
+}
 @media (max-width: 1059px) { .g-scroll, .g-feel { height: 360px; } }
 .g-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .g-head h2 { font-family: var(--display); font-size: 20px; margin: 0; font-weight: 800; letter-spacing: -0.01em; }
@@ -449,9 +468,11 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
       </div>
     </div>
 
-    <aside class="guide" id="guide" aria-labelledby="g-title">
+    <aside class="guide shut" id="guide" aria-labelledby="g-title">
       <div class="g-head">
         <h2 id="g-title">Aunt Hillary</h2>
+        <span class="g-shut-note">the colony as a whole, who can talk</span>
+        <button class="g-toggle" id="g-toggle" type="button" aria-expanded="false" aria-controls="guide">Talk with her</button>
         <span class="g-links">
           <button class="voice-btn" id="g-voice" type="button" aria-pressed="false" title="Hear Aunt Hillary speak her answers aloud">
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -2536,6 +2557,16 @@ function checkHunger() {
 }
 $("plea-hear").onclick = () => pleaFromAI(plea(Math.max(1, desperation())));
 $("plea-x").onclick = hidePlea;
+// Aunt Hillary's panel, where it sits under the colony and not beside it: shut to one line until she is asked for,
+// so that the sliders are not a long way down a phone. It stays as it was left.
+const GUIDE_STORE = "antplay.guide";
+function guideOpen(open, keep) {
+  $("guide").classList.toggle("shut", !open);
+  $("g-toggle").setAttribute("aria-expanded", String(open)); $("g-toggle").textContent = open ? "Hide" : "Talk with her";
+  if (keep) try { localStorage.setItem(GUIDE_STORE, open ? "open" : "shut"); } catch {}
+}
+$("g-toggle").onclick = () => guideOpen($("guide").classList.contains("shut"), true);
+try { guideOpen(localStorage.getItem(GUIDE_STORE) === "open"); } catch { guideOpen(false); }
 setInterval(() => {
   if ($("plea").style.display !== "none") placePlea();   // the stats can rewrap as numbers grow
   if (seeded && !paused && !$("view-colony").hidden) checkHunger();
@@ -2666,6 +2697,7 @@ const HOVER = {
   "hud-fps": "Pictures drawn each second. A low number means the page is struggling to keep up.",
   "b-refound": "Start a new colony at the nest",
   "plea-hear": "Let Aunt Hillary say what she wants",
+  "g-toggle": "Open or shut Aunt Hillary's panel, where you can talk with the colony as a whole",
   "plea-x": "Put this message away",
   "nest": "The nest cut open, like an ant farm behind glass. The entrance chamber is the small room just under the mound, where foragers wait. The glow round one shows how stirred it is by meeting foragers that come in with seeds; those meetings are what send it out. The ants that work outside rest in the chambers just below. Who is in each room comes from the colony itself; where each ant stands, and how deep the store is drawn, is only for show. Rooms with a dashed edge were found in real nests, but this page does not work them out yet: seeds waiting to go down and rubbish waiting to go out, brood carried up under the edge of the mound to warm late in the morning, and the queen with the young.",
   "a-new": "Go down beside an ant by the nest and steer it yourself",

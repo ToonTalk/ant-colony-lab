@@ -1076,6 +1076,45 @@ await test("be an ant, playground ants: follow one from the ground, then steer i
   return `${s.view.look.drawn} ants drawn; steered home in ${Math.round(s.frames / 30)} s`;
 });
 
+await test("on a phone: Aunt Hillary is one line until asked for; Be an ant keeps its words and buttons under the picture; through its eyes the antennae and the seed are in the picture", async () => {
+  await page.setSize(412, 915);
+  const s = await run(`${HSTEP} setEngine("harvester"); antTime(5700); hSpeed = 2;
+    const rect = e => (typeof e === "string" ? document.querySelector(e) : e).getBoundingClientRect(), seen = e => $(e).offsetParent !== null;
+    // Aunt Hillary: shut to her name and a button, opened by it, and it stays as it was left
+    const shut = { cls: $("guide").classList.contains("shut"), h: Math.round(rect("#guide").height), box: seen("g-q"), button: seen("g-toggle"), label: $("g-toggle").textContent };
+    $("g-toggle").click();
+    const open = { h: Math.round(rect("#guide").height), box: seen("g-q"), label: $("g-toggle").textContent, pressed: $("g-toggle").getAttribute("aria-expanded"), kept: localStorage.getItem("antplay.guide") };
+    $("g-toggle").click(); const again = { box: seen("g-q"), kept: localStorage.getItem("antplay.guide") }; localStorage.removeItem("antplay.guide");
+    // Be an ant, beside a forager with a seed
+    const me = colony.world.ants.find(a => a.carrying && a.state === Harvester.S.HOME && Math.hypot(a.x, a.y) > 1) || colony.world.ants.find(a => a.carrying);
+    await a3Open(me.id, false); await ant3d.loading; a3Resize();
+    for (let i = 0; i < 12; i++) a3Frame(1 / 30);
+    const pic = rect("#scene3d"), bar = rect("#antbar");
+    const rows = [...document.querySelectorAll("#hud .hud-row")].filter(r => r.offsetParent !== null).map(r => r.id);
+    const behind = { carrying: !!me.carrying, under: Math.round(bar.top - pic.bottom), picture: Math.round(pic.height), rows, look: ant3d.look() };
+    $("a-eyes").click(); for (let i = 0; i < 6; i++) a3Frame(1 / 30);
+    const eyes = ant3d.look();
+    return { shut, open, again, behind, eyes };`);
+  await page.setSize(1280, 800);
+  const wide = await run(`a3Resize(); for (let i = 0; i < 6; i++) a3Frame(1 / 30);
+    const pic = $("scene3d").getBoundingClientRect(), bar = $("antbar").getBoundingClientRect(), look = ant3d.look();
+    const guide = { button: $("g-toggle").offsetParent !== null, box: $("g-q").offsetParent !== null, shut: $("guide").classList.contains("shut") };
+    $("a-map").click(); setEngine("classic");
+    return { over: Math.round(pic.bottom - bar.top), look, guide };`);
+  assert(s.shut.cls && s.shut.h < 140 && !s.shut.box && s.shut.button && s.shut.label === "Talk with her", "she should be shut to one line: " + JSON.stringify(s.shut));
+  assert(s.open.h > 300 && s.open.box && s.open.label === "Hide" && s.open.pressed === "true" && s.open.kept === "open" && !s.again.box && s.again.kept === "shut", JSON.stringify([s.open, s.again]));
+  assert(s.behind.carrying && s.behind.under >= 0 && s.behind.picture >= 360 && s.behind.rows.join() === "views,hud-h,hud-clock", "the bar should be under the picture, and only the clock's readouts on it: " + JSON.stringify(s.behind));
+  assert(s.behind.look.floor === -1 && s.behind.look.grains >= 1, "nothing of the picture is covered, and seeds are drawn as grains: " + JSON.stringify(s.behind.look));
+  const inView = (p, floor) => Math.abs(p[0]) < 0.95 && p[1] < 0.95 && p[1] > floor;
+  assert(s.eyes.tips && s.eyes.tips.length === 2 && s.eyes.tips.every(p => inView(p, s.eyes.floor)) && s.eyes.tips[0][0] * s.eyes.tips[1][0] < 0, "both antennae should end in the picture, one each side: " + JSON.stringify(s.eyes));
+  assert(s.eyes.held && Math.abs(s.eyes.held[0]) < 0.3 && s.eyes.held[1] > s.eyes.floor - 0.12 && s.eyes.held[1] < -0.5, "its seed should be at the bottom of the picture: " + JSON.stringify(s.eyes));
+  // on a wide screen the bar lies over the picture, so the picture is slid up, and the antennae and the seed are above the bar
+  assert(wide.over > 60 && wide.look.floor > -1 && wide.look.tips.every(p => inView(p, wide.look.floor)) && wide.look.held[1] > wide.look.floor - 0.12, JSON.stringify(wide));
+  assert(!wide.guide.button && wide.guide.box, "beside the colony she is always open: " + JSON.stringify(wide.guide));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `on a phone the picture is ${s.behind.picture} px high with the bar ${s.behind.under} px under it; antennae end at ${JSON.stringify(s.eyes.tips)}, the seed at ${JSON.stringify(s.eyes.held)}`;
+});
+
 await page.close();
 if (page.errors.length) console.log("\npage errors:\n  " + [...new Set(page.errors)].join("\n  "));
 const failed = results.filter(r => !r.ok).length;
