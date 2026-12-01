@@ -1797,7 +1797,7 @@ function stepClock(up) {
   const hv = colony.kind === "harvester", stops = clockStops(), now = hv ? hSpeed : timeMul;
   const next = up ? stops.find(s => s > now) : [...stops].reverse().find(s => s < now);
   if (next === undefined) return;
-  if (hv) { hSpeed = next; hShowSpeed(); }
+  if (hv) { hSpeed = next; hShowSpeed(); pathsHeld(); }
   else { timeMul = next; $("n-time").value = next; $("o-time").textContent = timeMul.toFixed(2).replace(/0$/, "") + "×"; showClock(); }
 }
 function setPaused(on) { paused = on; showClock(); }
@@ -2277,7 +2277,7 @@ async function speak(q, cue, onDone) {
     hSmallNote();                              // if she was given only some of the facts, the page says so, once
     aiWorked = true;
     if (colony !== mine) text = null;           // said by the colony that was on the page before: not this one's words
-    else { chat.push({ who: "her", text }); if (voiceOut) voiceOut.end(text); else say(text, !!q); }
+    else { chat.push({ who: "her", text }); if (voiceOut) voiceOut.end(text); else say(unspoken(text), !!q); }
   } catch (e) {
     el.classList.remove("thinking"); el.classList.add("err");
     body.textContent = aiError(e);
@@ -2370,15 +2370,24 @@ function say(text, interrupt = true) {
 }
 function hush() { if (tts) { sayGen++; tts.cancel(); doneTalking(); } }
 // While an answer is still arriving, say each sentence as soon as it is finished, then whatever is left.
+// What she says aloud leaves out the names of papers. "(Beverly et al. 2009)" is for reading, and the page makes it
+// a link; heard, it breaks every sentence it ends (Ken, 1 December 2026). A bracket is left out when it holds the name
+// of one of the page's sources, or begins with how sure a fact is ("measured:", "derived:", "unchecked"). While her
+// words are still arriving, a bracket not yet closed is held back until it is known which kind it is.
+function unspoken(text, arriving) {
+  const names = (linkCites.list || (linkCites("") , linkCites.list) || []).map(s => s.cite);
+  const t = String(text).replace(/\s*\(([^()]*)\)/g, (m, inner) => /^\s*(measured|derived|unchecked)\b/i.test(inner) || names.some(n => inner.includes(n)) ? "" : m);
+  return arriving ? t.replace(/\s*\([^()]*$/, "") : t;
+}
 function talker(interrupt) {
   let said = 0, started = false;
   const out = piece => { if (piece.trim()) { say(piece, interrupt && !started); started = true; } };
   return {
     feed(text) {
-      const m = /^[\s\S]*[.!?…]["”’)*]*\s/.exec(text.slice(said));
+      const m = /^[\s\S]*[.!?…]["”’)*]*\s/.exec(unspoken(text, true).slice(said));
       if (m) { out(m[0]); said += m[0].length; }
     },
-    end(text) { out(text.slice(said)); },
+    end(text) { out(unspoken(text).slice(said)); },
   };
 }
 // Some phones only allow speech that a tap started; one silent word during a tap unlocks it for later
@@ -2406,10 +2415,10 @@ else {
 }
 $("g-voice").onclick = () => {
   voice.on = !voice.on; saveVoice(); showVoice();
-  if (voice.on) say(lastWords()); else hush();
+  if (voice.on) say(unspoken(lastWords())); else hush();
 };
-$("g-voice-pick").onchange = e => { voice.name = e.target.value; saveVoice(); say(lastWords()); };
-$("g-voice-try").onclick = () => say(lastWords());
+$("g-voice-pick").onchange = e => { voice.name = e.target.value; saveVoice(); say(unspoken(lastWords())); };
+$("g-voice-try").onclick = () => say(unspoken(lastWords()));
 
 // talking to her: the browser turns your speech into text (Chrome and Edge send the sound to their own servers to do it)
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;

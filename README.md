@@ -153,7 +153,7 @@ python tools/build.py             # -> index.html (this site) and ant-colony-lab
 ## Tests
 
 ```
-node tests/run.mjs                # 46 checks on the built page in headless Chrome; no AI is called
+node tests/run.mjs                # 47 checks on the built page in headless Chrome; no AI is called
 node tests/harvester.mjs          # 42 checks on the harvester ant engine, in Node alone
 node tests/hillary.mjs            # talks to Aunt Hillary with a real Claude key (costs a little)
 node tests/labguide.mjs           # a pretend student talks to the Science lab's guide (costs a little)

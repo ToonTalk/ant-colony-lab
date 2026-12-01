@@ -288,18 +288,18 @@ function netFrame() {
     if (Math.abs(x - v.nx) + Math.abs(y - v.ny) < 0.8) continue;
     netG.strokeStyle = meetColor(Math.sqrt(w.meetRate(a) / top)); netG.beginPath(); netG.moveTo(v.nx, v.ny); netG.lineTo(x, y); netG.stroke();
     netPG.strokeStyle = antColor(a.id); netPG.beginPath(); netPG.moveTo(v.nx, v.ny); netPG.lineTo(x, y); netPG.stroke();
-    v.nx = x; v.ny = y;
+    v.nx = x; v.ny = y; netInk = true;
   }
 }
 // The sheets the paths are drawn on. A new colony or a new day gets clean sheets. When only the size of the picture
 // changes (full screen, a window made wider, a phone turned), what is drawn is kept and moved to its new place and
 // size: until 1 December 2026 a change of size wiped the sheets, and with the clock stopped it left them where they were.
-let netOf = null;
+let netOf = null, netInk = false;       // netInk: something has been drawn on the sheets
 function netFit() {
   const c = colony, w = c.world, key = w.seed + ":" + w.day;
   if (!netC) { netC = document.createElement("canvas"); netG = netC.getContext("2d"); netP = document.createElement("canvas"); netPG = netP.getContext("2d"); }
   if (!netOf || netOf.world !== w || netKey !== key) {
-    netC.width = netP.width = c.W; netC.height = netP.height = c.H; netKey = key;
+    netC.width = netP.width = c.W; netC.height = netP.height = c.H; netKey = key; netInk = false;
     for (const a of w.ants) if (a.view) a.view.nx = undefined;
   } else if (netOf.W !== c.W || netOf.H !== c.H || netOf.ppm !== c.ppm) {
     const k = c.ppm / netOf.ppm, ox = c.W / 2 - netOf.W / 2 * k, oy = c.H / 2 - netOf.H / 2 * k;      // the nest stays in the middle
@@ -314,7 +314,7 @@ function netFit() {
 function drawMeetings(g) {
   if (!(meetOn || pathsOn) || !colony.W) return;
   netFit();
-  if (!netC.width) return;
+  if (!netC.width || (!netInk && hSpeed > H_ANT_TIME)) return;      // in colony time nothing can be drawn: no pale sheet with nothing on it
   const w = hWorld();
   g.fillStyle = "rgba(250, 246, 238, .8)"; g.fillRect(0, 0, colony.W, colony.H);       // a pale sheet, so the colors read
   g.drawImage(meetOn ? netC : netP, 0, 0);
@@ -330,6 +330,7 @@ function drawMeetings(g) {
 async function savePaths() {
   if (!(meetOn || pathsOn) || !colony.W) return;
   netFit();
+  if (!netInk) { hSay("There are no paths to save yet. They are drawn as the ants walk."); return; }
   const c = colony, w = c.world, cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H;
   const g = cv.getContext("2d"), u = Math.max(1, c.W / 900);
   g.fillStyle = "#faf6ee"; g.fillRect(0, 0, c.W, c.H); g.drawImage(meetOn ? netC : netP, 0, 0);
@@ -357,18 +358,29 @@ async function savePaths() {
   return name;
 }
 const pathsSaveShown = () => { $("c-paths-save").disabled = !(meetOn || pathsOn); };
+// Paths and meetings need every ant walking, which the clock does only at a minute each second or slower. Ticking a box
+// in colony time used to leave a pale sheet with nothing on it and a line of words that was gone in nine seconds (Ken,
+// 1 December 2026). Now the clock is slowed, and the page says so; and if the clock is stopped, it says to press Play.
+function pathsClock(what) {
+  const fast = hSpeed > H_ANT_TIME;
+  if (fast) { hSpeed = H_ANT_TIME; hShowSpeed(); }
+  return fast ? `${what} as each ant walks, so the clock has been slowed to a minute each second.${paused ? " Press Play to see them." : ""}`
+    : paused ? `${what} as each ant walks. Press Play to see them.` : "";
+}
+// and if the clock is made faster again while a box is ticked, the page says why the lines have stopped
+function pathsHeld() {
+  if (colony.kind === "harvester" && (meetOn || pathsOn) && hSpeed > H_ANT_TIME) hSay("The paths stand still while the clock runs faster than a minute each second: single ants are not walked then. Slow it and they go on.");
+}
 $("c-paths-save").onclick = savePaths;
 $("c-paths").onchange = e => {
   const had = meetOn || pathsOn; pathsOn = e.target.checked; if (!had) netKey = ""; pathsSaveShown();
   if (colony.kind !== "harvester") return;
-  hSay(!pathsOn ? restTip() : hSpeed > H_ANT_TIME ? "Paths can only be drawn in ant time. Slow the clock to a minute each second or less."
-    : "Each line is where one ant has walked since you switched this on, each ant in its own color. Scientists drew ants in the entrance chamber this way. Tick Meetings to color the paths by how many ants each has met.");
+  hSay(!pathsOn ? restTip() : pathsClock("Paths are drawn") || "Each line is where one ant has walked since you switched this on, each ant in its own color. Scientists drew ants in the entrance chamber this way. Tick Meetings to color the paths by how many ants each has met.");
 };
 $("c-meet").onchange = e => {
   const had = meetOn || pathsOn; meetOn = e.target.checked; if (!had) netKey = ""; pathsSaveShown();
   if (colony.kind !== "harvester") return;
-  hSay(!meetOn ? restTip() : hSpeed > H_ANT_TIME ? "Meetings can only be watched in ant time. Slow the clock to a minute each second or less."
-    : "Each line is one ant's path. Blue: it has met few ants lately. Red: many. A ring is two ants touching antennae. Most meetings are out of sight, in the entrance chamber: look Inside the nest.");
+  hSay(!meetOn ? restTip() : pathsClock("Meetings are watched") || "Each line is one ant's path. Blue: it has met few ants lately. Red: many. A ring is two ants touching antennae. Most meetings are out of sight, in the entrance chamber: look Inside the nest.");
   if (nestOn) drawNest();
 };
 
@@ -396,7 +408,7 @@ $("d-intruders").onclick = () => hDisturb("intruders");
 $("d-rain").onclick = () => hDisturb("rain");
 $("v-ground").onclick = () => setView("ground");
 $("v-nest").onclick = () => setView("nest");
-$("n-htime").oninput = e => { hSpeed = H_SPEEDS[+e.target.value]; hShowSpeed(); };
+$("n-htime").oninput = e => { hSpeed = H_SPEEDS[+e.target.value]; hShowSpeed(); pathsHeld(); };
 $("e-classic").onclick = () => setEngine("classic");
 $("e-harvester").onclick = () => setEngine("harvester");
 $("h-night").onclick = () => { if (colony.kind === "harvester" && hWorld().skipNight()) hSync(); };

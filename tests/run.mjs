@@ -196,6 +196,23 @@ await test("speech comes out in order, sentence by sentence, and a question cuts
   assert(s.last === "An answer." && s.cancels >= 1, JSON.stringify(s));
 });
 
+await test("aloud, she leaves out the names of papers, also while her words are still arriving; other brackets are spoken", async () => {
+  const s = await run(`const said = [];
+    speechSynthesis.speak = u => { said.push(u.text); }; speechSynthesis.cancel = () => {};
+    voice.on = true;
+    const whole = "Their trips average about 13 minutes (Beverly et al. 2009). Finding seeds (small ones) is not easy (Gordon 1993). Foraging stops near 50 °C (measured: Nova et al. 2022; Gordon et al. 2023), and the colony stays in (unchecked). It is like a brain (Gordon 2014, TED talk)!";
+    const t = talker(true); for (let i = 1; i <= whole.length; i++) t.feed(whole.slice(0, i)); t.end(whole);
+    await new Promise(r => setTimeout(r, 600));
+    return { said, plain: unspoken(whole), shown: linkCites(whole).includes("Beverly et al. 2009"), other: unspoken("No papers here (just a thought). And (so on") };`);
+  const heard = s.said.join(" ");
+  assert(!/Beverly|Gordon|Nova|2009|1993|measured|unchecked|TED/.test(heard), "no source should be spoken: " + heard);
+  assert(/about 13 minutes\./.test(heard) && /\(small ones\)/.test(heard) && /stays in\./.test(heard) && /like a brain!/.test(heard), "the rest should be spoken whole: " + heard);
+  assert(s.said.length === 4, "one piece for each sentence: " + JSON.stringify(s.said));
+  assert(s.plain === "Their trips average about 13 minutes. Finding seeds (small ones) is not easy. Foraging stops near 50 °C, and the colony stays in. It is like a brain!", s.plain);
+  assert(s.shown && s.other === "No papers here (just a thought). And (so on", "what is shown keeps its sources, and brackets that are not sources are left alone: " + s.other);
+  return heard;
+});
+
 await test("Claude's streamed answer is read correctly, with a retry when extras are refused", async () => {
   const s = await run(`const calls = [];
     const sse = parts => new Response(new ReadableStream({ start(c) { const e = new TextEncoder(); for (const p of parts) c.enqueue(e.encode(p)); c.close(); } }), { status: 200 });
@@ -805,7 +822,7 @@ await test("harvester ants: meetings are drawn on the map and in the nest, a tou
     const step = n => { for (let i = 0; i < n; i++) { stepHarvester(0.5); netFrame(); } };
     const written = () => { const said = [], fill = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...rest) { said.push(String(t)); return fill.call(this, t, ...rest); }; hSync(); render(); nestFrame(); CanvasRenderingContext2D.prototype.fillText = fill; return said.join(" | "); };
     step(10); const before = { watch: w.watch, met: w.met, box: getComputedStyle($("c-meet").parentElement).display !== "none" };
-    $("c-meet").click(); const tip = $("tip").textContent;
+    paused = false; $("c-meet").click(); paused = true; const tip = $("tip").textContent;
     let guard = 0; while (w.clock < 6.9 * 3600 && guard++ < 9000) step(1);
     hSync(); render();
     const ink = (() => { const d = netC.getContext("2d").getImageData(0, 0, netC.width, netC.height).data; let n = 0, red = 0, blue = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { n++; if (d[i] > 180 && d[i + 2] < 90) red++; else if (d[i + 2] > 130 && d[i] < 90) blue++; } return { n, red, blue }; })();
@@ -817,13 +834,13 @@ await test("harvester ants: meetings are drawn on the map and in the nest, a tou
     me.metT = -5; ant3d.metFor = me.id; ant3d.metT = me.metT; ant3d.metShown = -1e9;
     const quiet = A3_HARVESTER.touch(me); w._met(me, m, 0, 0, true); const told = A3_HARVESTER.touch(me), again = A3_HARVESTER.touch(me);
     // Paths: the same traces, each ant in a color of its own
-    $("c-paths").click(); const pathsTip = $("tip").textContent; step(240); hSync(); render();
+    paused = false; $("c-paths").click(); paused = true; const pathsTip = $("tip").textContent; step(240); hSync(); render();
     const hues = (() => { const d = netP.getContext("2d").getImageData(0, 0, netP.width, netP.height).data, seen = new Set(); let n = 0;
       for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 120) { n++; const r = d[i], g2 = d[i + 1], b = d[i + 2], mx = Math.max(r, g2, b), mn = Math.min(r, g2, b); if (mx - mn > 60) seen.add(Math.round((mx === r ? (g2 - b) / (mx - mn) : mx === g2 ? 2 + (b - r) / (mx - mn) : 4 + (r - g2) / (mx - mn)) * 2)); }
       return { n, hues: seen.size }; })();
     $("c-paths").click();
     $("c-meet").click(); step(2); const off = { watch: w.watch };
-    hSpeed = 300; hShowSpeed(); $("c-meet").click(); const fastTip = $("tip").textContent; $("c-meet").click(); hSpeed = 10; hShowSpeed();
+    hSpeed = 300; hShowSpeed(); $("c-meet").click(); const fastTip = $("tip").textContent, slowed = hSpeed; $("c-meet").click(); hSpeed = 10; hShowSpeed();
     // the guides, and the lab
     const prompt = harvesterPrompt(), link = linkCites("as a nerve cell does (Gordon 2014, TED talk), and (Deisboeck &amp; Couzin 2009)");
     const lab = { params: H_LAB_PARAMS.filter(p => ["maintDamps", "alarmedReturn", "disturb"].includes(p.id)).map(p => p.id + ":" + (p.options ? p.options.join("/") : p.min + "-" + p.max) + ":" + p.def).join(" "),
@@ -839,7 +856,7 @@ await test("harvester ants: meetings are drawn on the map and in the nest, a tou
   assert(/^Antennae touch\. By the wax on its skin, that one works out in the open: a forager or a patroller\. They smell alike\.$/.test(s.touch.forager) && /^It touched antennae with another ant\..*It has a seed, so it is a forager\.$/.test(s.touch.seed), JSON.stringify(s.touch));
   assert(/works mostly inside: a nest maintenance worker/.test(s.touch.maint) && /does not smell of the colony: it is not a nestmate/.test(s.touch.stranger), JSON.stringify(s.touch));
   assert(s.quiet === null && /a nest maintenance worker/.test(s.told || "") && s.again === null, "a new meeting should be told once: " + JSON.stringify([s.quiet, s.told, s.again]));
-  assert(!s.off.watch && /Meetings can only be watched in ant time/.test(s.fastTip), "switched off, nothing is counted; and in colony time it says why: " + s.fastTip);
+  assert(!s.off.watch && /the clock has been slowed to a minute each second/.test(s.fastTip), "switched off, nothing is counted; and ticked in colony time, the clock is slowed and the page says so: " + s.fastTip);
   assert(s.comparisons && /href="https:\/\/www\.ted\.com\/talks\/deborah_gordon_what_ants_teach_us/.test(s.link) && /href="https:\/\/doi\.org\/10\.1002\/bies\.200800084"/.test(s.link), "the guides should have the two comparisons, with links: " + s.link);
   assert(s.lab.params === "disturb:none/debris/intruders/rain:none alarmedReturn:no/yes:no maintDamps:0-2:0.25" && /rubbish,changed/.test(s.lab.measures) && s.lab.ideas === 3 && s.lab.rules, JSON.stringify(s.lab));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
@@ -1195,8 +1212,17 @@ await test("harvester ants: the paths keep their place when the picture changes 
     const name = await savePaths(); HTMLAnchorElement.prototype.click = realClick;
     const bytes = got ? new Uint8Array(await (await fetch(got.href)).arrayBuffer()) : [];
     const said = $("tip").textContent;
-    $("c-paths").click(); const offAgain = $("c-paths-save").disabled; setEngine("classic");
-    return { after, got: got && got.name, name, png: bytes.length > 2000 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71, size: bytes.length, said, offAgain };`);
+    $("c-paths").click(); const offAgain = $("c-paths-save").disabled;
+    // ticked with the clock too fast and stopped, as Ken did: the clock is slowed, the page says to press Play, there is
+    // no pale sheet with nothing on it, and nothing is saved
+    const pale = () => { const world = $("world"), d = world.getContext("2d").getImageData(Math.round(world.width * 0.9), Math.round(world.height * 0.5), 1, 1).data; return d[0] + d[1] + d[2]; };
+    hSpeed = 300; hShowSpeed(); paused = true; netKey = ""; $("c-paths").click(); render();
+    const ticked = { speed: hSpeed, tip: $("tip").textContent, ink: netInk };
+    await savePaths(); const noSave = $("tip").textContent;
+    hSpeed = 300; hShowSpeed(); pathsHeld(); render(); const held = { tip: $("tip").textContent, pale: pale() };
+    $("c-paths").click(); render(); const plain = pale();
+    paused = false; hSpeed = 10; hShowSpeed(); setEngine("classic");
+    return { after, got: got && got.name, name, png: bytes.length > 2000 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71, size: bytes.length, said, offAgain, ticked, noSave, held, plain };`);
   await page.setSize(1280, 800);
   await run(`resize(); render(); 0`);
   const b = s.before, a = t.after, k = a.ppm / b.ppm;
@@ -1208,6 +1234,9 @@ await test("harvester ants: the paths keep their place when the picture changes 
   assert(Math.hypot(a.ink.x - want.x, a.ink.y - want.y) < 4, "and in its new place, round the nest: " + JSON.stringify([a.ink, want]));
   assert(a.off < 3, "each ant's line should go on from where the ant is now: " + a.off);
   assert(t.got === "ant-colony-lab-paths.png" && t.png && /Saved as ant-colony-lab-paths\.png/.test(t.said), "the picture should be saved as a PNG: " + JSON.stringify([t.got, t.size, t.said]));
+  assert(t.ticked.speed === 60 && /slowed to a minute each second/.test(t.ticked.tip) && /Press Play/.test(t.ticked.tip) && !t.ticked.ink, "ticked in colony time with the clock stopped: " + JSON.stringify(t.ticked));
+  assert(/no paths to save yet/.test(t.noSave), "nothing drawn, nothing saved: " + t.noSave);
+  assert(/stand still while the clock runs faster/.test(t.held.tip) && t.held.pale === t.plain, "made faster again with nothing drawn: it says why, and the ground is not paled: " + JSON.stringify([t.held, t.plain]));
   return `${b.ink.n} points of path at ${b.W} by ${b.H} became ${a.ink.n} at ${a.W} by ${a.H}, ${k.toFixed(2)} times the size; saved a PNG of ${t.size} bytes`;
 });
 

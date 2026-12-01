@@ -59,3 +59,10 @@ A button beside the Paths and Meetings boxes, ready only while one of them is ti
 - Full screen itself was not entered in the check: the window was made larger, which calls the same code. Not tried on a phone.
 - Save paths in the artifact edition was written to the `downloads` type definitions and not run there: no artifact has been published under the new name.
 - Scaling the sheet blurs old lines a little when the picture grows.
+
+## Afterward, the same evening: two things Ken met on the live page
+
+- **"I toggled Paths but didn't see any; instead the ground became pale."** His clock was at five minutes each second (colony time, in which single ants are not walked, so there is nothing to draw) and stopped. The page had said so, in a line that was gone in nine seconds. Now ticking Paths or Meetings in colony time slows the clock to a minute each second and says it has; if the clock is stopped it says to press Play; the ground is not paled while there is nothing drawn and nothing can be; making the clock faster again with a box ticked says why the lines have stopped; and Save paths with nothing drawn says there is nothing to save yet. This was not new with step sixteen: the pale empty sheet was there before.
+- **"In voice mode it shouldn't speak the citations."** With Nano now ending sentences with "(Beverly et al. 2009)", the voice read them out. `unspoken` leaves out any bracket that holds the name of one of the page's sources or begins with "measured", "derived" or "unchecked", and holds back a bracket that is still arriving until it is known which kind it is. Other brackets are spoken. What is shown keeps its sources and their links.
+- Page checks 47 of 47: one new, for the voice; the paths check now also ticks Paths in colony time with the clock stopped. Two older lines in the meetings check tick the boxes with the clock running, as a visitor does. Playground engine identical.
+- **Not checked:** heard by ear. The check reads what is handed to the browser's voice, not the sound.
