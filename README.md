@@ -1,6 +1,6 @@
 # Ant Colony Lab
 
-**Live:** https://toontalk.github.io/ant-colony-lab/ · **How it was made:** https://toontalk.github.io/ant-colony-lab/making-of.html · **Guides:** [for students](https://toontalk.github.io/ant-colony-lab/student-guide.html) and [for teachers](https://toontalk.github.io/ant-colony-lab/teacher-guide.html), tying each feature to the paper it comes from · **Ken Kahn's post about it:** https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing
+**Live:** https://toontalk.github.io/ant-colony-lab/ · **How it was made:** https://toontalk.github.io/ant-colony-lab/making-of.html · **Every prompt:** https://toontalk.github.io/ant-colony-lab/prompts.html · **Guides:** [for students](https://toontalk.github.io/ant-colony-lab/student-guide.html) and [for teachers](https://toontalk.github.io/ant-colony-lab/teacher-guide.html), tying each feature to the paper it comes from · **Ken Kahn's post about it:** https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing
 
 Ant Colony Lab grew out of [Ant Playground](https://toontalk.github.io/ant-playground/), which stays as it was. This release adds red harvester ants that follow what field studies have found, a lab for running experiments on them, a way to go down among them in 3D, and two guides.
 
@@ -33,7 +33,7 @@ Aunt Hillary is a made-up character from the dialogue "Prelude... Ant Fugue" in 
   - How far away an ant can smell food.
 
   Aunt Hillary is told about any change and can say how it feels.
-- **Sprite lab**: turn any walker to any heading, step through its frames, and compare frames with the ghost of the previous one.
+- **Sprite lab**: turn any walker to any heading, step through its frames, and compare frames with the ghost of the previous one. It shows the playground ant, the red harvester ant with its queen, the spider, the food and the anteater.
 
 ## Science lab
 
@@ -153,7 +153,7 @@ python tools/build.py             # -> index.html (this site) and ant-colony-lab
 ## Tests
 
 ```
-node tests/run.mjs                # 48 checks on the built page in headless Chrome; no AI is called
+node tests/run.mjs                # 49 checks on the built page in headless Chrome; no AI is called
 node tests/harvester.mjs          # 42 checks on the harvester ant engine, in Node alone
 node tests/hillary.mjs            # talks to Aunt Hillary with a real Claude key (costs a little)
 node tests/labguide.mjs           # a pretend student talks to the Science lab's guide (costs a little)

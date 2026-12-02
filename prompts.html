@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Every prompt behind Ant Colony Lab</title>
+<meta name="description" content="Every prompt Ken Kahn typed while Ant Colony Lab was made, in order, each followed by a brief description of what Claude did about it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M4 5h24a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H15l-7 6v-6H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z%22 fill=%22%23f6f0e4%22 stroke=%22%232a1a10%22 stroke-width=%222%22/%3E%3Cellipse cx=%2221.5%22 cy=%2214%22 rx=%224.2%22 ry=%223%22 fill=%22%232a1a10%22/%3E%3Ccircle cx=%2215%22 cy=%2214%22 r=%222.4%22 fill=%22%23a8431c%22/%3E%3Ccircle cx=%2210.4%22 cy=%2214%22 r=%222.2%22 fill=%22%23a8431c%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --loam: #ebe2d1; --burrow: #f6f0e4; --line: #d3c5ad; --fg: #2a2119; --muted: #6f604c;
+  --ant: #a8431c; --amber: #b07a12; --chip-bg: #e4d8c3;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --loam: #1a1511; --burrow: #241d17; --line: #3b3128; --fg: #efe4d2; --muted: #a8977f; --ant: #e0703c; --amber: #e8b04c; --chip-bg: #2f261e; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --loam: #1a1511; --burrow: #241d17; --line: #3b3128; --fg: #efe4d2; --muted: #a8977f; --ant: #e0703c; --amber: #e8b04c; --chip-bg: #2f261e; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 12px; }
+body { margin: 0; background: var(--loam); color: var(--fg); font-family: var(--body); font-size: 17px; line-height: 1.6; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 80px; }
+header.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; margin-bottom: 36px; }
+a { color: var(--ant); text-underline-offset: 2px; }
+.kicker { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 8px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 6vw, 54px); line-height: 1.02; letter-spacing: -0.02em; margin: 0 0 16px; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--ant); }
+.lede { font-size: 20px; color: var(--muted); margin: 0 0 22px; max-width: 60ch; }
+h2 { font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: -0.01em; line-height: 1.15; margin: 56px 0 6px; padding-top: 14px; border-top: 2px solid var(--line); }
+p { margin: 0 0 14px; }
+ul { padding-left: 22px; margin: 0 0 16px; }
+li { margin: 5px 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 18px 0 22px; }
+.stat { background: var(--burrow); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.stat b { display: block; font-family: var(--display); font-size: 30px; line-height: 1.05; color: var(--ant); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 14px; color: var(--muted); }
+.days { font-size: 15px; margin: 0 0 8px; line-height: 1.9; }
+.daynote { color: var(--muted); font-size: 15px; margin: 0 0 8px; }
+.turn { margin: 26px 0 0; }
+.who { font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.who a { font-weight: 600; text-decoration: none; background: var(--ant); color: var(--loam); border-radius: 999px; min-width: 28px; padding: 1px 8px; text-align: center; font-variant-numeric: tabular-nums; }
+.tag { background: var(--chip-bg); border-radius: 999px; padding: 1px 9px; }
+blockquote.prompt { margin: 0 0 8px; padding: 12px 16px; background: var(--burrow); border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 10px; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ed { font-style: italic; color: var(--muted); }
+.did { margin: 0 0 0 20px; font-size: 16px; }
+.turn:target blockquote.prompt { border-left-color: var(--ant); box-shadow: 0 0 0 2px var(--ant); }
+footer { margin-top: 56px; font-size: 14px; color: var(--muted); }
+@media (max-width: 520px) { .did { margin-left: 8px; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="./">← Play Ant Colony Lab</a>
+    <span><a href="making-of.html">How it was made</a> · <a href="student-guide.html">Student guide</a> · <a href="teacher-guide.html">Teacher guide</a> · <a href="https://github.com/ToonTalk/ant-colony-lab">Source on GitHub</a></span>
+  </header>
+
+  <p class="kicker">The prompts · 9 November to 2 December 2026</p>
+  <h1>Every prompt behind <em>Ant Colony Lab</em></h1>
+  <p class="lede">Ken Kahn directed the making of Ant Colony Lab by typing to Claude, an AI from Anthropic, in Claude Code. This page lists everything he typed, in order. Under each prompt is a brief description of what Claude did about it. The <a href="making-of.html">making-of page</a> tells the same story as a story.</p>
+
+  <div class="stats">
+    <div class="stat"><b>98</b><span>prompts</span></div>
+    <div class="stat"><b>8</b><span>days on which there was work</span></div>
+    <div class="stat"><b>35</b><span>pictures sent with them: sprite sheets, photos and screenshots</span></div>
+    <div class="stat"><b>27</b><span>sent while Claude was still working on the one before</span></div>
+  </div>
+
+  <p><b>How to read it.</b></p>
+  <ul>
+    <li><b>The prompts are as typed</b>, slips and all. 6 are shown shortened or changed, with the editor's words in <span class="ed">[square brackets]</span>: a pasted transcript of two talks, a shop's description quoted at length, two links to private files, the path of a file, a recollection of a private conversation, and one message that was only a screenshot.</li>
+    <li><b>Pictures are not shown.</b> A label says when a prompt came with one.</li>
+    <li><b>"Sent while Claude was working"</b> marks a message that arrived in the middle of a task. Claude took it up without stopping, so several of these are often answered in one reply.</li>
+    <li><b>A short prompt such as "Yes, push it"</b> answers a question that Claude's last reply ended with. Nothing went to the live site without one.</li>
+    <li><b>The descriptions were written afterward</b>, on 2 December 2026, by Claude (the Fable 5.2 model) from the records of the two conversations. Each is far shorter than the reply it describes, which often ran to a page and said what had not been checked.</li>
+  </ul>
+
+  <p class="days">Jump to a day: <a href="#d9nov">9 November</a> · <a href="#d10nov">10 November</a> · <a href="#d11nov">11 November</a> · <a href="#d21nov">21 November</a> · <a href="#d22nov">22 November</a> · <a href="#d30nov">30 November</a> · <a href="#d1dec">1 December</a> · <a href="#d2dec">2 December</a></p>
+
+  <h2 id="d9nov">9 November 2026</h2>
+  <p class="daynote">The first day. Claude Opus 5.5 wrote the code.</p>
+  <article class="turn" id="p1">
+    <p class="who"><a href="#p1">1</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt">make a web app that shows off this ant sprite. And what other sprite sheets might we add to make it more interesting?</blockquote>
+    <p class="did">Built the first version, Ant Sprite Playground, and published it as a private artifact: a colony whose ants find crumbs, carry them home and leave scent, and a Sprite lab showing which way each row of the sheet really faces. Offered to make a sheet of an ant carrying a crumb.</p>
+  </article>
+  <article class="turn" id="p2">
+    <p class="who"><a href="#p2">2</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt">how's this?</blockquote>
+    <p class="did">Checked the new top-down sheet by measuring it: a truly clear background, eight frames the same size, legs that move, a clean loop. Said it fixed every problem of the first sheet and offered to swap it in.</p>
+  </article>
+  <article class="turn" id="p3">
+    <p class="who"><a href="#p3">3</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt">swap it and the crumb version in please</blockquote>
+    <p class="did">Swapped in the two top-down sheets. One drawing is turned to any heading, and an ant changes to the carrying frames when it picks up food.</p>
+  </article>
+  <article class="turn" id="p4">
+    <p class="who"><a href="#p4">4</a></p>
+    <blockquote class="prompt">Good but scatter doesn't seem to do anything.
+What should I ask for for a spider predator sprite sheet?
+Let's have a way for users to drop crumbs
+Should I ask for a better looking image of crumbs? If so what should I ask for?</blockquote>
+    <p class="did">Made Scatter show: rings ripple out, the scent is wiped and some carriers drop their crumbs. The Crumb tool drops a pile on a tap and sprinkles a line on a drag. Wrote the prompts to ask for a spider sheet and a food sheet.</p>
+  </article>
+  <article class="turn" id="p5">
+    <p class="who"><a href="#p5">5</a> <span class="tag">with 2 pictures</span></p>
+    <blockquote class="prompt">Scatter, crumb, and lead should change the cursor appropriately
+Let's put this in a repository and github pages as well
+Let's add an AI guide based upon Aunt Hillary from GEB where the user is the ant eater and the colony answers as a superoganism.</blockquote>
+    <p class="did">Put in the new spider and food pictures, a pointer for each tool, an Anteater tool, and Aunt Hillary: a chat panel in which an AI answers as the whole colony. Made a public repository and a GitHub Pages site. She was tried only with a stand-in AI.</p>
+  </article>
+  <article class="turn" id="p6">
+    <p class="who"><a href="#p6">6</a></p>
+    <blockquote class="prompt">Looks good. Let's add hunger to the colony. Maybe when Aunt Hilary is particularly hungry she can ask the anteater for help.</blockquote>
+    <p class="did">Added hunger: crumbs carried home fill a pantry the ants eat from, and when it runs low Aunt Hillary asks for help in a bubble on the colony, then gives thanks once fed.</p>
+  </article>
+  <article class="turn" id="p7">
+    <p class="who"><a href="#p7">7</a></p>
+    <blockquote class="prompt">add an optional voice interface - try to pick a good voice for aunt hillary</blockquote>
+    <p class="did">Added spoken replies, in a voice chosen by ranking the browser's voices by name, and a microphone button. Finished together with the next two messages. Real voices and the microphone were not tried.</p>
+  </article>
+  <article class="turn" id="p8">
+    <p class="who"><a href="#p8">8</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">If a user doesn't help hilary the ants should eventually starve - but before that hilary will become more desperate</blockquote>
+    <p class="did">Starvation now runs to the end. Her pleas grow more desperate until the colony dies, and a new colony can then be founded.</p>
+  </article>
+  <article class="turn" id="p9">
+    <p class="who"><a href="#p9">9</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">Can we make the anteater cursor look nicer and bigger - what prompt should I ask for?</blockquote>
+    <p class="did">Answered at the end of the same reply with a prompt to give an image generator for an anteater's head.</p>
+  </article>
+  <article class="turn" id="p10">
+    <p class="who"><a href="#p10">10</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt">How's this?</blockquote>
+    <p class="did">Put the anteater sheet in. With the Anteater tool the pointer becomes the anteater's head, and a tap flicks its tongue out to where you pointed.</p>
+  </article>
+  <article class="turn" id="p11">
+    <p class="who"><a href="#p11">11</a></p>
+    <blockquote class="prompt">I wonder if we need a sentence or two more explaining Aunt Hilary. Maybe that she is a purely fictional character that takes the point of view of the entire colony. Use your judgement but it should be understandable by school children and not upset ant scientists.</blockquote>
+    <p class="did">Rewrote her short introduction to say she is a made-up character played by an AI, and put a longer explanation of superorganisms, and of how real ants differ, behind an "Is she real?" link. She is told to answer that question honestly.</p>
+  </article>
+  <article class="turn" id="p12">
+    <p class="who"><a href="#p12">12</a></p>
+    <blockquote class="prompt">Let's add a full screen mode
+Also the text entry to talk with hilary seems to disappear. The suggested questions are good but they should maybe be in a popup menu or something</blockquote>
+    <p class="did">Added full screen with Aunt Hillary still beside the colony, found why her text box vanished and fixed it, and moved the suggested questions into a lightbulb menu.</p>
+  </article>
+  <article class="turn" id="p13">
+    <p class="who"><a href="#p13">13</a></p>
+    <blockquote class="prompt">the population should grow when there is plenty of food and shrink when they starve or are eaten. Both the population slider and ants on the ground should die and new ants should emerge from the nest.</blockquote>
+    <p class="did">Took away the fixed colony size. The queen lays when there is food to spare, ants die of hunger or are eaten, new ants crawl out of the nest, the dead fade where they fell, and the Ants slider follows the count.</p>
+  </article>
+  <article class="turn" id="p14">
+    <p class="who"><a href="#p14">14</a></p>
+    <blockquote class="prompt">Hilary's messages can overlap with the indicator of how many were eaten and the fps. should have more indicators such as starved, born, ...</blockquote>
+    <p class="did">Gave the counters a second row (born, starved, eaten by you, eaten by spiders, crumbs home) and moved her bubble below them so they no longer overlap.</p>
+  </article>
+  <article class="turn" id="p15">
+    <p class="who"><a href="#p15">15</a></p>
+    <blockquote class="prompt">the app and repository should be named ant playground (no "sprite" in the name)</blockquote>
+    <p class="did">Renamed the app, its page, its repository and its artifact to Ant Playground.</p>
+  </article>
+  <article class="turn" id="p16">
+    <p class="who"><a href="#p16">16</a></p>
+    <blockquote class="prompt">Is "walking speed" really just the speed of the simulation?
+Maybe spider should be like the 4 buttons - the user can drop the spider anywhere and after it eats a few ants it leaves</blockquote>
+    <p class="did">Answered that Walking speed moves only the creatures, not the whole simulation, and asked whether to replace it. Made Spider a fifth tool: tap to drop one, and it eats three ants and leaves.</p>
+  </article>
+  <article class="turn" id="p17">
+    <p class="who"><a href="#p17">17</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">The voice mode has hilary asking for food but then interrupts herself with a new request</blockquote>
+    <p class="did">She now finishes one spoken plea before she starts the next.</p>
+  </article>
+  <article class="turn" id="p18">
+    <p class="who"><a href="#p18">18</a></p>
+    <blockquote class="prompt">Keep both sliders</blockquote>
+    <p class="did">Kept Walking speed and added a Time slider beside it that speeds or slows everything together.</p>
+  </article>
+  <article class="turn" id="p19">
+    <p class="who"><a href="#p19">19</a></p>
+    <blockquote class="prompt">to scroll on my phone i needed to have my finger on the edge of the app - at first I thought scrolling was broken - can we either make this clear or have scrolling work better?
+On the phone I heard hilary once but then not after that.</blockquote>
+    <p class="did">On a phone, a swipe up or down on the colony now scrolls the page, while taps and sideways drags still work the tools. Made her voice sturdier on phones; that was not tried on a real one.</p>
+  </article>
+  <article class="turn" id="p20">
+    <p class="who"><a href="#p20">20</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">I wonder if when hilary's ants drops too low (maybe below 10) she starts to become senile or the like. A bit like HAL in 2001.</blockquote>
+    <p class="did">Below ten ants her mind and her voice now fade.</p>
+  </article>
+  <article class="turn" id="p21">
+    <p class="who"><a href="#p21">21</a></p>
+    <blockquote class="prompt">write a making of web page about this project - end it with your reflections on the process and the resulting app</blockquote>
+    <p class="did">Wrote the making-of page: the day's story in eight short chapters, with the sprite sheets, screenshots and image prompts, ending in reflections.</p>
+  </article>
+  <h2 id="d10nov">10 November 2026</h2>
+  <p class="daynote">From here on the model is Claude Fable 5.2.</p>
+  <article class="turn" id="p22">
+    <p class="who"><a href="#p22">22</a></p>
+    <blockquote class="prompt">What are your thoughts about the app that I built with Opus 5.5? Any suggested improvements?</blockquote>
+    <p class="did">A different model, Claude Fable 5.2, read the code and opened the live app, and changed nothing. Its main findings: answers likely to be cut off with a Claude key, compass directions with no compass on screen, and a colony that dies in about seven minutes if left alone. It made seven suggestions.</p>
+  </article>
+  <article class="turn" id="p23">
+    <p class="who"><a href="#p23">23</a></p>
+    <blockquote class="prompt">1. Do testing with ANT-PLAYGROUND-ANTHROPIC-KEY - allow more tokens and update model list
+2. I don’t think Hilary should say anything about where to leave the crumbs - keep things simple
+3. I disagree. Users should be able to experiment with starving the colony without any crumbs appearing
+4. Yes and maybe also how much the scent spreads if at all
+5. Good idea but when I watched the app doing nothing Hilary dies too fast to see much fading - we need to adjust the parameters - perhaps it should start earlier and the decline in population should be slower.
+6. Do them all but let’s wait on addressing the artifact size issue. The app that uses EmbeddingGemma 2 handles a large artifact well
+7. There are no users just yet but automated testing is fine.</blockquote>
+    <p class="did">Did as each line says. Aunt Hillary was tested with a real key on four Claude models, a panel was added for changing the ants' rules, starvation was slowed so that her fading can be seen, and 15 automated checks were written. No food appears by itself, and the artifact's size was left alone.</p>
+  </article>
+  <article class="turn" id="p24">
+    <p class="who"><a href="#p24">24</a></p>
+    <blockquote class="prompt">The cursor for dropping crumbs should use one of the images
+When the cursor is the spider it should become the default cursor while a spider is in the field.
+The “What she can feel right now” is scrolled away as soon as there is some dialog. I think it needs a different interface and placement.</blockquote>
+    <p class="did">Made the Crumb pointer the picture of a pile, let one spider out at a time with a plain arrow while it hunts, and gave "What she feels" a tab of its own in her panel.</p>
+  </article>
+  <article class="turn" id="p25">
+    <p class="who"><a href="#p25">25</a></p>
+    <blockquote class="prompt">Add a link to this post I will write about the app to the app and the making of doc: https://docs.google.com/document/d/1-DafFi7iC7ZQpgSSo-HtedDYJJZP8gCNbEev-PLMDt4/edit?usp=sharing
+Let's add a button for a science lab where the user can specify sweeps of various scientifically interesting parameters to run several simulations. The results should be downloadable as a spreadsheet. Users can ask the AI for help analyzing the results but using a pedagogy that encourages the student to reflect and think.</blockquote>
+    <p class="did">Added the link in three places, and built the Science lab as a third tab: it runs sweeps of colonies off screen, charts them, saves a spreadsheet, and has an AI lab guide that asks before it tells.</p>
+  </article>
+  <article class="turn" id="p26">
+    <p class="who"><a href="#p26">26</a></p>
+    <blockquote class="prompt">Let's add a button to each row to see that experiment in action. Ideally as it ran but if that's not practical a fresh run with those settings.</blockquote>
+    <p class="did">Each row of the results now has a Watch button, and each dot on the chart can be clicked, to replay that run exactly as it ran: a run is settled by its settings and its starting luck.</p>
+  </article>
+  <article class="turn" id="p27">
+    <p class="who"><a href="#p27">27</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt">the table has horizontal scrolling yet there is lots of empty space in the app</blockquote>
+    <p class="did">Gave the table of runs a panel of its own across the page, so a desktop shows every column without sideways scrolling.</p>
+  </article>
+  <h2 id="d11nov">11 November 2026</h2>
+  <article class="turn" id="p28">
+    <p class="who"><a href="#p28">28</a></p>
+    <blockquote class="prompt">https://docs.google.com/document/d/1-DafFi7iC7ZQpgSSo-HtedDYJJZP8gCNbEev-PLMDt4/edit?usp=sharing any comments?</blockquote>
+    <p class="did">Read the draft of the post and gave comments, starting with the things that could mislead a reader.</p>
+  </article>
+  <article class="turn" id="p29">
+    <p class="who"><a href="#p29">29</a></p>
+    <blockquote class="prompt">Is the making of report up-to-date?</blockquote>
+    <p class="did">Checked it against the app. The story was current, but the numbers box and three details were out of date. Changed nothing and asked.</p>
+  </article>
+  <article class="turn" id="p30">
+    <p class="who"><a href="#p30">30</a></p>
+    <blockquote class="prompt">Yes, update and check and update the reflections. " I tested Aunt Hillary with a stand-in that returns fixed replies, so I've never seen a real AI answer as her." is no longer true.</blockquote>
+    <p class="did">Brought the page up to date: a section on the second day with three new pictures, corrected numbers, and reflections revised where the facts had changed, with one added by Fable 5.2.</p>
+  </article>
+  <h2 id="d21nov">21 November 2026</h2>
+  <p class="daynote">Ten days later, a second conversation. The 3D prototype and the plan for joining it to the playground were made before it, in a conversation that is not in the records this page was made from.</p>
+  <article class="turn" id="p31">
+    <p class="who"><a href="#p31">31</a></p>
+    <blockquote class="prompt">Use ant-playground-merge. Read merge/PLAN.md and merge/FACTS-foraging.md, then start step two.</blockquote>
+    <p class="did">Built step two of the merge plan: an engine for red harvester ants that runs without the page, a table of facts with a grade and a source for each number, and a switch on the Colony page between playground ants and harvester ants. Ended with three questions for Ken and an offer to give the Science lab harvester colonies.</p>
+  </article>
+  <article class="turn" id="p32">
+    <p class="who"><a href="#p32">32</a></p>
+    <blockquote class="prompt">Yes, the lab</blockquote>
+    <p class="did">Began giving the Science lab harvester colonies. Finished with the next message.</p>
+  </article>
+  <article class="turn" id="p33">
+    <p class="who"><a href="#p33">33</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">1. ok
+2. ok
+3. stay on playground</blockquote>
+    <p class="did">These are Ken's answers to the three questions. The third: the page keeps opening on the playground ants. Recorded them, and finished the Science lab for either kind of ants.</p>
+  </article>
+  <article class="turn" id="p34">
+    <p class="who"><a href="#p34">34</a></p>
+    <blockquote class="prompt">Start step three</blockquote>
+    <p class="did">Began step three, the view from the ground.</p>
+  </article>
+  <article class="turn" id="p35">
+    <p class="who"><a href="#p35">35</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">Feel free to test Aunt Hillary using ANT-PLAYGROUND-ANTHROPIC-KEY environment variable</blockquote>
+    <p class="did">Built Be an ant: the same colony seen from the ground in 3D, where you follow one harvester ant, look through its eyes or steer it. With the key, a real Claude played Aunt Hillary on harvester ants and the answers were kept as a transcript.</p>
+  </article>
+  <article class="turn" id="p36">
+    <p class="who"><a href="#p36">36</a></p>
+    <blockquote class="prompt">Yes, update them</blockquote>
+    <p class="did">Brought the README and the making-of page up to date with the harvester ants and Be an ant, in American spelling throughout.</p>
+  </article>
+  <article class="turn" id="p37">
+    <p class="who"><a href="#p37">37</a></p>
+    <blockquote class="prompt">Open it in the browser so I can try it</blockquote>
+    <p class="did">Opened the built page in the browser, with a short list of things to try.</p>
+  </article>
+  <article class="turn" id="p38">
+    <p class="who"><a href="#p38">38</a> <span class="tag">with 2 pictures</span></p>
+    <blockquote class="prompt">the ants in the screenshot were turning a bit and moving slightly but not going anywhere. I suppose they are the first guards but it isn't clear.
+After switching to harvester ants there are no ants, then a few appear in the entrance view, and then a few emerge. Then becoming one of the ants the cursor is still crumbs. Also the default speed should be slower. The speed and play/pause controls should be visible in full screen.
+Why can’t you become one of the playground ants?
+Shouldn’t crumb become seed when harvester?
+the nest view should have a hide/show control
+second screenshot is confusing for harvester
+why is the temperature 60c</blockquote>
+    <p class="did">The ants going nowhere were patrollers, so each patroller that is out now carries its name. A line of words says what is happening in each part of the morning, the tool reads Seeds for harvester ants, Pause and a clock are on the picture, and the nest view can be hidden. The 60 °C is a guess, and the page now says so. Offered to build Be an ant for the playground ants.</p>
+  </article>
+  <article class="turn" id="p39">
+    <p class="who"><a href="#p39">39</a></p>
+    <blockquote class="prompt">Yes, build it</blockquote>
+    <p class="did">Began Be an ant for the playground ants.</p>
+  </article>
+  <article class="turn" id="p40">
+    <p class="who"><a href="#p40">40</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">add tooltips to the buttons without and other elements (e.tg. inside the entrance)</blockquote>
+    <p class="did">Every button and readout now says what it is when the pointer rests on it. Be an ant works for the playground ants too.</p>
+  </article>
+  <h2 id="d22nov">22 November 2026</h2>
+  <article class="turn" id="p41">
+    <p class="who"><a href="#p41">41</a></p>
+    <blockquote class="prompt">Instead of the entrance display let's have a way to switch between the ground view, one ant's view, and one or more views inside the nest. Remember we want to add Gordon's 4 tasks so do we need a view for each one?</blockquote>
+    <p class="did">Replaced the entrance picture with a switch on the picture: Ground, Be an ant, Inside the nest. Said no view was needed for each task because all four are done outside, which the next prompt showed to be wrong.</p>
+  </article>
+  <article class="turn" id="p42">
+    <p class="who"><a href="#p42">42</a></p>
+    <blockquote class="prompt">Write the fact sheet for Gordon's four tasks
+I don't understand "...nest maintenance and midden work are all done outside, on and around the mound..." - aren't there ants that take trash (including dead ants) to the midden from inside? Aren't there ants that take care of eggs, larva, and the queen?</blockquote>
+    <p class="did">Agreed: the claim was wrong. Gordon's four tasks are those of the workers seen outside, who are a minority of the colony. Wrote the fact sheet on tasks, which lists three errors in the nest picture. One paper on rubbish removal could not be opened.</p>
+  </article>
+  <article class="turn" id="p43">
+    <p class="who"><a href="#p43">43</a> <span class="tag">with 7 pictures</span></p>
+    <blockquote class="prompt">I can't download it but here are screen shots</blockquote>
+    <p class="did">Read that paper from the seven screenshots and worked it into the fact sheet.</p>
+  </article>
+  <h2 id="d30nov">30 November 2026</h2>
+  <article class="turn" id="p44">
+    <p class="who"><a href="#p44">44</a></p>
+    <blockquote class="prompt">Yes, correct it</blockquote>
+    <p class="did">Began correcting the nest picture to match the fact sheet. Finished with the next two messages.</p>
+  </article>
+  <article class="turn" id="p45">
+    <p class="who"><a href="#p45">45</a> <span class="tag">with a picture</span> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">I tried be an ant inside the nest and all I see is the white circle around the selected ant. Ant's eyes didn't seem to do anything nor the movement arrows.</blockquote>
+    <p class="did">All true. An ant in the nest goes by the colony's rules, so there is nothing to steer, but the buttons had been left looking as if they worked. Now your ant is ringed and named, and what cannot be used says why.</p>
+  </article>
+  <article class="turn" id="p46">
+    <p class="who"><a href="#p46">46</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">then after a long while the selected ant leaves the nest and eyes and movement work as normal</blockquote>
+    <p class="did">Added a Skip the wait button, which runs the clock fast until the ant is out.</p>
+  </article>
+  <article class="turn" id="p47">
+    <p class="who"><a href="#p47">47</a></p>
+    <blockquote class="prompt">Yes, build them</blockquote>
+    <p class="did">Built nest maintenance workers. They carry loose soil out soon after sunrise, and the day's rubbish to a midden as the morning ends.</p>
+  </article>
+  <article class="turn" id="p48">
+    <p class="who"><a href="#p48">48</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt"><span class="ed">[Ken recalled a conversation of about twenty years ago, about how many questions were open on how tasks are allocated among the ants, and the idea that school students could experiment with different rules for assigning tasks.]</span> Let's do that after we complete our current efforts.</blockquote>
+    <p class="did">Kept for later, as asked. It is not built.</p>
+  </article>
+  <article class="turn" id="p49">
+    <p class="who"><a href="#p49">49</a></p>
+    <blockquote class="prompt">Yes, task switching</blockquote>
+    <p class="did">Began with a second reading of Gordon 1989, for how many ants changed task.</p>
+  </article>
+  <article class="turn" id="p50">
+    <p class="who"><a href="#p50">50</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">I think in Gordon's Ants at Work book she discusses ant assignment rules. She made 2 TED talks. https://youtu.be/ukS4UjCauUs?si=ImW7IKkM_V4gQKWw and https://youtu.be/aL00a3sfnYM?si=sdLtw0Hl6PHm2u7m - I can copy the transcripts if that would be helpful</blockquote>
+    <p class="did">Could not fetch the talks' transcripts and said so. The book has not been read.</p>
+  </article>
+  <article class="turn" id="p51">
+    <p class="who"><a href="#p51">51</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt"><span class="ed">[The transcripts of Deborah Gordon's two TED talks, pasted in: about 40,000 letters, not repeated here.]</span></blockquote>
+    <p class="did">Used the talks beside the papers. Ants now change task, one way only: a pile of seeds draws nest maintenance workers and patrollers into foraging, a forager never goes back, and empty places are filled at sunrise.</p>
+  </article>
+  <article class="turn" id="p52">
+    <p class="who"><a href="#p52">52</a></p>
+    <blockquote class="prompt">Yes, disturbances</blockquote>
+    <p class="did">Began the disturbances.</p>
+  </article>
+  <article class="turn" id="p53">
+    <p class="who"><a href="#p53">53</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">do patrollers both determine if it is safe for foraging and respond to certain kinds of threats (e.g. a foreign ant)?</blockquote>
+    <p class="did">Built three buttons that disturb the colony as field experiments did: Debris, Intruders and Rain. On the question: the papers show patrollers doing each job. Here a patroller that comes in from meeting an intruder does not count as a safe return, which is a guess and is marked as one.</p>
+  </article>
+  <article class="turn" id="p54">
+    <p class="who"><a href="#p54">54</a></p>
+    <blockquote class="prompt">In the earlier video Gordon says that just the return of patrollers is a signal it is safe enough for foragers to go out. Not sure if there is a different behavior if the patroller encountered intruders. Maybe something for students to explore in science mode. I wonder if it is feasible for the ants to behave differently depending upon the kind of intruder.
+Real colonies have thousands of ants and Gordon said larger colonies had more stable responses
+In science mode users should be able to control how much (if at all) nest maintenance affects foraging.</blockquote>
+    <p class="did">Both guessed rules became settings in the Science lab: whether a patroller back from an intruder counts as a safe return, and how much nest maintenance holds foraging back. Different kinds of intruder are feasible but need a fact sheet first. The larger colony came next.</p>
+  </article>
+  <article class="turn" id="p55">
+    <p class="who"><a href="#p55">55</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">How feasible is to increase the maximum colony size?</blockquote>
+    <p class="did">Answered that the engine is fast enough for five times the ants, but that the rules of the entrance chamber were fitted to one ant standing for five. A first trial with every ant never started foraging.</p>
+  </article>
+  <article class="turn" id="p56">
+    <p class="who"><a href="#p56">56</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">when in single ant mode if an ant encounters another and their antennae touch we should have the app indicate that the ant has learned what task the other ant recently performed</blockquote>
+    <p class="did">Built. In Be an ant, a touch of antennae now says what the ant learned: the other works out in the open, or mostly inside, or is not a nestmate. A forager and a patroller smell alike.</p>
+  </article>
+  <article class="turn" id="p57">
+    <p class="who"><a href="#p57">57</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt">in the second video there is a way of visualizing the network of ant encounters. Let's add that option.</blockquote>
+    <p class="did">Built as Meetings: each ant's trace is colored by how many ants it has met lately, with a ring where two touch antennae.</p>
+  </article>
+  <article class="turn" id="p58">
+    <p class="who"><a href="#p58">58</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">Gordon makes the analogy between ants and neurons that we should mention (maybe in guides). Iain Couzin makes the connection with cancer in https://pubmed.ncbi.nlm.nih.gov/19204991/ which Wired covered in https://www.wired.com/2013/03/powers-of-swarms/</blockquote>
+    <p class="did">Aunt Hillary and the lab guide may now compare a colony to a brain and a swarm to a tumor, each with its source. She raises cancer only if asked, and briefly.</p>
+  </article>
+  <article class="turn" id="p59">
+    <p class="who"><a href="#p59">59</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">If it wasn't clear the network diagram was produced by drawing a trace of where each ant moved where each ant has a unique color</blockquote>
+    <p class="did">Added Paths: a trace of where each ant has walked, each ant in its own color, after the figure in Pinter-Wollman and others 2011.</p>
+  </article>
+  <article class="turn" id="p60">
+    <p class="who"><a href="#p60">60</a></p>
+    <blockquote class="prompt">Yes, larger colony</blockquote>
+    <p class="did">Began by finding out why a colony with every ant shown never started foraging.</p>
+  </article>
+  <article class="turn" id="p61">
+    <p class="who"><a href="#p61">61</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">Do you add citations (e.g. (Pinter-Wollman and others 2011)) to making of doc? And I think we need student and teacher guides which connect app features to the scientific literature</blockquote>
+    <p class="did">Built Every ant, about 700 of them on the page. Wrote a student guide and a teacher guide that set each feature beside its paper, and gave the making-of page linked citations and a list of sources.</p>
+  </article>
+  <article class="turn" id="p62">
+    <p class="who"><a href="#p62">62</a></p>
+    <blockquote class="prompt">Explain this in more detail: Move the smaller colony to the measured leaving rule</blockquote>
+    <p class="did">Explained the two rules for when a waiting forager goes out, a guessed one and a measured one, and what moving the smaller colony to the measured one would change. Changed nothing.</p>
+  </article>
+  <article class="turn" id="p63">
+    <p class="who"><a href="#p63">63</a></p>
+    <blockquote class="prompt">Leave both rules</blockquote>
+    <p class="did">Both rules stay. Recorded the decision in the plan.</p>
+  </article>
+  <article class="turn" id="p64">
+    <p class="who"><a href="#p64">64</a></p>
+    <blockquote class="prompt">Run "Is a bigger colony steadier?" and tell me what you find</blockquote>
+    <p class="did">Ran it with twelve colonies at each of four sizes. In this model a bigger colony is not steadier, for trips or for the answer to intruders.</p>
+  </article>
+  <article class="turn" id="p65">
+    <p class="who"><a href="#p65">65</a></p>
+    <blockquote class="prompt">Mend the guessed rule so it works at any size</blockquote>
+    <p class="did">Mended it: a waiting forager goes out on two meetings within twenty seconds, after a field experiment with beads, and the same settings now give the same morning at either scale.</p>
+  </article>
+  <article class="turn" id="p66">
+    <p class="who"><a href="#p66">66</a></p>
+    <blockquote class="prompt">Yes, one rule</blockquote>
+    <p class="did">Every ant now starts with the mended rule too, so the two Colony shown buttons differ only in scale.</p>
+  </article>
+  <h2 id="d1dec">1 December 2026</h2>
+  <article class="turn" id="p67">
+    <p class="who"><a href="#p67">67</a></p>
+    <blockquote class="prompt">Build foragers that go back down
+For the harvester ants dryness can kill ants and they get water by metabolizing seeds. Perhaps these facts should at least end up in the guides and perhaps for harvester ants we should model thirst or the like</blockquote>
+    <p class="did">Built it: about a third of the foragers that come up go back down for a while, as films of entrance chambers show. Put the water facts in the guides, and reported that the measurement behind "water from seeds" was not found. Thirst was not built.</p>
+  </article>
+  <article class="turn" id="p68">
+    <p class="who"><a href="#p68">68</a></p>
+    <blockquote class="prompt">We want to keep the harvester mode a good compromise between playability/understandability-by-children and scientific accuracy. Maybe since there isn't much data about thirst let's not model it but put a note in the guides and making of. Are the guides and making-of up-to-date?
+regarding mending the search about foragers that go back down it sounds like a good idea</blockquote>
+    <p class="did">Left thirst out, and the guides say why. Mended the search so that trips take the same time at either scale. A fresh check of the guides against the engine found them not fully up to date, and they were corrected.</p>
+  </article>
+  <article class="turn" id="p69">
+    <p class="who"><a href="#p69">69</a></p>
+    <blockquote class="prompt">Mend the seed piles so both scales match
+Also what is known about the distribution of seeds. would it make sense to have button for adding a realistic distribution of seeds?
+why do I see lots of harvester ants spinning around rather than wandering around?
+Why do I see a few times that the colony stayed in. And if they did why does it still display "day 1"? This happened after at night I clicked skip to sunrise</blockquote>
+    <p class="did">Seed piles now draw the same share of workers at both scales. How seeds lie at that site has never been measured, so no "realistic" button. The spinning was in the drawing, and searching ants now face the way they travel. The stuck "day 1" was a real fault, there since the first harvester page, and is fixed.</p>
+  </article>
+  <article class="turn" id="p70">
+    <p class="who"><a href="#p70">70</a> <span class="tag">with 2 pictures</span></p>
+    <blockquote class="prompt">no seed button is fine.
+I've seen many ants walk over many seeds, like the one circled. Is this realistic?
+why are the ants in the entrance chamber bigger then the lower ants? Why are some of the ants highlighted with off-yellow disks?
+Should the queen look different? Can you improve the queen's chamber?
+What more does the "seeds to go down" area need? it is dashed</blockquote>
+    <p class="did">Measured why ants walk over seeds: mostly true of real ants (one seed a trip, and a walk straight to its own place), partly a device added earlier, now removed. In the nest picture, labels say which rooms are to scale, the glow has a key, and the queen has a room with eggs, larvae and pupae. "Seeds to go down" stays dashed because nothing about it is measured.</p>
+  </article>
+  <article class="turn" id="p71">
+    <p class="who"><a href="#p71">71</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">I think the "merge" version of the app is different enough from the old one that it should have its own release based upon C:\Users\toont\ant-playground-merge. I plan to write a new post so link to https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing instead of the old post
+Maybe we can up with a better name than ant-playground-merge. Maybe ant-lab? I'm not sure.</blockquote>
+    <p class="did">Changed the post link. On the name: "Ant Lab" is already in use elsewhere, so suggested Harvester Ant Lab or Ant Colony Lab. Renamed nothing and pushed nothing.</p>
+  </article>
+  <article class="turn" id="p72">
+    <p class="who"><a href="#p72">72</a></p>
+    <blockquote class="prompt">I like Ant Colony Lab</blockquote>
+    <p class="did">Renamed the app Ant Colony Lab in the page, the guides, the making-of page, the README and the build.</p>
+  </article>
+  <article class="turn" id="p73">
+    <p class="who"><a href="#p73">73</a></p>
+    <blockquote class="prompt">Yes, create it</blockquote>
+    <p class="did">Created the public repository, empty. Pushed nothing.</p>
+  </article>
+  <article class="turn" id="p74">
+    <p class="who"><a href="#p74">74</a></p>
+    <blockquote class="prompt">Yes, push it</blockquote>
+    <p class="did">Pushed to the new repository and turned on its site. Checked that the live page was the built one, byte for byte.</p>
+  </article>
+  <article class="turn" id="p75">
+    <p class="who"><a href="#p75">75</a></p>
+    <blockquote class="prompt">Do you think there is more we should do or is this a good solid release?</blockquote>
+    <p class="did">Said it was a solid release to have live, and listed what was worth doing before announcing it: asking a real AI again, checking the intruder rule at both scales, a real phone, an artifact, and the folder's name. Offered to do the first two.</p>
+  </article>
+  <article class="turn" id="p76">
+    <p class="who"><a href="#p76">76</a></p>
+    <blockquote class="prompt">Yes, do both</blockquote>
+    <p class="did">Began both checks.</p>
+  </article>
+  <article class="turn" id="p77">
+    <p class="who"><a href="#p77">77</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">do you need my phone connected?</blockquote>
+    <p class="did">Not answered in words. The phone problems that followed were rebuilt at a phone's size on the computer.</p>
+  </article>
+  <article class="turn" id="p78">
+    <p class="who"><a href="#p78">78</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">I tried it on my phone
+<span class="ed">[two links to screenshots in Ken's own files]</span>
+The interface is largely covers the ground when in one ant mode. And ant's eye doesn't display even part of the antennae.
+Also the Aunt Hillary interface is between the ground and the sliders and other options. It should either be at the end or have a nice way to hide/show it and it is hidden by default.
+Also I noticed that in one-ant mode when a seed is being carried it doesn't look like a seed - it is a white circle.</blockquote>
+    <p class="did">Mended all four. In Be an ant on a phone the words and buttons sit under the picture, the antennae reach into the view through the ant's eyes, Aunt Hillary is shut to one line until asked for, and a carried seed is a grain. None of it was tried on a real phone.</p>
+  </article>
+  <article class="turn" id="p79">
+    <p class="who"><a href="#p79">79</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">is it feasible to make an artifact version to power Aunt Hillary? A Gemini canvas version too?</blockquote>
+    <p class="did">Both are feasible and neither was started. The page's one script is too large for an artifact's frame as it stands, so the pictures would need a script of their own. Whether Canvas accepts so large a paste is not known.</p>
+  </article>
+  <article class="turn" id="p80">
+    <p class="who"><a href="#p80">80</a> <span class="tag">with 3 pictures</span> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">are these additional sprite sheets good for improving harvester mode? Anything else?</blockquote>
+    <p class="did">The walking worker and the worker with a seed: good. The queen: the least accurate, so ask for another. Both checks were finished in the same reply: a real AI answered as hoped but for one wrong source, traced to a crowded line in the fact table, and the intruder rule now agrees at both scales.</p>
+  </article>
+  <article class="turn" id="p81">
+    <p class="who"><a href="#p81">81</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt">here is an image from https://en.wikipedia.org/wiki/Red_harvester_ant - should I ask for images more like this?</blockquote>
+    <p class="did">Yes as a reference, no as the view: the photo is a pinned specimen seen from the side, and the lab draws ants from above. It settled the color: this ant is one red-brown all over, so the dark gaster on the first sheets was wrong.</p>
+  </article>
+  <article class="turn" id="p82">
+    <p class="who"><a href="#p82">82</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt">I think the pure red doesn't look very nice. I then found there is a "bicolor" version - any reason not to base the sprite sheets on that?</blockquote>
+    <p class="did">One reason: it is a different ant. A red head and thorax with a black gaster is the mark of another species, and every measured number in the lab comes from the red harvester ant.</p>
+  </article>
+  <article class="turn" id="p83">
+    <p class="who"><a href="#p83">83</a></p>
+    <blockquote class="prompt">Here is what the page with that photo says "
+The Pogonomyrmex barbatus "Bicolor" is one of the rarest and most sought-after forms of the iconic Red Harvester Ant. <span class="ed">[the rest of the shop's description, three more sentences, is left out]</span>" - but it is https://www.antsrus.com/product-page/pogonomyrmex-barbatus-bicoloured-bi-coloured-harvester-ant so perhaps not completely reliable?</blockquote>
+    <p class="did">Agreed with the doubt. Found nothing that backs the seller's claim, and the description fits a species named in its own right. Recorded as "not found", not as "shown false".</p>
+  </article>
+  <article class="turn" id="p84">
+    <p class="who"><a href="#p84">84</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt">OK. Regarding the queen I found this photo at https://insectio.com/harvester-ant-queen/ - should I ask for a sprite sheet based on this</blockquote>
+    <p class="did">Not for the queen: by her slim thorax and small gaster this ant is a worker. A very good reference for the workers, though.</p>
+  </article>
+  <article class="turn" id="p85">
+    <p class="who"><a href="#p85">85</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt"><span class="ed">[a zip file of sprite sheets, harvester_ant_reference_worker_sprites.zip]</span>
+how's this?</blockquote>
+    <p class="did">Measured the sheets. The two worker sheets are good and fit as they are. The queen needs another try so that she matches them.</p>
+  </article>
+  <article class="turn" id="p86">
+    <p class="who"><a href="#p86">86</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt">go ahead and here's the queen</blockquote>
+    <p class="did">Cut the sheets and the queen's picture into tiles and put them in. Harvester ants and their queen are now drawn from Ken's pictures, on the ground and in the nest.</p>
+  </article>
+  <article class="turn" id="p87">
+    <p class="who"><a href="#p87">87</a></p>
+    <blockquote class="prompt">Yes, push it</blockquote>
+    <p class="did">Pushed. The live site has the new ants, the queen and the phone fixes.</p>
+  </article>
+  <article class="turn" id="p88">
+    <p class="who"><a href="#p88">88</a></p>
+    <blockquote class="prompt">make the Be an ant ant match the new sprites
+Is it time to get rid of "New, and still being built."</blockquote>
+    <p class="did">Reshaped and recolored the 3D ant to match the sprites: one deep red, a wide head, spines on the thorax, two knobs at the waist. Took the words out.</p>
+  </article>
+  <article class="turn" id="p89">
+    <p class="who"><a href="#p89">89</a> <span class="tag">with a picture</span> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt"><span class="ed">[Only a screenshot: Aunt Hillary's panel, after the question "How are you feeling?", showing "Gemini Nano couldn't answer: The input is too large. Try again."]</span></blockquote>
+    <p class="did">Found the cause. On harvester ants her instructions, with all 154 facts, were larger than Gemini Nano can read. A small AI is now given the facts nearest to what was said, sixteen at most, and the page says so once.</p>
+  </article>
+  <article class="turn" id="p90">
+    <p class="who"><a href="#p90">90</a> <span class="tag">with a picture</span> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">switching to full screen while trails are being marked doesn't update. Add a button for saving trails</blockquote>
+    <p class="did">The paths now keep their place when the picture changes size, and a Save paths button saves them as a picture.</p>
+  </article>
+  <article class="turn" id="p91">
+    <p class="who"><a href="#p91">91</a></p>
+    <blockquote class="prompt">Yes, push it</blockquote>
+    <p class="did">Pushed, and checked that the live page had the changes.</p>
+  </article>
+  <article class="turn" id="p92">
+    <p class="who"><a href="#p92">92</a> <span class="tag">with a picture</span></p>
+    <blockquote class="prompt">I toggle paths but didn't see any; instead the ground became pale</blockquote>
+    <p class="did">The clock was running too fast for single ants to be walked, and was paused, so there was nothing to draw. Ticking Paths now slows the clock and says so.</p>
+  </article>
+  <article class="turn" id="p93">
+    <p class="who"><a href="#p93">93</a> <span class="tag">with a picture</span> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">In voice mode it shouldn't speak the citations.</blockquote>
+    <p class="did">Aloud, she now leaves out any bracket that names a source. The page still shows them. Not heard by ear.</p>
+  </article>
+  <h2 id="d2dec">2 December 2026</h2>
+  <article class="turn" id="p94">
+    <p class="who"><a href="#p94">94</a></p>
+    <blockquote class="prompt">Yes, push it</blockquote>
+    <p class="did">Pushed, and checked that the live page had both fixes.</p>
+  </article>
+  <article class="turn" id="p95">
+    <p class="who"><a href="#p95">95</a> <span class="tag">with 3 pictures</span></p>
+    <blockquote class="prompt">paths even at 1x covers the ground with a gray color
+the ants move in a nearly straight line and then wander around in a small area as can be seen by the trails
+the third screenshot shows that despite a good deal of foraging the left side hasn't been explored - why?</blockquote>
+    <p class="did">The gray was a pale sheet laid down before any path existed, and it now comes with the first line. The straight walk out and the return to the same spot are measured, and the shape of the search is a guess. The left side was empty because a colony uses only four of its six directions a day, which the page had never said and now does.</p>
+  </article>
+  <article class="turn" id="p96">
+    <p class="who"><a href="#p96">96</a></p>
+    <blockquote class="prompt">Yes, push it</blockquote>
+    <p class="did">Pushed, and checked that the live page had the changes.</p>
+  </article>
+  <article class="turn" id="p97">
+    <p class="who"><a href="#p97">97</a></p>
+    <blockquote class="prompt">make a web page of every prompt followed by a brief description of your response and link to this page from making-of</blockquote>
+    <p class="did">This page.</p>
+  </article>
+  <article class="turn" id="p98">
+    <p class="who"><a href="#p98">98</a> <span class="tag">sent while Claude was working</span></p>
+    <blockquote class="prompt">The sprite lab should be updated with the red harvester ant images</blockquote>
+    <p class="did">The Sprite lab now shows the red harvester ant's sheets: walking, carrying a seed, the queen, and the body with no legs from which the pupae are made. A Harvester ant box puts that ant on the specimen dial, which starts as whichever ant the Colony page is showing.</p>
+  </article>
+
+  <footer>
+    <p>Made from the records Claude Code keeps of each conversation. Back to <a href="making-of.html">how Ant Colony Lab was made</a>, or <a href="./">play it</a>.</p>
+  </footer>
+</main>
+</body>
+</html>

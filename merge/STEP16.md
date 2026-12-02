@@ -75,3 +75,13 @@ A button beside the Paths and Meetings boxes, ready only while one of them is ti
 - **The line of words under the picture** now goes onto a second line when it is long. Until now its end was cut off on anything wider than a phone, which the new sentence about directions showed up, and which had been cutting other long lines too.
 - Page checks 48 of 48: one new (no paling before a path; the sides named for three made-up days; and a morning of one colony in which the named side held 0.2% of the foragers, where an even spread would put an eighth). Playground engine identical. The engine was not changed, so its 42 checks were not rerun.
 - **Not checked:** on a phone; whether a child reads "top left of the picture" more easily than "north-west" (my guess). Naming one eighth of the compass undersells an empty side that is nearly half the ground.
+
+## Afterward, 2 December: a page of every prompt, and the Sprite lab
+
+- **`prompts.html`**: every prompt Ken typed, in order, each with a line or two on what was done about it. 98 prompts over 8 days, from the two conversations Claude Code keeps records of (9 to 11 November, and 21 November on). Linked from the top of the making-of page, from its first paragraph and from the README. The conversation that made the 3D prototype and the merge plan is not in those records, and the page says so.
+- **How it was made:** a script read the records, kept what Ken typed (ordinary turns and messages sent while a turn was running) and what was said back, and I wrote each description from that. The scripts are scratch files and are not in the repository, so the page is kept by hand from here on.
+- **Six prompts are shown shortened or changed**, each marked in square brackets: the pasted transcripts of two TED talks, a shop's description quoted at length, two links to Ken's own files, the path of a file, a recollection of a private conversation, and one message that was only a screenshot. Pictures are not shown.
+- **The Sprite lab** had only the playground ant. It now has the red harvester ant's two sheets, its queen and the body with no legs that the pupae are made from, and a Harvester ant box that puts the ant on the dial. The specimen starts as whichever ant the Colony page is showing.
+- Page checks 49 of 49: one new, for the Sprite lab. Playground engine identical.
+- **Not checked:** the descriptions against Ken's own memory of each reply. They are my summaries of my own replies, written from the records and the notes, and a few of the short ones ("Began ...") describe a turn that was finished under a later message.
+

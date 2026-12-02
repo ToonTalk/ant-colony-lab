@@ -193,6 +193,7 @@ function setEngine(kind) {
   if (!colonies[kind]) colonies[kind] = makeColony(kind, (Math.random() * 1e9) | 1);
   engine = kind; colony = colonies[kind];
   $("view-colony").dataset.engine = kind;
+  labHarv = kind === "harvester"; $("c-harv").checked = labHarv; if (labHarv) { labSpider = false; $("c-spider").checked = false; } updateLabText();      // the Sprite lab's specimen is the ant now on the Colony page
   for (const k of ["classic", "harvester"]) $("e-" + k).setAttribute("aria-pressed", String(k === kind));
   if (kind === "harvester" && tool === "lead") setTool("crumb"); else setTool(tool);
   const r = world.getBoundingClientRect();

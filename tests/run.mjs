@@ -1279,6 +1279,31 @@ await test("harvester ants: the ground is not paled before a path is drawn; and 
   return `before a path is drawn the ground is untouched; a colony using the directions ${q.open.join("°, ")}° of ${q.all.join("°, ")}° had ${q.share.map(f => (f * 100).toFixed(1) + "%").join(" and ")} of its foragers to the ${q.quiet.map(i => COMPASS[i]).join(" and ")}`;
 });
 
+await test("the Sprite lab shows the red harvester ant too: its two sheets, its queen, and the ant itself on the dial", async () => {
+  const s = await run(`const strips = [3, 4, "queen"].map(k => $("strip-" + k).children.length);
+    const from = k => { const b = $("strip-" + k).children[0].style.backgroundImage; return b.includes(HATLAS_URI.slice(-60)) ? "harvester" : b.includes(ATLAS_URI.slice(-60)) ? "playground" : "other"; };
+    const sheets = [0, 1, 3, 4, "queen"].map(from).join(" ");
+    const was = { harv: labHarv, row: labRow() };
+    $("c-harv").click(); const walking = { row: labRow(), words: $("r-how").textContent };
+    $("c-carry").click(); const carrying = { row: labRow(), words: $("r-how").textContent };
+    $("c-spider").click(); const spider = { row: labRow(), harv: $("c-harv").checked, carry: $("c-carry").checked };
+    $("strip-4").children[2].click(); const picked = { row: labRow(), frame: labFrame, harv: $("c-harv").checked, carry: $("c-carry").checked, spider: $("c-spider").checked, on: document.querySelectorAll("#strip-4 .thumb.on").length, others: document.querySelectorAll(".thumb.on").length };
+    $("strip-0").children[0].click(); const back = { row: labRow(), harv: $("c-harv").checked };
+    // the specimen is the ant now on the Colony page
+    setEngine("harvester"); const follows = { harv: labHarv, box: $("c-harv").checked, row: labRow() };
+    setEngine("classic"); const again = { harv: labHarv, box: $("c-harv").checked };
+    labPlay = true; $("c-play").checked = true;
+    return { strips, sheets, was, walking, carrying, spider, picked, back, follows, again };`);
+  assert(s.strips.join() === "8,8,2" && s.sheets === "playground playground harvester harvester harvester", "the harvester ant's rows should be there, cut from its own sheet: " + JSON.stringify([s.strips, s.sheets]));
+  assert(!s.was.harv && s.was.row === 0, "the lab should open on the playground ant: " + JSON.stringify(s.was));
+  assert(s.walking.row === 3 && /^Harvester ant walking, frame/.test(s.walking.words) && s.carrying.row === 4 && /^Harvester ant carrying a seed, frame/.test(s.carrying.words), "the Harvester ant box should put that ant on the dial: " + JSON.stringify([s.walking, s.carrying]));
+  assert(s.spider.row === 2 && !s.spider.harv && !s.spider.carry, "the spider takes the dial from it: " + JSON.stringify(s.spider));
+  assert(s.picked.row === 4 && s.picked.frame === 2 && s.picked.harv && s.picked.carry && !s.picked.spider && s.picked.on === 1 && s.picked.others === 1, "a picture picked from the harvester's sheet should be the one shown: " + JSON.stringify(s.picked));
+  assert(s.back.row === 0 && !s.back.harv, "and one picked from the playground ant's sheet brings that ant back: " + JSON.stringify(s.back));
+  assert(s.follows.harv && s.follows.box && s.follows.row === 3 && !s.again.harv && !s.again.box, "the specimen should be the ant now on the Colony page: " + JSON.stringify([s.follows, s.again]));
+  return `rows of ${s.strips.join(", ")} pictures; the dial reads "${s.carrying.words}"`;
+});
+
 await page.close();
 if (page.errors.length) console.log("\npage errors:\n  " + [...new Set(page.errors)].join("\n  "));
 const failed = results.filter(r => !r.ok).length;

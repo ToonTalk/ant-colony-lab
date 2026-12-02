@@ -773,6 +773,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
           <input id="n-fps" type="range" min="1" max="24" value="10">
         </div>
         <div class="checks">
+          <label><input type="checkbox" id="c-harv"> Harvester ant</label>
           <label><input type="checkbox" id="c-carry"> Carrying</label>
           <label><input type="checkbox" id="c-spider"> Spider</label>
           <label><input type="checkbox" id="c-ghost"> Ghost last frame</label>
@@ -793,10 +794,22 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <div class="strip" id="strip-1"></div>
       </div>
       <div class="sheetrow">
+        <h3>Red harvester ant walking</h3>
+        <div class="strip" id="strip-3"></div>
+      </div>
+      <div class="sheetrow">
+        <h3>Red harvester ant carrying a seed</h3>
+        <div class="strip" id="strip-4"></div>
+      </div>
+      <div class="sheetrow">
         <h3>Spider walking</h3>
         <div class="strip" id="strip-2"></div>
       </div>
       <p class="hint">Click a frame to stop on it. Arrow keys step through frames once one is selected.</p>
+      <div class="sheetrow">
+        <h3>Red harvester ant: the queen, and a worker's body with the legs taken off, from which the pale pupae are made</h3>
+        <div class="strip" id="strip-queen"></div>
+      </div>
       <div class="sheetrow">
         <h3>Food: a pile being eaten, then single crumbs</h3>
         <div class="strip" id="strip-food"></div>
@@ -810,6 +823,8 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <li>A pile shows one of four stages depending on how much is left. Sprinkled crumbs and dropped ones use the single crumbs.</li>
         <li>Each frame is pinned on the tip of the abdomen and scaled by its width, so the body holds still while the legs move.</li>
         <li>The carrying ant was drawn darker than the walking one. Its body is tinted to match; the crumb is left alone.</li>
+        <li>The red harvester ant has sheets of its own, drawn after photos of the real ant: one deep red all over, a wide square head, two knobs at the waist. The second four pictures of each sheet are the first four mirrored.</li>
+        <li>The queen is one picture, shown a little longer than a worker (1.15 times). She stays deep in the nest, so she has no walk.</li>
         <li>In the colony, frames advance with distance walked rather than time, so the feet keep pace at any speed.</li>
       </ul>
     </div>
@@ -1508,8 +1523,9 @@ const spec = document.getElementById("specimen");
 const sctx = spec.getContext("2d");
 const dial = document.getElementById("dial");
 let labDeg = 30, labFrame = 0, labSpin = !reduceMotion, labPlay = !reduceMotion, labFps = 10;
-let labCarry = false, labGhost = false, prevFrame = 7, labSpider = false;
-const labRow = () => labSpider ? 2 : labCarry ? 1 : 0;
+let labCarry = false, labGhost = false, prevFrame = 7, labSpider = false, labHarv = false;
+const labRow = () => labSpider ? 2 : (labHarv ? 3 : 0) + (labCarry ? 1 : 0);        // 0 and 1 the playground ant, 2 the spider, 3 and 4 the red harvester ant
+const LAB_ROWS = ["Walking", "Carrying", "Spider", "Harvester ant walking", "Harvester ant carrying a seed"];
 let labGround = null, labScroll = { x: 0, y: 0 }, frameAcc = 0;
 
 function buildDial() {
@@ -1542,9 +1558,9 @@ function updateLabText() {
   nd.setAttribute("x2", Math.cos(a) * 66); nd.setAttribute("y2", -Math.sin(a) * 66);
   const turn = Math.round(diff(labDeg, 90));
   document.getElementById("r-how").innerHTML =
-    `${labSpider ? "Spider" : labCarry ? "Carrying" : "Walking"} frame <b>${labFrame + 1}</b> of 8, ` +
+    `${LAB_ROWS[labRow()]}, frame <b>${labFrame + 1}</b> of 8, ` +
     (turn === 0 ? "exactly as drawn." : `turned ${Math.abs(turn)}° ${turn > 0 ? "left" : "right"} of how it was drawn.`);
-  for (let r = 0; r < 3; r++)
+  for (let r = 0; r < LAB_ROWS.length; r++)
     document.querySelectorAll(`#strip-${r} .thumb`).forEach((t, f) => t.classList.toggle("on", f === labFrame && r === labRow()));
 }
 // a window onto one tile of a sheet; size = shown size in px
@@ -1557,7 +1573,8 @@ function setThumb(el, uri, tile, cols, rows, col, row, size) {
 }
 function pickFrame(r, f) {
   labSpider = r === 2; document.getElementById("c-spider").checked = labSpider;
-  labCarry = r === 1; document.getElementById("c-carry").checked = labCarry;
+  labCarry = r === 1 || r === 4; document.getElementById("c-carry").checked = labCarry;
+  if (r !== 2) { labHarv = r >= 3; document.getElementById("c-harv").checked = labHarv; }
   prevFrame = (f + 7) % 8; labFrame = f;
   labPlay = false; document.getElementById("c-play").checked = false;
   updateLabText();
@@ -1582,13 +1599,20 @@ function buildStrips() {
     t.style.backgroundPosition = `${-i * EXTRAS.anteater.w * k}px 0`;
     document.getElementById("strip-anteater").appendChild(t);
   }
-  for (let r = 0; r < 3; r++) {
+  for (const [i, name] of ["The queen", "A worker's body with no legs, for the pupae"].entries()) {
+    const t = document.createElement("span");
+    t.className = "thumb still"; t.setAttribute("role", "img"); t.setAttribute("aria-label", name); t.title = name;
+    setThumb(t, HATLAS_URI, TILE, 8, 3, i, 2, 96);
+    document.getElementById("strip-queen").appendChild(t);
+  }
+  for (let r = 0; r < LAB_ROWS.length; r++) {
     const strip = document.getElementById("strip-" + r);
     for (let f = 0; f < 8; f++) {
       const t = document.createElement("button");
-      t.className = "thumb"; t.setAttribute("aria-label", `${["Walking", "Carrying", "Spider"][r]} frame ${f + 1}`); t.title = `${["Walking", "Carrying", "Spider"][r]}, picture ${f + 1} of 8`;
+      t.className = "thumb"; t.setAttribute("aria-label", `${LAB_ROWS[r]} frame ${f + 1}`); t.title = `${LAB_ROWS[r]}, picture ${f + 1} of 8`;
       t.innerHTML = `<span>${f + 1}</span>`;
       if (r < 2) setThumb(t, ATLAS_URI, TILE, 8, 2, f, r, 84);
+      else if (r > 2) setThumb(t, HATLAS_URI, TILE, 8, 3, f, r - 3, 84);
       else setThumb(t, SPIDER_URI, ST, 8, 1, f, 0, 84);
       t.addEventListener("click", () => pickFrame(r, f));
       t.addEventListener("keydown", e => {
@@ -1639,8 +1663,9 @@ function renderLab(dt) {
     return;
   }
   drawShadow(g, cx, cy, labDeg, scale);
-  if (labGhost) drawAnt(g, atlas, cx, cy, labDeg, prevFrame, scale, labCarry, 0.4);
-  drawAnt(g, atlas, cx, cy, labDeg, labFrame, scale, labCarry, labGhost ? 0.75 : 1);
+  const pic = labHarv ? hAtlas : atlas;
+  if (labGhost) drawAnt(g, pic, cx, cy, labDeg, prevFrame, scale, labCarry, 0.4);
+  drawAnt(g, pic, cx, cy, labDeg, labFrame, scale, labCarry, labGhost ? 0.75 : 1);
 }
 function dialAngle(e) {
   const b = dial.getBoundingClientRect();
@@ -1821,8 +1846,9 @@ $("n-fps").oninput = e => { labFps = +e.target.value; $("o-fps").textContent = l
 $("c-spin").checked = labSpin; $("c-play").checked = labPlay;
 $("c-spin").onchange = e => { labSpin = e.target.checked; };
 $("c-play").onchange = e => { labPlay = e.target.checked; };
-$("c-carry").onchange = e => { labCarry = e.target.checked; if (labCarry) { labSpider = false; $("c-spider").checked = false; } updateLabText(); };
-$("c-spider").onchange = e => { labSpider = e.target.checked; if (labSpider) { labCarry = false; $("c-carry").checked = false; } updateLabText(); };
+$("c-carry").onchange = e => { labCarry = e.target.checked; if (labCarry) { labSpider = false; $("c-spider").checked = false; } updateLabText(); };       // either ant can carry
+$("c-spider").onchange = e => { labSpider = e.target.checked; if (labSpider) { labCarry = false; $("c-carry").checked = false; labHarv = false; $("c-harv").checked = false; } updateLabText(); };
+$("c-harv").onchange = e => { labHarv = e.target.checked; if (labHarv) { labSpider = false; $("c-spider").checked = false; } updateLabText(); };
 $("c-ghost").onchange = e => { labGhost = e.target.checked; };
 
 function capture(e) { try { world.setPointerCapture(e.pointerId); } catch {} }
