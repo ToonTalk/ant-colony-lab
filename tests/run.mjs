@@ -1240,6 +1240,45 @@ await test("harvester ants: the paths keep their place when the picture changes 
   return `${b.ink.n} points of path at ${b.W} by ${b.H} became ${a.ink.n} at ${a.W} by ${a.H}, ${k.toFixed(2)} times the size; saved a PNG of ${t.size} bytes`;
 });
 
+await test("harvester ants: the ground is not paled before a path is drawn; and the page says which side the colony leaves alone today", async () => {
+  const s = await run(`setEngine("harvester"); paused = true;
+    const pale = () => { const world = $("world"), d = world.getContext("2d").getImageData(Math.round(world.width * 0.9), Math.round(world.height * 0.5), 1, 1).data; return d[0] + d[1] + d[2]; };
+    // a new colony, before sunrise, the clock at real time: as Ken ticked it
+    hRestart("a colony for this check"); hSpeed = 1; hShowSpeed(); render();
+    const w = colony.world, plain = pale(), phase = w.phase();
+    paused = false; $("c-paths").click(); paused = true; render();
+    const ticked = { pale: pale(), ink: netInk, strength: netPale() };
+    // the first line brings the sheet, and it comes in over a second and a half
+    netInk = true; netInkAt = performance.now(); const first = netPale();
+    netInkAt = performance.now() - 5000; const full = netPale(); render(); const sheet = pale();
+    netInk = false; $("c-paths").click(); render();
+    // the sides left alone: six directions a sixth of a turn apart, counted from east round by north
+    const real = { trails: w.trails, open: w.today.openDirs, opened: w.today.opened };
+    w.trails = [0, 60, 120, 180, 240, 300].map(d => d * Math.PI / 180); w.today.opened = true;
+    const sides = open => { w.today.openDirs = open; return { at: hQuietSides(w), words: hQuietWords(w), sense: (hSense().split("\\n").find(l => l.startsWith("Directions:")) || "") }; };
+    const together = sides([0, 1, 4, 5]), apart = sides([0, 2, 3, 5]), all = sides([0, 1, 2, 3, 4, 5]);
+    w.trails = real.trails; w.today.openDirs = real.open; w.today.opened = real.opened;
+    // and it is true of the ants: a morning of a colony whose two unused directions lie side by side
+    const m = new Harvester.World(4, {}); m.setArena(12, 8);
+    const bins = new Array(8).fill(0); let n = 0;
+    while (m.clock < 7.2 * 3600) {
+      m.advance(30, "ant");
+      if (m.clock > 6.4 * 3600) for (const a of m.ants) if (m.isOut(a) && a.role === "forager" && Math.hypot(a.x, a.y) > 1) { bins[Math.round(norm(Math.atan2(a.y, a.x) * 180 / Math.PI) / 45) % 8]++; n++; }
+    }
+    const quiet = hQuietSides(m), deg = t => Math.round(norm(t * 180 / Math.PI));
+    const morning = { quiet, share: quiet.map(i => bins[i] / n), n, open: m.today.openDirs.map(i => deg(m.trails[i])), all: m.trails.map(deg) };
+    setEngine("classic"); paused = false;
+    return { plain, phase, ticked, first, full, sheet, together, apart, all, morning };`);
+  assert(s.phase === "before sunrise" && !s.ticked.ink && s.ticked.strength === 0 && s.ticked.pale === s.plain, "ticked before sunrise, the ground should be as it was: " + JSON.stringify([s.phase, s.ticked, s.plain]));
+  assert(s.first < 0.05 && s.full === 0.8 && s.sheet > s.plain + 60, "the pale sheet should come with the first line, gently: " + JSON.stringify([s.first, s.full, s.sheet, s.plain]));
+  assert(s.together.at.join() === "3" && /toward the top left of the picture/.test(s.together.words) && /along 4 of my 6 habitual directions, and hardly any go north-west of the nest \(the top left of the picture\)/.test(s.together.sense), "two unused directions side by side: " + JSON.stringify(s.together));
+  assert(s.apart.at.join() === "1,5" && /toward the top right or the bottom left of the picture/.test(s.apart.words), "two unused directions apart: " + JSON.stringify(s.apart));
+  assert(!s.all.at.length && s.all.words === "" && /along 6 of my 6 habitual directions\./.test(s.all.sense), "all six in use: " + JSON.stringify(s.all));
+  const q = s.morning, COMPASS = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"];
+  assert(q.quiet.length >= 1 && q.n > 2000 && q.share.every(f => f < 0.04), "the side the page names should be nearly empty of foragers (an even spread would put an eighth there): " + JSON.stringify(q));
+  return `before a path is drawn the ground is untouched; a colony using the directions ${q.open.join("°, ")}° of ${q.all.join("°, ")}° had ${q.share.map(f => (f * 100).toFixed(1) + "%").join(" and ")} of its foragers to the ${q.quiet.map(i => COMPASS[i]).join(" and ")}`;
+});
+
 await page.close();
 if (page.errors.length) console.log("\npage errors:\n  " + [...new Set(page.errors)].join("\n  "));
 const failed = results.filter(r => !r.ok).length;

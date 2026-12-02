@@ -129,9 +129,26 @@ const hSpeedWords = s => s === 1 ? "real time" : s <= 30 ? s + " times real time
 function hWhere(x, y) {         // screen place, in words, as seen from the nest
   const mx = hMX(x), my = hMY(y), d = Math.hypot(mx, my);
   if (d < 0.3) return "right at the nest";
-  const names = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"];
+  const names = H_COMPASS;
   return `about ${d < 1.5 ? d.toFixed(1) : Math.round(d)} meter${d >= 1.5 || d.toFixed(1) !== "1.0" ? "s" : ""} ${names[Math.round(norm(Math.atan2(my, mx) * 180 / Math.PI) / 45) % 8]} of the nest`;
 }
+// The sides of the ground the colony leaves alone today. It forages along only some of its habitual directions each
+// day (see dayDirs in the table of facts), and where two it is not using lie side by side, a third of the ground stays
+// empty all day. Ken, 2 December 2026, of a morning with every ant shown: "the left side hasn't been explored - why?"
+// The page did not say. A side is named where the gap between two directions in use is wider than a right angle.
+// Returns places in H_COMPASS, counted from east round by north.
+const H_COMPASS = ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"];
+const H_SIDES = ["right", "top right", "top", "top left", "left", "bottom left", "bottom", "bottom right"];      // the same, as places in the picture
+function hQuietSides(w = hWorld()) {
+  if (!w.trails || !w.today.openDirs.length) return [];
+  const open = w.today.openDirs.map(i => norm(w.trails[i] * 180 / Math.PI)).sort((a, b) => a - b), out = [];
+  for (let i = 0; i < open.length; i++) {
+    const gap = norm(open[(i + 1) % open.length] - open[i]) || 360;
+    if (gap > 90) out.push(Math.round(norm(open[i] + gap / 2) / 45) % 8);
+  }
+  return [...new Set(out)];
+}
+const hQuietWords = (w = hWorld()) => { const q = hQuietSides(w); return q.length ? ` Today few will go toward the ${q.map(i => H_SIDES[i]).join(" or the ")} of the picture: a colony uses only some of its directions each day.` : ""; };
 function hDrop(p, amount) {     // a pile where you tap, a few single seeds as you drag
   if (Math.hypot(hMX(p.x), hMY(p.y)) < 0.45) return;
   hWorld().addPile(hMX(p.x), hMY(p.y), amount > 8 ? amount : 3);      // a seed drawn stands for five real ones whichever colony is shown, so a pile is the same heap
@@ -237,7 +254,7 @@ function hNarrate() {
   if (w.today.drawSaid && turnKey !== hSaidTurn) { hSaidTurn = turnKey; if (!quiet) { say(H_SAYS_TURN[w.today.maintToForager ? "maint" : "patrol"]); return; } }
   if (phase === hSaid) return;
   hSaid = phase;
-  if (!quiet && H_SAYS[phase]) say(H_SAYS[phase]);
+  if (!quiet && H_SAYS[phase]) say(H_SAYS[phase] + (phase === "foraging" ? hQuietWords(w) : ""));
 }
 // ---- what to look at: the ground from above, the ground beside one ant, or the nest cut open ----
 // The two colonies share the first two. Only the harvester ants' nest has an inside on this page.
@@ -288,13 +305,15 @@ function netFrame() {
     if (Math.abs(x - v.nx) + Math.abs(y - v.ny) < 0.8) continue;
     netG.strokeStyle = meetColor(Math.sqrt(w.meetRate(a) / top)); netG.beginPath(); netG.moveTo(v.nx, v.ny); netG.lineTo(x, y); netG.stroke();
     netPG.strokeStyle = antColor(a.id); netPG.beginPath(); netPG.moveTo(v.nx, v.ny); netPG.lineTo(x, y); netPG.stroke();
-    v.nx = x; v.ny = y; netInk = true;
+    v.nx = x; v.ny = y; if (!netInk) { netInk = true; netInkAt = performance.now(); }
   }
 }
 // The sheets the paths are drawn on. A new colony or a new day gets clean sheets. When only the size of the picture
 // changes (full screen, a window made wider, a phone turned), what is drawn is kept and moved to its new place and
 // size: until 1 December 2026 a change of size wiped the sheets, and with the clock stopped it left them where they were.
-let netOf = null, netInk = false;       // netInk: something has been drawn on the sheets
+let netOf = null, netInk = false, netInkAt = 0;       // netInk: something has been drawn on the sheets, and when the first line was
+const NET_PALE = 0.8, NET_FADE = 1500;                 // how pale the ground is made under the lines, and how long (ms) that takes to come
+const netPale = () => netInk ? NET_PALE * Math.min(1, (performance.now() - netInkAt) / NET_FADE) : 0;
 function netFit() {
   const c = colony, w = c.world, key = w.seed + ":" + w.day;
   if (!netC) { netC = document.createElement("canvas"); netG = netC.getContext("2d"); netP = document.createElement("canvas"); netPG = netP.getContext("2d"); }
@@ -314,9 +333,11 @@ function netFit() {
 function drawMeetings(g) {
   if (!(meetOn || pathsOn) || !colony.W) return;
   netFit();
-  if (!netC.width || (!netInk && hSpeed > H_ANT_TIME)) return;      // in colony time nothing can be drawn: no pale sheet with nothing on it
+  // A pale sheet, so the colors read. It comes with the first line and not before: ticked before sunrise, when nobody
+  // is out, it used to lie over the dawn's shade as a gray ground with nothing on it (Ken, 2 December 2026).
+  if (!netC.width || !netInk) return;
   const w = hWorld();
-  g.fillStyle = "rgba(250, 246, 238, .8)"; g.fillRect(0, 0, colony.W, colony.H);       // a pale sheet, so the colors read
+  g.fillStyle = `rgba(250, 246, 238, ${netPale()})`; g.fillRect(0, 0, colony.W, colony.H);
   g.drawImage(meetOn ? netC : netP, 0, 0);
   if (!meetOn) return;
   g.lineWidth = 1.4;
@@ -850,6 +871,10 @@ function hSense() {
     (c.ants >= p.maxShown ? " The page is showing as many ants as it can, so for now a pile of seeds draws nobody out of another task." : ""));
   if (phase === "foraging" || phase === "coming in from the heat")
     L.push(`Coming and going: about ${w.perMinute(w.retTimes).toFixed(1)} foragers a minute coming back and ${w.perMinute(w.depTimes).toFixed(1)} going out (${Math.round(five(w.perMinute(w.retTimes)))} and ${Math.round(five(w.perMinute(w.depTimes)))} in a real colony). The more come back with seeds, the more go out.`);
+  if (d.openDirs.length && (d.opened || d.firstForager !== null)) {
+    const q = hQuietSides(w);
+    L.push(`Directions: today my foragers go out along ${d.openDirs.length} of my ${w.trails.length} habitual directions` + (q.length ? `, and hardly any go ${q.map(i => H_COMPASS[i]).join(" or ")} of the nest (${q.map(i => "the " + H_SIDES[i]).join(" and ")} of the picture)` : "") + ". Which directions I use changes from day to day.");
+  }
   L.push(`Seeds brought home: ${d.seeds} today, ${w.delivered} since I began.`);
   const hu = hunger(), days = w.pantry / Math.max(1e-9, c.ants * p.eatPerAntPerDay * w.appetite);
   L.push(`Hunger: ${hu.word}. The pantry is ${Math.round(hu.f * 100)}% full` + (c.ants ? `, enough for about ${days > 60 ? Math.round(days / 30) + " months" : Math.round(days) + " days"}.` : ".") +
