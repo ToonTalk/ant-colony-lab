@@ -132,6 +132,19 @@ Added 1 December, step thirteen. Ken asked whether the queen should look differe
 
 **What is drawn.** The queen's room is a still picture with a dashed edge. The queen is the worker's picture, 1.15 times as long, with the thorax drawn 1.5 times as wide and the gaster 1.5 times as large (`QUEEN` in `src/harvester-page.js`); the measurements give a thorax 1.3 to 1.7 times a worker's. Eggs, larvae and pupae are drawn each in its own heap with its name, as described above, and two or three workers with them. That the three ages lie in one room with the queen is the picture's shorthand: in dug-up nests the larger larvae and the pupae were in other chambers.
 
+## Sizes, for the life-size view
+
+Added 2 December, step nineteen, before the nest was drawn to scale. The engine uses none of these.
+
+| What | Found | Grade | Source |
+| --- | --- | --- | --- |
+| A worker's length | "a fourth to a half inch", 6 to 13 mm; "usually about 10 mm". The page takes 10 mm for every worker | measured, loosely | Wildermuth & Davis 1931; Mackay & Mackay 2002, by AntWiki |
+| The nest entrance | from "small holes about 1 cm wide, to large flat openings about 2–3 cm wide"; a nest has one to three. The page draws one, 2 cm across. Read by a helper on PMC, not in full by me | measured | Gordon 2025 |
+| The mound | about 1 to 2 m in diameter; pebbles, carried there by the ants, cover from 40% to 100% of it. Read by me from the PDF's text | measured | Sturgis, Greene & Gordon 2011 |
+| How large a pebble is | not found. Drawn 2 to 5 mm | **unchecked** | |
+| How large the seeds are | not found for these ants in the field. Drawn 3 mm | **unchecked** | |
+| Debris | toothpicks, in the experiment; their length is not given. Drawn 65 mm | **unchecked** | Gordon 1986 |
+
 ## The order of tasks in an ant's life
 
 - **The usual account:** brood care first, without leaving the nest; then nest maintenance; then patrolling; then foraging; all within about a year. (Ingram et al. 2016, stated in its introduction)

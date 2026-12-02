@@ -1189,7 +1189,7 @@ await test("a small AI (Gemini Nano) is given the facts nearest to what was said
     return { all: { letters: all.length, facts: facts(all).length }, refused: calls.filter(c => c.refused).length,
       first: { letters: first.sys.length, facts: facts(first.sys), told: /facts in all, more than can be held in mind at once/.test(first.sys), rule: /doesn't come to mind just now/.test(first.sys), reminder: /copied exactly from that line/.test(first.prompt.slice(-400)) },
       second: { facts: facts(second.sys) }, n1, n2, lab: { whole: lab.whole, letters: lab.cut.length, trip: /A foraging trip lasts 13 minutes/.test(lab.cut), told: /nearest to what was just said/.test(lab.cut) }, classic };`);
-  assert(s.all.facts === 161 && s.all.letters / 3.9 > 9216, "with every fact her instructions should be more than the small AI can read: " + JSON.stringify(s.all));
+  assert(s.all.facts === 166 && s.all.letters / 3.9 > 9216, "with every fact her instructions should be more than the small AI can read: " + JSON.stringify(s.all));
   assert(s.refused === 0, "nothing too large should have been sent");
   assert(s.first.facts.length >= 6 && s.first.facts.length <= 16 && s.first.letters / 3.4 < 9216 - 1100, "she should be given a few facts that fit: " + JSON.stringify([s.first.facts.length, s.first.letters]));
   assert(s.first.facts.some(l => /A colony lives as long as its queen does/.test(l)) && s.first.facts.some(l => /A colony has one queen/.test(l)), "the facts about the queen should be among them: " + s.first.facts.map(l => l.slice(2, 40)).join(" | "));
@@ -1510,6 +1510,126 @@ await test("harvester ants: every ant is shown to start with; if the page runs s
   assert(s.asked2 && !s.took.shown && s.took.scale === 5 && s.took.ants < 200 && s.took.standIn === 5 && s.took.stored === "5" && s.took.pressed === "true" && !s.five, "taking the offer: " + JSON.stringify([s.asked2, s.took, s.five]));
   assert(next === 5, "the next visit should start with what was chosen: " + next);
   return `${s.ants} ants to start with; at ten pictures a second the page offered one ant for five, and then showed ${s.took.ants}`;
+});
+
+await test("harvester ants: Life size shows the same ground with every ant as small as it really is; the picture can be brought closer and moved, an ant followed, and the map comes back as it was", async () => {
+  const s = await run(`
+    $("e-harvester").click(); await new Promise(r => setTimeout(r, 150));
+    const w = colony.world, near = (a, b, by = 1e-6) => Math.abs(a - b) <= by, box = el => el.getBoundingClientRect(), seen = el => el.style.display !== "none" && box(el).width > 0;
+    hSpeed = 60; paused = false; let n = 0; while (w.clock < 7.5 * 3600 && n++ < 6000) stepHarvester(2);
+    paused = true; hSpeed = 10; hShowSpeed(); hSync(); render();
+    const cv = $("world"), r = box(cv), ev = (t, x, y, more = {}) => { const e = new PointerEvent(t, { clientX: r.left + x, clientY: r.top + y, pointerType: "mouse", pointerId: 1, button: 0, bubbles: true, cancelable: true, ...more }); cv.dispatchEvent(e); return e; };
+    const far = w.ants.find(a => w.isOut(a) && Math.hypot(a.x, a.y) > 1.2 && Math.abs(a.x) < 3 && Math.abs(a.y) < 3);
+    const onMap = () => { const out = w.ants.filter(a => w.isOut(a) && a.view && !a.view.hidden); return out.length > 20 && out.every(a => near(a.view.x, colony.W / 2 + a.x * colony.ppm, 0.01) && near(a.view.y, colony.H / 2 - a.y * colony.ppm, 0.01)); };
+    const before = { onMap: onMap(), size: colony.sizeMul, tool, panel: seen($("lf")), look: seen($("tool-look")), button: seen($("v-life")), body: H_BODY_PX * SPRITE_K * colony.sizeMul, real: w.p.antLength * colony.ppm };
+
+    // coming in: the picture closes on the nest until an ant is as large as it was, and now that is its true size
+    $("v-life").click(); render();
+    const life = { on: hCam.life, pressed: $("v-life").getAttribute("aria-pressed") + "/" + $("v-ground").getAttribute("aria-pressed"), z: hCam.z, at: [hCam.x, hCam.y], size: colony.sizeMul, tool, speed: hSpeed, tip: $("tip").textContent,
+      body: H_BODY_PX * SPRITE_K * colony.sizeMul, real: w.p.antLength * hK(), across: $("lf-across").textContent, acrossOK: near(parseFloat($("lf-across").textContent), colony.W / hK() * 100, 0.6),
+      rule: $("lf-rule-n").textContent, ruleOK: near(parseFloat($("lf-rule").style.width), parseFloat($("lf-rule-n").textContent) / 100 * hK(), 0.5), panel: seen($("lf")), look: seen($("tool-look")), sizeOff: $("n-size").disabled,
+      inside: box($("lf")).right <= r.right && box($("lf")).left >= r.left, tips: ["v-life", "lf-in", "lf-out", "lf-nest", "lf-all", "lf-mini", "tool-look"].every(id => $(id).title.length > 10),
+      hole: w.p.entranceWide * hK(), seed: w.p.seedLength * hK() };
+
+    // the wheel brings the picture closer and the ground under the pointer stays where it is
+    const px = 200, py = 150, wx = hMX(px), wy = hMY(py), z0 = hCam.z;
+    const we = new WheelEvent("wheel", { clientX: r.left + px, clientY: r.top + py, deltaY: -200, bubbles: true, cancelable: true }); cv.dispatchEvent(we);
+    const wheel = { closer: hCam.z > z0 * 1.2, held: near(hMX(px), wx, 1e-9) && near(hMY(py), wy, 1e-9), stopped: we.defaultPrevented, size: near(H_BODY_PX * SPRITE_K * colony.sizeMul, w.p.antLength * hK(), 1e-6) };
+
+    // a drag with the Look tool moves the ground with the pointer
+    const c0 = [hCam.x, hCam.y], k = hK();
+    ev("pointerdown", 300, 300); ev("pointermove", 320, 310); ev("pointermove", 340, 320); ev("pointerup", 340, 320);
+    const drag = near(hCam.x, c0[0] - 40 / k, 1e-9) && near(hCam.y, c0[1] + 20 / k, 1e-9);
+
+    // a tap on an ant follows it: the picture stays on it as it walks, and says what it is doing
+    hLookAt(far.x, far.y); hSync(); render();
+    ev("pointerdown", far.view.x, far.view.y); ev("pointerup", far.view.x, far.view.y);
+    const picked = hCam.follow === far; hSpeed = 2; for (let i = 0; i < 40; i++) stepHarvester(0.5); hSync(); render(); await new Promise(r => setTimeout(r, 600)); render();
+    const follow = { picked, moved: Math.hypot(far.x - c0[0], far.y - c0[1]) > 0.01, kept: !w.isOut(far) || (near(hCam.x, far.x, 1e-9) && near(hCam.y, far.y, 1e-9)), middle: !w.isOut(far) || (near(far.view.x, colony.W / 2, 0.5) && near(far.view.y, colony.H / 2, 0.5)), words: $("tip").textContent };
+    // and a tap on bare ground lets it go
+    const free = [[40, colony.H - 40], [colony.W - 40, 40], [40, 40], [colony.W - 40, colony.H - 40]].find(([x, y]) => !w.ants.some(a => a.view && !a.view.hidden && Math.hypot(a.view.x - x, a.view.y - y) < 60));
+    ev("pointerdown", free[0], free[1]); ev("pointerup", free[0], free[1]); follow.let = hCam.follow === null;
+
+    // as close as it goes, as far as it goes, and never past the edge of the ground
+    hZoomBy(1e6); const closest = { z: near(hCam.z, hLifeZMax(), 1e-9), body: w.p.antLength * hK(), in: $("lf-in").disabled, says: $("lf-says").textContent };
+    hPanBy(-1e7, -1e7); const corner = { left: hMX(0), top: hMY(0), edge: [-w.w / 2, w.h / 2] };
+    hZoomBy(1e-6); render(); const whole = { z: hCam.z, at: [hCam.x, hCam.y], out: $("lf-out").disabled, says: $("lf-says").textContent, body: w.p.antLength * hK(), across: $("lf-across").textContent, left: hMX(0), right: hMX(colony.W) };
+
+    // the panel: Nest, All of it, the small map; and the keys
+    $("lf-nest").click(); const nest = { z: near(hCam.z, hLifeZ0(), 1e-9), at: [hCam.x, hCam.y] };
+    const mb = box($("lf-mini")); $("lf-mini").dispatchEvent(new PointerEvent("pointerdown", { clientX: mb.left + mb.width * 0.25, clientY: mb.top + mb.height * 0.5, pointerId: 3, bubbles: true, cancelable: true }));
+    const mini = { x: hCam.x, want: -0.25 * colony.W / colony.ppm, y: hCam.y };
+    $("lf-all").click(); const all = { z: hCam.z, at: [hCam.x, hCam.y] };
+    $("lf-nest").click(); $("lf-in").focus();
+    const key = k => $("lf-in").dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+    const kz = hCam.z; key("+"); const plus = hCam.z / kz; key("-"); const minus = hCam.z / kz; key("ArrowRight"); const right = hCam.x * hK(); key("ArrowUp"); const up = hCam.y * hK(); key("0"); const home = [hCam.x, hCam.y];
+    const keys = { plus, minus, right, up, step: Math.min(colony.W, colony.H) / 5, home };
+
+    // the other tools work through the camera: seeds land where the pointer is, the right button drags the ground, two fingers pinch it
+    hLookAt(2, 1); $("tool-crumb").click(); render();
+    const s0 = w.seeds.length, tx = hMX(260), ty = hMY(240);
+    ev("pointerdown", 260, 240); ev("pointerup", 260, 240); hSync();
+    const fresh = w.seeds.slice(s0), seeds = { n: fresh.length, near: fresh.every(q => Math.hypot(q.x - tx, q.y - ty) < 0.05 * Math.sqrt(fresh.length) + 1e-6), drawn: fresh.length && colony.crumbs.length >= fresh.length };
+    const s1 = w.seeds.length, c1 = [hCam.x, hCam.y];
+    ev("pointerdown", 300, 300, { button: 2, buttons: 2 }); ev("pointermove", 330, 300, { button: -1, buttons: 2 }); ev("pointerup", 330, 300, { button: 2 });
+    const rightDrag = { moved: near(hCam.x, c1[0] - 30 / hK(), 1e-9), seeds: w.seeds.length - s1, tool };
+    const z1 = hCam.z, mid = [hMX(250), hMY(300)], t = { pointerType: "touch" };
+    ev("pointerdown", 200, 300, { ...t, pointerId: 11 }); ev("pointerdown", 300, 300, { ...t, pointerId: 12 }); ev("pointermove", 400, 300, { ...t, pointerId: 12 });
+    const pinch = { by: hCam.z / z1, held: near(hMX(300), mid[0], 1e-9) && near(hMY(300), mid[1], 1e-9) };
+    ev("pointerup", 400, 300, { ...t, pointerId: 12 }); ev("pointerup", 200, 300, { ...t, pointerId: 11 }); pinch.seeds = w.seeds.length - s1;
+    // on the mound a drop is refused, with a reason
+    hLookAt(0, 0); const s2 = w.seeds.length; ev("pointerdown", colony.W / 2 + 30, colony.H / 2); ev("pointerup", colony.W / 2 + 30, colony.H / 2); const mound = { seeds: w.seeds.length - s2, tip: $("tip").textContent };
+
+    // Paths, close up: each ant draws the last stretch of its own path, in place of the map's sheet
+    $("lf-nest").click(); $("c-paths").click(); hSpeed = 2;
+    for (let i = 0; i < 80; i++) { stepHarvester(0.5); hSync(); netFrame(); } render(); hLifeSays();
+    const walkers = w.ants.filter(a => w.isOut(a) && a.view && a.view.tail && a.view.tail.length >= 8), one = walkers[0], tl = one ? one.view.tail : [];
+    const tails = { n: walkers.length, share: hTailsShare(), at: one ? Math.hypot(tl.at(-2) - one.x, tl.at(-1) - one.y) : 9, most: Math.max(0, ...walkers.map(a => a.view.tail.length)), says: $("lf-says").textContent };
+    $("lf-all").click(); tails.far = hTailsShare(); tails.farSays = $("lf-says").textContent; $("c-paths").click(); $("lf-nest").click(); hLifeSays(); tails.off = $("lf-says").textContent;
+
+    // if the pictures come slowly it offers the map, once
+    $("tool-look").click(); paused = false; hSlow.askedLife = false; const offer = () => seen($("slow"));
+    for (let i = 0; i < 600; i++) hSlowWatch(1 / 60); const quick = offer();
+    for (let i = 0; i < 110; i++) hSlowWatch(0.1); const slow = { quick, shown: offer(), words: $("slow-body").textContent, yes: $("slow-five").textContent, no: $("slow-keep").textContent };
+    $("slow-keep").click(); for (let i = 0; i < 200; i++) hSlowWatch(0.1); slow.again = offer(); slow.stayed = hCam.life;
+    hSlow.askedLife = false; for (let i = 0; i < 110; i++) hSlowWatch(0.1); $("slow-five").click(); slow.took = { shown: offer(), life: hCam.life, pressed: $("v-ground").getAttribute("aria-pressed") };
+    paused = true;
+
+    // back on the map everything is as it was; and the lab is given the map whatever was being looked at
+    const back0 = { z: hCam.z, size: colony.sizeMul, tool, speed: hSpeed, panel: seen($("lf")), look: seen($("tool-look")), sizeOff: $("n-size").disabled, onMap: (hSync(), onMap()) };
+    $("v-life").click(); hZoomBy(2); hCamHold(true); const heldCam = { life: hCam.life, z: hCam.z }; hCamHold(false); const freed = { life: hCam.life, z: hCam.z > 2 };
+    $("v-nest").click(); const inNest = { panel: seen($("lf")), pressed: $("v-nest").getAttribute("aria-pressed") + "/" + $("v-life").getAttribute("aria-pressed") };
+    $("v-ground").click(); const back = { life: hCam.life, size: colony.sizeMul, onMap: (hSync(), onMap()) };
+    // the playground's ants have no such view
+    $("e-classic").click(); await new Promise(r => setTimeout(r, 150)); setView("life");
+    const classic = { button: seen($("v-life")), life: hCam.life, panel: seen($("lf")), look: seen($("tool-look")) };
+    return { before, life, wheel, drag, follow, closest, corner, whole, nest, mini, all, keys, seeds, rightDrag, pinch, mound, tails, slow, back0, heldCam, freed, inNest, back, classic };`);
+  const j = JSON.stringify;
+  assert(s.before.onMap && s.before.size === 0.4 && !s.before.panel && !s.before.look && s.before.button && s.before.body / s.before.real > 15, "on the map an ant is where the map puts it, many times life size: " + j(s.before));
+  assert(s.life.on && s.life.pressed === "true/false" && s.life.at.join() === "0,0" && Math.abs(s.life.size - 0.4) < 1e-9 && Math.abs(s.life.body - s.life.real) < 1e-6 && Math.abs(s.life.body - s.before.body) < 1e-6, "coming in, an ant should look as large as it did and be true to the ground: " + j(s.life));
+  assert(s.life.tool === "look" && s.life.speed === 2 && /^The ants are now as small as they really are on this ground\..* The clock is slowed to 2×\.$/.test(s.life.tip), "the Look tool, a slower clock, and words that say so: " + j([s.life.tool, s.life.speed, s.life.tip]));
+  assert(s.life.acrossOK && / cm across$/.test(s.life.across) && s.life.ruleOK && s.life.panel && s.life.look && s.life.sizeOff && s.life.inside && s.life.tips, "the panel: " + j(s.life));
+  assert(s.life.hole > s.life.body && s.life.hole < 3 * s.life.body && s.life.seed < s.life.body / 2, "the entrance is a hole an ant or two wide and a seed is smaller than an ant: " + j([s.life.hole, s.life.seed, s.life.body]));
+  assert(s.wheel.closer && s.wheel.held && s.wheel.stopped && s.wheel.size, "the wheel: " + j(s.wheel));
+  assert(s.drag, "a drag with the Look tool should move the ground with the pointer");
+  assert(s.follow.picked && s.follow.moved && s.follow.kept && s.follow.middle && /^Following a forager|^Following a /.test(s.follow.words) && /Tap the ground to let it go\.$/.test(s.follow.words) && s.follow.let, "following an ant: " + j(s.follow));
+  assert(s.closest.z && s.closest.body > 90 && s.closest.body < 110 && s.closest.in, "closest, an ant is about a hundred pixels long: " + j(s.closest));
+  assert(Math.abs(s.corner.left - s.corner.edge[0]) < 1e-6 && Math.abs(s.corner.top - s.corner.edge[1]) < 1e-6, "the picture should stop at the edge of the ground: " + j(s.corner));
+  assert(s.whole.z === 1 && s.whole.at.join() === "0,0" && s.whole.out && /specks/.test(s.whole.says) && s.whole.body < 1.5 && / m across$/.test(s.whole.across), "all of the ground, with the ants as specks: " + j(s.whole));
+  assert(s.nest.z && s.nest.at.join() === "0,0" && Math.abs(s.mini.x - s.mini.want) < 0.02 && Math.abs(s.mini.y) < 0.02 && s.all.z === 1, "Nest, the small map and All of it: " + j([s.nest, s.mini, s.all]));
+  assert(Math.abs(s.keys.plus - 1.5) < 1e-6 && Math.abs(s.keys.minus - 1) < 1e-6 && Math.abs(s.keys.right - s.keys.step) < 1e-3 && Math.abs(s.keys.up - s.keys.step) < 1e-3 && s.keys.home.join() === "0,0", "the keys: " + j(s.keys));
+  assert(s.seeds.n > 0 && s.seeds.near && s.seeds.drawn, "seeds should land where the pointer is: " + j(s.seeds));
+  assert(s.rightDrag.moved && s.rightDrag.seeds === 0 && s.rightDrag.tool === "crumb", "the right button should drag the ground and drop nothing: " + j(s.rightDrag));
+  assert(Math.abs(s.pinch.by - 2) < 1e-6 && s.pinch.held && s.pinch.seeds === 0, "two fingers moving apart should bring the picture closer, keep the ground between them, and drop nothing: " + j(s.pinch));
+  assert(s.mound.seeds === 0 && /nest mound/.test(s.mound.tip), "no seeds on the mound: " + j(s.mound));
+  assert(s.tails.n > 3 && s.tails.share === 1 && s.tails.at < 0.0061 && s.tails.most <= 400 && /^Each ant draws the last meter of its path here\./.test(s.tails.says) && s.tails.far === 0 && /specks/.test(s.tails.farSays) && s.tails.off === "", "Paths close up should be each ant's own last meter: " + j(s.tails));
+  assert(!s.slow.quick && s.slow.shown && /^At life size this computer is drawing only about 10 pictures a second\. The map, where the ants are drawn about twenty times life size, is less work\.$/.test(s.slow.words) && s.slow.yes === "Go back to the map" && s.slow.no === "Stay at life size", "the offer when slow: " + j(s.slow));
+  assert(!s.slow.again && s.slow.stayed && !s.slow.took.shown && !s.slow.took.life && s.slow.took.pressed === "true", "staying, and going back: " + j(s.slow));
+  assert(s.back0.z === 1 && s.back0.size === 0.4 && s.back0.tool === "crumb" && s.back0.speed === 10 && !s.back0.panel && !s.back0.look && !s.back0.sizeOff && s.back0.onMap, "the map should come back as it was: " + j(s.back0));
+  assert(!s.heldCam.life && s.heldCam.z === 1 && s.freed.life && s.freed.z, "the lab should be given the map, and the view come back after: " + j([s.heldCam, s.freed]));
+  assert(!s.inNest.panel && s.inNest.pressed === "true/false" && !s.back.life && s.back.size === 0.4 && s.back.onMap, "Inside the nest and back: " + j([s.inNest, s.back]));
+  assert(!s.classic.button && !s.classic.life && !s.classic.panel && !s.classic.look, "the playground's ants have no life-size view: " + j(s.classic));
+  return `coming in, ${s.life.across}, an ant ${s.life.body.toFixed(1)} pixels long as on the map; closest ${Math.round(s.closest.body)} pixels; from far off ${s.whole.across}, an ant ${s.whole.body.toFixed(2)} of a pixel`;
 });
 
 await page.close();

@@ -63,6 +63,27 @@ h1 em { font-style: normal; color: var(--ant); }
    Lead needs every direction, and full screen has nothing to scroll, so those take all gestures. */
 #world { display: block; width: 100%; height: clamp(360px, 66vh, 720px); cursor: crosshair; touch-action: pan-y; }
 #world.lead { touch-action: none; cursor: grab; }
+#world.life { touch-action: none; }
+/* life size: where you are looking, on the picture so that it is there in full screen too */
+.lifebox { position: absolute; right: 12px; top: 12px; width: 148px; display: grid; gap: 6px; padding: 8px; border-radius: 12px; background: rgba(26, 21, 17, .8); color: #f3e7d3; font-family: var(--mono); font-size: 11.5px; backdrop-filter: blur(6px); }
+.lifebox canvas { display: block; width: 132px; height: 88px; justify-self: center; border-radius: 6px; cursor: crosshair; touch-action: none; }
+.lifebox .lf-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.lifebox .lf-row > span { color: #f0b85a; font-weight: 600; text-align: center; flex: 1; }
+.lifebox button { all: unset; cursor: pointer; box-sizing: border-box; min-width: 24px; height: 24px; padding: 0 8px; display: grid; place-items: center; border-radius: 999px; background: rgba(243, 231, 211, .16); color: #f3e7d3; font-size: 12px; line-height: 1; }
+.lifebox button.round { padding: 0; width: 24px; font-size: 16px; }
+.lifebox button[disabled] { opacity: .35; cursor: default; }
+.lifebox button:focus-visible { outline: 2px solid #f3e7d3; outline-offset: 2px; }
+.lifebox .lf-bar { display: flex; align-items: center; gap: 6px; }
+.lifebox .lf-bar i { display: block; height: 6px; border: 1.5px solid #f3e7d3; border-top: 0; box-sizing: border-box; }
+.lifebox .lf-says { color: #f0b85a; line-height: 1.3; } .lifebox .lf-says:empty { display: none; }
+@media (max-width: 640px) {
+  .lifebox { right: 8px; top: 180px; width: auto; max-width: calc(100% - 16px); grid-template-columns: auto auto; gap: 4px 8px; align-items: center; padding: 5px 6px; font-size: 10.5px; }
+  .lifebox canvas { display: none; }
+  .lifebox .lf-zoom { grid-area: 1 / 1; } .lifebox .lf-go { grid-area: 1 / 2; }
+  .lifebox .lf-zoom > span { white-space: nowrap; min-width: 76px; }
+  .lifebox .lf-bar { grid-area: 2 / 1 / 3 / 3; } .lifebox .lf-says { grid-area: 3 / 1 / 4 / 3; width: 0; min-width: 100%; }
+  .lifebox button { padding: 0 6px; font-size: 11px; }
+}
 .colony-row.full #world { touch-action: none; }
 .tip { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); font-size: 13px; color: #f3e7d3; background: rgba(26, 21, 17, .6); padding: 4px 12px; border-radius: 999px; pointer-events: none; white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 24px); border-radius: 14px; }      /* a long line of words goes onto a second line: until 2 December 2026 its end was cut off on all but phones */
 @media (max-width: 640px) { .tip { border-radius: 12px; font-size: 12px; } }
@@ -150,6 +171,8 @@ h1 em { font-style: normal; color: var(--ant); }
 .a-pad button { all: unset; cursor: pointer; width: 54px; height: 54px; display: grid; place-items: center; font-size: 22px; border-radius: 50%; background: rgba(26, 21, 17, .8); color: #f3e7d3; touch-action: none; user-select: none; -webkit-user-select: none; }
 .a-toast { position: absolute; left: 50%; top: 158px; transform: translateX(-50%); background: #f3e7d3; color: #1a1511; border-radius: 999px; padding: 7px 16px; font-weight: 700; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: calc(100% - 24px); text-align: center; }
 .a-toast.show { opacity: 1; }
+@media (max-width: 430px) { .views .wide { display: none; } }
+@media (max-width: 340px) { .views button { padding: 5px 7px !important; } }
 @media (max-width: 640px) { .views button { padding: 5px 10px; font-size: 12.5px; } .antbar .a-hint, .a-home .a-guess { display: none; } .antbar p { font-size: 14px; } }
 /* Be an ant on a phone: the words and buttons go under the picture and not over it, and the colony's counts, which
    are not an ant's business, are put away. In full screen there is nowhere under the picture, so the bar stays on it. */
@@ -413,8 +436,9 @@ table.mini th { position: sticky; top: 0; background: var(--burrow); font-weight
       <div class="hud" id="hud">
         <div class="hud-row views" id="views" role="group" aria-label="What to look at">
           <button id="v-ground" type="button" aria-pressed="true" title="The colony's ground, seen from above">Ground</button>
+          <button id="v-life" class="harvester-only" type="button" aria-pressed="false" title="The same ground with the ants as small as they really are on it. Drag to move about, and roll the wheel or pinch to come closer.">Life size</button>
           <button id="b-be" type="button" aria-pressed="false" title="Choose an ant and see the world from the ground beside it">Be an ant</button>
-          <button id="v-nest" class="harvester-only" type="button" aria-pressed="false" title="The nest cut open, like an ant farm: who is waiting inside, and why they go out">Inside the nest</button>
+          <button id="v-nest" class="harvester-only" type="button" aria-pressed="false" title="The nest cut open, like an ant farm: who is waiting inside, and why they go out">Inside<span class="wide"> the nest</span></button>
         </div>
         <div class="hud-row">
           <span class="pill">ants <b id="hud-ants">40</b></span>
@@ -463,6 +487,13 @@ table.mini th { position: sticky; top: 0; background: var(--burrow); font-weight
         <div class="body" id="slow-body"></div>
         <div class="plea-row"><button class="btn" id="slow-five" type="button">Switch to one ant for five</button><button class="linkish" id="slow-keep" type="button">Keep every ant</button></div>
       </div>
+      <div class="lifebox harvester-only" id="lf" style="display:none" role="group" aria-label="Life size: where you are looking">
+        <canvas id="lf-mini" width="148" height="88" role="img" aria-label="The whole ground. The frame is what the picture shows. Tap to look somewhere else." title="The whole ground. The frame is what the picture shows. Tap or drag to look somewhere else."></canvas>
+        <div class="lf-row lf-zoom"><button class="round" id="lf-out" type="button" aria-label="Go back: show more ground" title="Go back: show more ground (-)">&minus;</button><span id="lf-across" aria-live="polite"></span><button class="round" id="lf-in" type="button" aria-label="Come closer" title="Come closer (+)">+</button></div>
+        <div class="lf-bar" title="A rule to measure by: this much of the picture is this much ground"><i id="lf-rule"></i><span id="lf-rule-n"></span></div>
+        <div class="lf-row lf-go"><button id="lf-nest" type="button" title="Look at the nest entrance (0)">Nest</button><button id="lf-all" type="button" title="Show the whole ground, with the ants as small as they really are on it">All of it</button></div>
+        <div class="lf-says" id="lf-says" role="status"></div>
+      </div>
       <div class="a-toast" id="a-toast" role="status"></div>
       <div class="a-choose" id="a-choose" style="display:none">
         <p>Tap a ringed ant on the map to go down beside it.</p>
@@ -492,6 +523,8 @@ table.mini th { position: sticky; top: 0; background: var(--burrow); font-weight
         <span id="b-full-label">Full screen</span></button>
       <div class="tip" id="tip" aria-live="polite">Tap the ground to drop a crumb, or drag to sprinkle a line of them</div>
       <div class="toolbar" role="group" aria-label="Tool">
+        <button id="tool-look" class="harvester-only" aria-pressed="false" style="display:none" title="Drag to move over the ground. Tap an ant to follow it.">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-2.5 2.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg><span>Look</span></button>
         <button id="tool-crumb" aria-pressed="true" title="Click the ground to drop a crumb">
           <svg class="classic-only" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14c-1-4 2-8 6-8 3 0 4 2 6 2 2 1 3 3 2 6-1 4-5 5-8 5s-5-2-6-5z" fill="#d9a85b" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="11" r="1" fill="currentColor"/><circle cx="14" cy="14" r="1" fill="currentColor"/></svg><span class="classic-only">Crumb</span>
           <svg class="harvester-only" viewBox="0 0 24 24" aria-hidden="true" fill="#d9a85b" stroke="currentColor" stroke-width="1.3"><ellipse cx="8" cy="9" rx="3.4" ry="2.2" transform="rotate(-28 8 9)"/><ellipse cx="16" cy="8.5" rx="3.4" ry="2.2" transform="rotate(22 16 8.5)"/><ellipse cx="12" cy="16" rx="3.4" ry="2.2" transform="rotate(-8 12 16)"/></svg><span class="harvester-only">Seeds</span></button>
@@ -1049,6 +1082,7 @@ const Harvester = (() => {
     gordon1991: { cite: "Gordon 1991", title: "Behavioral flexibility and the foraging ecology of seed-eating ants. American Naturalist 138: 379", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1991Foraging.pdf" },
     gordon1993: { cite: "Gordon 1993", title: "The spatial scale of seed collection by harvester ants. Oecologia 95: 479", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1993.pdf" },
     gordon1992: { cite: "Gordon 1992", title: "How colony growth affects forager intrusion between neighboring harvester ant colonies. Behavioral Ecology and Sociobiology 31: 417", link: "https://web.stanford.edu/~dmgordon/previous/Gordon1992Growth.pdf" },
+    sturgis2011: { cite: "Sturgis et al. 2011", title: "Hydrocarbons on harvester ant (Pogonomyrmex barbatus) middens guide foragers to the nest. Journal of Chemical Ecology", link: "https://doi.org/10.1007/s10886-011-9947-y" },
     wildermuth1931: { cite: "Wildermuth & Davis 1931", title: "The red harvester ant and how to subdue it. USDA Farmers' Bulletin 1668", link: "https://archive.org/details/redharvesteranth00wild" },
     johnson1998: { cite: "Johnson 1998", title: "Foundress survival and brood production in the desert seed-harvester ants Pogonomyrmex rugosus and P. barbatus. Insectes Sociaux 45: 255", link: "https://doi.org/10.1007/s000400050086" },
     price1987: { cite: "Price & Reichman 1987", title: "Distribution of seeds in Sonoran Desert soils: implications for heteromyid rodent foraging. Ecology 68: 1797", link: "https://www.jstor.org/stable/1939871" },
@@ -1215,6 +1249,11 @@ const Harvester = (() => {
     // things that disturb the colony
     { id: "debrisLoads", value: 40, unit: "pieces", grade: D, set: true, says: "A dump of debris is 40 pieces here, standing for the 200 toothpicks of the experiment.", sources: ["gordon1986"] },
     { id: "moundEdge", value: 0.5, unit: "m", grade: D, set: true, says: "Debris is carried to the edge of the mound, taken as half a meter from the entrance: a grown colony's mound is about a meter across.", sources: ["gordon1986", "gordon2025"] },
+    { id: "antLength", value: 0.01, unit: "m", grade: M, set: true, says: "A worker is about a centimeter from head to tail: \"a fourth to a half inch\", which is 6 to 13 mm. The page takes 10 mm for every worker. On the map an ant is drawn about twenty times larger than that for the ground it walks on, or it could not be seen. The Life size view draws it true to the ground.", sources: ["wildermuth1931"] },
+    { id: "entranceWide", value: 0.02, unit: "m", grade: M, set: true, says: "The nest entrance is a hole from about 1 cm wide to a flat opening 2 to 3 cm wide, and a nest has one to three of them. At life size the page draws one, 2 cm across.", sources: ["gordon2025"] },
+    { id: "moundCover", value: true, unit: "", grade: M, says: "The mound is flat and round, 1 to 2 m across, and usually covered with small pebbles that the ants have carried there: from 40% of its surface to all of it, the rest bare soil. How large the pebbles are was not found, so their size in the life-size picture is a guess.", sources: ["sturgis2011"] },
+    { id: "seedLength", value: 0.003, unit: "m", grade: U, set: true, says: "The size a seed is drawn at life size: 3 mm, about a third of an ant. A guess. The sizes of the seeds these ants carry in the field were not found." },
+    { id: "stickLength", value: 0.065, unit: "m", grade: U, set: true, says: "The size a piece of debris is drawn at life size: 65 mm, an ordinary toothpick. The experiment used toothpicks, and how big they were is not given.", sources: ["gordon1986"] },
     { id: "debrisPull", value: 2, unit: "times", grade: U, set: true, says: "A piece of debris by the entrance is taken up twice as readily as a load from the heap inside. A guess, set so that a dump is cleared in about an hour.", sources: ["gordon1986"] },
     { id: "extraPer", value: 10, unit: "loads", grade: U, set: true, says: "One more ant comes up from inside into nest maintenance for every 10 loads of urgent work waiting: debris by the entrance, or silt after rain. That the extra workers come from inside is measured; how many come is a guess. From the next sunrise, if the work is done, they rest inside again and are not shown; in the field, extra workers were still about the next day when there was a new disturbance.", sources: ["gordon1989"] },
     { id: "extraMost", value: 12, unit: "ants", grade: U, set: true, says: "At most as many extra nest maintenance workers come up as there usually are. A guess." },
@@ -3060,7 +3099,8 @@ function drawCrumb(g, c) {
 // The Science lab draws its replays with this too, on its own ground and scent picture.
 function drawColony(g, gr, tc, tx, ti, trails) {
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-  g.drawImage(gr, 0, 0, colony.W, colony.H);
+  const life = colony.kind === "harvester" && hCam.life;       // the same ground through a camera: see src/harvester-life.js
+  if (life) hLifeGround(g); else g.drawImage(gr, 0, 0, colony.W, colony.H);
 
   if (trails) {
     const d = ti.data;
@@ -3069,7 +3109,10 @@ function drawColony(g, gr, tc, tx, ti, trails) {
       d[i * 4] = 255; d[i * 4 + 1] = 196; d[i * 4 + 2] = 92; d[i * 4 + 3] = v * 120;
     }
     tx.putImageData(ti, 0, 0);
-    if (colony.kind === "harvester") {       // its scent grid is in meters, with north up
+    if (life) {                              // the scent grid, where the camera puts it
+      g.save(); g.translate(hX(-colony.world.w / 2), hY(-colony.world.h / 2)); g.scale(hCam.z, -hCam.z);
+      g.drawImage(tc, 0, 0, colony.gw * colony.cell, colony.gh * colony.cell); g.restore();
+    } else if (colony.kind === "harvester") {       // its scent grid is in meters, with north up
       g.save(); g.translate(0, colony.H / 2 + colony.world.h / 2 * colony.ppm); g.scale(1, -1);
       g.drawImage(tc, 0, 0, colony.gw * colony.cell, colony.gh * colony.cell); g.restore();
     } else g.drawImage(tc, 0, 0, colony.gw * GRID, colony.gh * GRID);
@@ -3087,9 +3130,15 @@ function drawColony(g, gr, tc, tx, ti, trails) {
   }
   // newborns grow to full size as they leave the nest
   const grow = a => a.born === undefined ? 1 : Math.min(1, 0.35 + (colony.simTime - a.born) / 0.9);
-  for (const a of colony.ants) if (!a.hidden) drawShadow(g, a.x, a.y, a.dir, s * grow(a));
+  // At life size an ant out of the picture is not drawn, and from far off, where its picture would be a few pixels of
+  // mush, it is a dark speck kept just large enough to see.
+  const edge = TILE * s, speck = life && edge < 15 ? Math.max(1.6, edge * 0.3) : 0;
+  const off = a => life && (a.x < -edge || a.x > colony.W + edge || a.y < -edge || a.y > colony.H + edge);
+  if (!speck) for (const a of colony.ants) if (!a.hidden && !off(a)) drawShadow(g, a.x, a.y, a.dir, s * grow(a));
+  if (speck) g.fillStyle = "#4a1a0c";
   for (const a of colony.ants) {
     if (a.hidden) continue;              // inside the nest
+    if (life && (speck || off(a))) { if (a.carrying) carrying++; if (speck && !off(a)) g.fillRect(a.x - speck / 2, a.y - speck / 2, speck, speck); continue; }
     drawAnt(g, antPic(), a.x, a.y, a.dir, Math.floor(a.walked / stride) % 8, s * grow(a), a.carrying);
     if (a.load) drawLoad(g, a.x, a.y, a.dir, ANT_LEN * colony.sizeMul, a.load);
     if (a.carrying) carrying++;
@@ -3110,6 +3159,7 @@ function render() {
   const hv = colony.kind === "harvester";
   const carrying = hv ? drawColony(g, ground, colony.tc, colony.tx, colony.ti, showTrails) : drawColony(g, ground, trailCanvas, tctx, trailImg, showTrails);
   if (hv) renderHarvester(g);
+  if (hv && hCam.life) hLifeOver(g);
   if (ant3d.choosing) a3Rings(g);
   const s = antScale();
   if (tool === "spider" && snout.over && !pointer.down && !colony.spiders.length) {   // where the spider will land
@@ -3326,6 +3376,7 @@ const CURSORS = {
   crumb: "crosshair",          // replaced by the pile picture once the sheets have loaded (crumbCursor)
   lead: "grab",
   leadDown: "grabbing",
+  look: "grab",
   scare: svgCursor(`<g stroke="#1a1511" stroke-width="4" stroke-linecap="round"><path d="M16 3v6M16 23v6M3 16h6M23 16h6M6.8 6.8l4.2 4.2M21 21l4.2 4.2M6.8 25.2l4.2-4.2M21 11l4.2-4.2"/></g><g stroke="#fff3d6" stroke-width="2" stroke-linecap="round"><path d="M16 3v6M16 23v6M3 16h6M23 16h6M6.8 6.8l4.2 4.2M21 21l4.2 4.2M6.8 25.2l4.2-4.2M21 11l4.2-4.2"/></g><circle cx="16" cy="16" r="2" fill="#f0b85a" stroke="#1a1511"/>`),
   eat: "none",                // the snout is drawn on the canvas instead
 };
@@ -3352,7 +3403,9 @@ function setCursor() {
 }
 function setTool(t) {
   tool = t;
-  for (const k of ["crumb", "lead", "scare", "eat", "spider"]) $("tool-" + k).setAttribute("aria-pressed", String(k === t));
+  if (t === "look" && !hLifeOn()) t = "crumb";       // Look is the life-size view's tool
+  tool = t;
+  for (const k of ["crumb", "lead", "scare", "eat", "spider", "look"]) $("tool-" + k).setAttribute("aria-pressed", String(k === t));
   world.classList.toggle("lead", t === "lead");
   $("tip").textContent = restTip();
   setCursor();
@@ -3366,6 +3419,7 @@ const TOUCH_TIPS = {   // shorter, and they say how to scroll the page
   spider: "Tap to drop a spider, one at a time. It eats three ants, then leaves. Swipe up or down to scroll.",
 };
 const H_TIPS = {
+  look: "Drag to move over the ground. Roll the wheel or pinch to come closer. Tap an ant to follow it.",
   crumb: "Tap to drop a pile of seeds, or drag to sprinkle single ones. In the field, foragers walk right over a pile unless the patrollers found it first; here they take it at any hour.",
   scare: "Tap near ants to scare them; they bolt and drop their seeds",
   eat: "You're the anteater: tap or drag to lick up ants. Try the patrollers, early in the morning.",
@@ -3440,7 +3494,7 @@ $("r-spread").oninput = e => { colony.rules.spread = +e.target.value; showRules(
 $("r-smell").oninput = e => { colony.rules.smell = +e.target.value; showRules(); };
 for (const id of ["r-fade", "r-spread", "r-smell"]) $(id).onchange = noteRules;
 $("r-reset").onclick = () => { Object.assign(colony.rules, RULE_DEFAULTS); showRules(); noteRules(); };
-$("n-size").oninput = e => { colony.sizeMul = +e.target.value; $("o-size").textContent = colony.sizeMul.toFixed(2).replace(/0$/, "") + "×"; };
+$("n-size").oninput = e => { if (hLifeOn()) return; colony.sizeMul = +e.target.value; $("o-size").textContent = colony.sizeMul.toFixed(2).replace(/0$/, "") + "×"; };
 $("c-trails").onchange = e => { showTrails = e.target.checked; };
 $("c-debug").onchange = e => { showDebug = e.target.checked; };
 // Pause and the clock's speed are also on the picture itself, where they can be reached in full screen and from
@@ -3495,9 +3549,11 @@ function localXY(e) { const b = world.getBoundingClientRect(); return { x: e.cli
 // the finger lifts, and a sideways drag acts as soon as it moves. If the browser takes the gesture as a
 // scroll, it sends pointercancel and nothing is dropped.
 let pending = null;
-const scrollable = e => e.pointerType === "touch" && tool !== "lead" && !isFull();
+// At life size a touch waits in the same way, in full screen too, so that a second finger can pinch.
+const scrollable = e => e.pointerType === "touch" && tool !== "lead" && (!isFull() || hLifeOn());
 world.addEventListener("pointerdown", e => {
   const p = localXY(e);
+  if (hLifeDown(e, p)) return;                      // at life size the camera takes a drag, a pinch and the other mouse buttons
   pointer.x = p.x; pointer.y = p.y;
   if (scrollable(e)) { pending = { p, id: e.pointerId }; return; }
   press(p, e);
@@ -3529,6 +3585,7 @@ function dropAt(p, amount) {
 }
 world.addEventListener("pointermove", e => {
   const p = localXY(e);
+  if (hLifeMove(e, p)) { pointer.x = p.x; pointer.y = p.y; return; }
   if (pending && e.pointerId === pending.id) {
     if (Math.hypot(p.x - pending.p.x, p.y - pending.p.y) < 10) return;
     const start = pending.p; pending = null;
@@ -3543,10 +3600,11 @@ const up = () => {
   pointer.down = false; lastDrop = null; endLick(); setCursor();
 };
 world.addEventListener("pointerup", e => {
+  if (hLifeUp(e)) return;
   if (pending && e.pointerId === pending.id) { const start = pending.p; pending = null; press(start, e); }   // a tap
   up();
 });
-world.addEventListener("pointercancel", () => { pending = null; up(); });   // the page scrolled instead
+world.addEventListener("pointercancel", e => { hLifeUp(e); pending = null; up(); });   // the page scrolled instead
 
 // ---------- Aunt Hillary: an AI that speaks for the whole colony ----------
 // What the colony "feels": a plain-words summary of the simulation, sent with every question.
@@ -4512,8 +4570,8 @@ const labLength = x => x.kind !== "harvester" ? `${x.seconds / 60} ${x.seconds =
 let labBusy = false, labStop = false, lab = null;   // lab: the last experiment { a, b, rows, guess, seconds, reps, fixed }
 
 // The lab sets the live colony aside and puts it back afterwards.
-function labSnapshot() { return colony; }
-function labRestore(s) { colony = s; $("hud-home").textContent = colony.delivered; }
+function labSnapshot() { hCamHold(true); return colony; }
+function labRestore(s) { colony = s; hCamHold(false); $("hud-home").textContent = colony.delivered; }
 // a fresh colony for one run: nest in the middle, pantry 70% full, the food in a ring around the nest
 function labSetup(c, seed) {
   colony = makeColony("classic", seed);
@@ -5151,7 +5209,8 @@ function hSetScale(n) {
 // ant shown, two stretches of three seconds in a row at under 20 pictures a second bring up the offer, once a visit.
 const H_SLOW_FPS = 20, hSlow = { t: 0, n: 0, low: 0, wait: 2, asked: false };
 function hSlowWatch(real) {
-  if (hSlow.asked || hScale !== 1 || colony.kind !== "harvester" || paused || document.hidden) { hSlow.t = hSlow.n = hSlow.low = 0; hSlow.wait = 2; return; }
+  const kind = colony.kind !== "harvester" || paused || document.hidden ? null : hCam.life ? "life" : hScale === 1 ? "all" : null;       // what could be given up to make it quicker
+  if (!kind || kind !== hSlow.kind || (kind === "life" ? hSlow.askedLife : hSlow.asked)) { hSlow.t = hSlow.n = hSlow.low = 0; hSlow.wait = 2; hSlow.kind = kind; return; }
   if (real > 2) return;                       // the tab was away
   if (hSlow.wait > 0) { hSlow.wait -= real; return; }      // a new colony takes a moment to get going
   hSlow.t += real; hSlow.n++;
@@ -5162,8 +5221,11 @@ function hSlowWatch(real) {
 }
 // The offer is part of the page, not a dialog of the browser's (a published artifact is not allowed those).
 function hSlowAsk(fps) {
-  hSlow.asked = true;
-  $("slow-body").textContent = `With every ant shown, ${colony.world.ants.length} of them, this computer is drawing only about ${Math.max(1, Math.round(fps))} pictures a second. ` +
+  const life = hSlow.kind === "life"; hSlow.shown = hSlow.kind;
+  if (life) hSlow.askedLife = true; else hSlow.asked = true;
+  $("slow-five").textContent = life ? "Go back to the map" : "Switch to one ant for five"; $("slow-keep").textContent = life ? "Stay at life size" : "Keep every ant";
+  $("slow-body").textContent = life ? `At life size this computer is drawing only about ${Math.max(1, Math.round(fps))} pictures a second. The map, where the ants are drawn about twenty times life size, is less work.`
+    : `With every ant shown, ${colony.world.ants.length} of them, this computer is drawing only about ${Math.max(1, Math.round(fps))} pictures a second. ` +
     "With one ant standing for five real ones there is a fifth of the work to do, and the ants follow the same rules. Switching starts a new colony.";
   $("slow").style.display = "";
   $("slow-five").focus({ preventScroll: true });
@@ -5180,9 +5242,21 @@ function makeHarvester(seed, options = hColonyOptions()) {
     rules: { ...RULE_DEFAULTS }, trail: world.scent, gw: world.sw, gh: world.sh, R: rng(seed),
   };
 }
+// The camera. On the map it shows the whole ground with the nest in the middle (z 1, and nothing here changes what
+// was drawn before there was one). In the life-size view (src/harvester-life.js) it can be moved and brought closer.
+const hCam = { life: false, z: 1, x: 0, y: 0, follow: null };
+const hK = () => colony.ppm * hCam.z;         // pixels to a meter of ground, as now shown
 // meters from the nest (y north) to the screen and back
-const hX = x => colony.W / 2 + x * colony.ppm, hY = y => colony.H / 2 - y * colony.ppm;
-const hMX = px => (px - colony.W / 2) / colony.ppm, hMY = py => (colony.H / 2 - py) / colony.ppm;
+const hX = x => colony.W / 2 + (x - hCam.x) * colony.ppm * hCam.z, hY = y => colony.H / 2 - (y - hCam.y) * colony.ppm * hCam.z;
+const hMX = px => hCam.x + (px - colony.W / 2) / (colony.ppm * hCam.z), hMY = py => hCam.y + (colony.H / 2 - py) / (colony.ppm * hCam.z);
+// the same on the map, wherever the camera is: the sheets of paths and the small map are kept there
+const hX0 = x => colony.W / 2 + x * colony.ppm, hY0 = y => colony.H / 2 - y * colony.ppm;
+// While the Science lab has borrowed the colony (a run, or a replay), the camera is put back on the whole ground.
+let hCamHeld = null;
+function hCamHold(on) {
+  if (on && !hCamHeld) { hCamHeld = { life: hCam.life, z: hCam.z, x: hCam.x, y: hCam.y }; hCam.life = false; hCam.z = 1; hCam.x = hCam.y = 0; }
+  else if (!on && hCamHeld) { Object.assign(hCam, hCamHeld); hCamHeld = null; }
+}
 // the ground shown is as many meters as the picture has room for, twelve along its longer side
 function hFit() {
   const c = colony, w = c.world;
@@ -5191,11 +5265,13 @@ function hFit() {
   c.trail = w.scent; c.gw = w.sw; c.gh = w.sh; c.cell = Harvester.SCENT * c.ppm;
   c.tc = document.createElement("canvas"); c.tc.width = c.gw; c.tc.height = c.gh;
   c.tx = c.tc.getContext("2d"); c.ti = c.tx.createImageData(c.gw, c.gh);
+  hCamFit();
   hSync();
 }
 // copy what drawing and Aunt Hillary read from the engine into the colony's fields
 function hSync() {
-  const c = colony, w = c.world, k = c.ppm, deg = 180 / Math.PI;
+  if (hCam.follow) hCamFollow();
+  const c = colony, w = c.world, k = hK(), deg = 180 / Math.PI;
   c.simTime = w.time; c.delivered = w.delivered; c.pantry = PANTRY_MAX * w.pantry / w.pantryMax;
   c.starved = w.starved; c.starvingFor = w.starvingFor; c.famineFrom = w.famineFrom;
   c.tally.born = w.tally.born; c.tally.starved = w.tally.starved; c.tally.wished = w.tally.wished;
@@ -5229,7 +5305,8 @@ function hSync() {
   c.crumbs.length = w.seeds.length;
   for (let i = 0; i < w.seeds.length; i++) {
     const s = w.seeds[i]; let v = s.view;
-    if (!v || v.fit !== c.fit) v = s.view = { x: hX(s.x), y: hY(s.y), amount: 1, max: 1, rot: s.rot, variant: s.variant, fall: 0, fit: c.fit };
+    if (!v) v = s.view = { x: 0, y: 0, amount: 1, max: 1, rot: s.rot, variant: s.variant, fall: 0, fit: -1 };
+    if (v.fit !== c.fit) { v.x = hX(s.x); v.y = hY(s.y); v.fit = c.fit; }      // put in its place again when the picture or the camera has changed
     v.part = s.of && s.pile > 0 ? s.left / s.of : 1;      // with every ant shown, a seed in a pile gets smaller as the five it stands for are carried off
     c.crumbs[i] = v;
   }
@@ -5295,7 +5372,7 @@ function hQuietSides(w = hWorld()) {
 }
 const hQuietWords = (w = hWorld()) => { const q = hQuietSides(w); return q.length ? ` Today few will go toward the ${q.map(i => H_SIDES[i]).join(" or the ")} of the picture: a colony uses only some of its directions each day.` : ""; };
 function hDrop(p, amount) {     // a pile where you tap, a few single seeds as you drag
-  if (Math.hypot(hMX(p.x), hMY(p.y)) < 0.45) return;
+  if (Math.hypot(hMX(p.x), hMY(p.y)) < 0.45) { if (hCam.life) flashTip("That is on the nest mound. Put seeds farther out: move the picture, or go back a little."); return; }
   hWorld().addPile(hMX(p.x), hMY(p.y), amount > 8 ? amount : 3);      // a seed drawn stands for five real ones whichever colony is shown, so a pile is the same heap
   lastDrop = p; hSync();
 }
@@ -5313,7 +5390,7 @@ function hSpider(x, y) {
 function hLick(x, y) {
   colony.licks.push({ x, y, t: 0 });
   snout.lickAt = performance.now(); snout.until = snout.lickAt + 900;
-  const got = hWorld().lick(hMX(x), hMY(y), (20 * colony.sizeMul + 6) / colony.ppm);
+  const got = hWorld().lick(hMX(x), hMY(y), (20 * colony.sizeMul + 6) / hK());
   colony.youEaten += got.n;
   if (lickBatch) { lickBatch.n += got.n; lickBatch.patrollers += got.mound + got.trail; } else lickBatch = { n: got.n, x, y, patrollers: got.mound + got.trail };
   hSync();
@@ -5323,17 +5400,19 @@ function hRestart(words) {      // a new colony on new ground
   const size = colony.sizeMul, W = colony.W, H = colony.H;
   colony = colonies.harvester = makeHarvester((Math.random() * 1e9) | 1);
   colony.sizeMul = size; colony.W = W; colony.H = H;
+  if (hCam.life) { hCam.follow = null; hCam.x = hCam.y = 0; }        // a new colony is looked at from its nest
   pleaded = false; lastLevel = 0; lastPlea = -1e9; hidePlea(); $("dead").style.display = "none";
   if (W) { reground(); hFit(); }
   note(words);
 }
 
 // ---- which ants are on the Colony page ----
-function reground() { ground = makeGround(colony.W, colony.H, groundSeed, false); drawNestOnGround(); }
+function reground() { ground = makeGround(colony.W, colony.H, groundSeed, false); drawNestOnGround(); hBgKey = ""; }
 function setEngine(kind) {
   if (labBusy || kind === engine || (kind !== "classic" && kind !== "harvester")) return;
   nestOn = false;
   if (ant3d.on || ant3d.choosing) a3Close();
+  if (hCam.life) hLife(false);
   colonies[engine] = colony;
   if (!colonies[kind]) colonies[kind] = makeColony(kind, (Math.random() * 1e9) | 1);
   engine = kind; colony = colonies[kind];
@@ -5348,7 +5427,7 @@ function setEngine(kind) {
   pleaded = false; lastLevel = 0; lastPlea = -1e9; hidePlea(); hush();
   chat.length = 0; shownFelt = null;
   addNote(kind === "harvester"
-    ? "These are red harvester ants, following what field studies have found. Each ant stands for five real ones. This Aunt Hillary is a different colony, so she remembers nothing of the other."
+    ? "These are red harvester ants, following what field studies have found. " + (hScale === 1 ? "Every ant that works outside is shown." : "Each ant stands for five real ones.") + " This Aunt Hillary is a different colony, so she remembers nothing of the other."
     : "These are the playground's own ants, with made-up rules. This Aunt Hillary is a different colony, so she remembers nothing of the other.");
   $("sub").textContent = subFor("colony");
   const hv = kind === "harvester";
@@ -5407,16 +5486,22 @@ function hNarrate() {
 const viewNow = () => ant3d.on || ant3d.choosing ? "ant" : nestOn ? "nest" : "ground";
 function setView(v) {
   if (labBusy) return;
-  if (v === "nest" && colony.kind !== "harvester") v = "ground";
+  if ((v === "nest" || v === "life") && colony.kind !== "harvester") v = "ground";
+  const life = v === "life", lifeWas = hCam.life; if (life) v = "ground";
   nestOn = v === "nest";
+  if (v === "ground" && colony.kind === "harvester" && life !== hCam.life) hLife(life);      // Ground is the map; Life size is the same ground through the camera
   if (v === "ant") { if (!ant3d.on && !ant3d.choosing) a3Choose(); else showView(); }
   else if (ant3d.on || ant3d.choosing) a3Close();
   else { showView(); setTool(tool); }
+  if (hCam.life && !lifeWas && viewNow() === "ground") hSay(H_LIFE_TIP + (hCam.speedWas ? " The clock is slowed to 2×." : ""));
 }
 function showView() {
   const v = viewNow();
   $("view-colony").classList.toggle("nest-view", v === "nest");
-  for (const [id, k] of [["v-ground", "ground"], ["b-be", "ant"], ["v-nest", "nest"]]) $(id).setAttribute("aria-pressed", String(k === v));
+  const life = v === "ground" && colony.kind === "harvester" && hCam.life;
+  for (const [id, k] of [["v-ground", "ground"], ["b-be", "ant"], ["v-nest", "nest"]]) $(id).setAttribute("aria-pressed", String(k === v && !life));
+  $("v-life").setAttribute("aria-pressed", String(life));
+  hLifeShow();
   nestFrame();
 }
 // ---- who meets whom ----
@@ -5445,8 +5530,9 @@ function netFrame() {
   netG.lineWidth = netPG.lineWidth = 1.2; netG.lineCap = netPG.lineCap = "round";
   for (const a of w.ants) {
     const v = a.view; if (!v) continue;
-    if (!w.isOut(a)) { v.nx = undefined; continue; }
-    const x = hX(a.x), y = hY(a.y);
+    if (!w.isOut(a)) { v.nx = undefined; v.tail = null; continue; }
+    hTail(v, a);
+    const x = hX0(a.x), y = hY0(a.y);
     if (v.nx === undefined || Math.hypot(x - v.nx, y - v.ny) > 40) { v.nx = x; v.ny = y; continue; }
     if (Math.abs(x - v.nx) + Math.abs(y - v.ny) < 0.8) continue;
     netG.strokeStyle = meetColor(Math.sqrt(w.meetRate(a) / top)); netG.beginPath(); netG.moveTo(v.nx, v.ny); netG.lineTo(x, y); netG.stroke();
@@ -5483,8 +5569,14 @@ function drawMeetings(g) {
   // is out, it used to lie over the dawn's shade as a gray ground with nothing on it (Ken, 2 December 2026).
   if (!netC.width || !netInk) return;
   const w = hWorld();
-  g.fillStyle = `rgba(250, 246, 238, ${netPale()})`; g.fillRect(0, 0, colony.W, colony.H);
-  g.drawImage(meetOn ? netC : netP, 0, 0);
+  // The lines were drawn on the map. Brought a little closer they are broad and soft; brought much closer they are a
+  // blur of color over everything, so there each ant draws the last meter of its own path instead (hTails).
+  const tails = hTailsShare();
+  g.fillStyle = `rgba(250, 246, 238, ${netPale() * (1 - 0.6 * tails)})`; g.fillRect(0, 0, colony.W, colony.H);
+  if (hCam.life) {
+    if (tails < 1) { g.globalAlpha = 1 - tails; g.drawImage(meetOn ? netC : netP, hX(hWorld().w / -2), hY(hWorld().h / 2), colony.W * hCam.z, colony.H * hCam.z); g.globalAlpha = 1; }
+    if (tails > 0) hTails(g, tails);
+  } else g.drawImage(meetOn ? netC : netP, 0, 0);
   if (!meetOn) return;
   g.lineWidth = 1.4;
   for (let i = w.meetings.length - 1; i >= 0; i--) {         // two ants touched antennae here in the last half minute
@@ -5501,7 +5593,7 @@ async function savePaths() {
   const c = colony, w = c.world, cv = document.createElement("canvas"); cv.width = c.W; cv.height = c.H;
   const g = cv.getContext("2d"), u = Math.max(1, c.W / 900);
   g.fillStyle = "#faf6ee"; g.fillRect(0, 0, c.W, c.H); g.drawImage(meetOn ? netC : netP, 0, 0);
-  g.fillStyle = "#1a1511"; g.beginPath(); g.arc(hX(0), hY(0), 3.5 * u, 0, 7); g.fill();
+  g.fillStyle = "#1a1511"; g.beginPath(); g.arc(hX0(0), hY0(0), 3.5 * u, 0, 7); g.fill();
   const words = `Ant Colony Lab · red harvester ants · ${meetOn ? "paths colored by how many ants each has met (blue few, red many)" : "where each ant walked, each in its own color"} · day ${w.dayShown}, to ${w.clockText()} · the dot is the nest entrance`;
   g.font = `600 ${Math.round(12 * u)}px JetBrains Mono, monospace`; g.textBaseline = "bottom";
   const tw = Math.min(c.W - 16 * u, g.measureText(words).width);
@@ -5570,7 +5662,7 @@ function hDisturb(kind) {
 }
 $("z-five").onclick = () => hSetScale(5);
 $("z-all").onclick = () => hSetScale(1);
-$("slow-five").onclick = () => hSetScale(5);
+$("slow-five").onclick = () => { if (hSlow.shown === "life") { $("slow").style.display = "none"; setView("ground"); } else hSetScale(5); };
 $("slow-keep").onclick = () => { $("slow").style.display = "none"; };
 hShowScale();
 $("d-debris").onclick = () => hDisturb("debris");
@@ -5585,8 +5677,20 @@ $("h-night").onclick = () => { if (colony.kind === "harvester" && hWorld().skipN
 
 // ---- drawing ----
 function drawSeeds(g) {          // hundreds of single seeds: plain pictures, no shadows
+  if (hCam.life) return drawSeedsLife(g);
   const FT = EXTRAS.food.tile, sizes = EXTRAS.food.singles.map(ext => (4 + 5 * colony.sizeMul) / ext);     // drawn tile size, for a seed about 6 px across
   for (const c of colony.crumbs) { const s = sizes[c.variant] * (c.part < 1 ? 0.55 + 0.45 * c.part : 1); g.drawImage(foodImg, c.variant * FT, FT, FT, FT, c.x - s / 2, c.y - s / 2, s, s); }
+}
+// At life size a seed is as long as the ground makes it (seedLength in the table of facts: a guess). From far off it
+// is a pale speck, kept just large enough to see. Seeds out of the picture are not drawn.
+function drawSeedsLife(g) {
+  const FT = EXTRAS.food.tile, len = Math.max(1.6, hWorld().p.seedLength * hK()), W = colony.W + len, H = colony.H + len;
+  if (len < 3) { g.fillStyle = "rgba(232, 214, 170, .9)"; for (const c of colony.crumbs) if (c.x > -len && c.x < W && c.y > -len && c.y < H) g.fillRect(c.x - len / 2, c.y - len / 2, len, len); return; }
+  const sizes = EXTRAS.food.singles.map(ext => len / ext);
+  for (const c of colony.crumbs) {
+    if (c.x < -len || c.x > W || c.y < -len || c.y > H) continue;
+    const s = sizes[c.variant] * (c.part < 1 ? 0.55 + 0.45 * c.part : 1); g.drawImage(foodImg, c.variant * FT, FT, FT, FT, c.x - s / 2, c.y - s / 2, s, s);
+  }
 }
 // A nest maintenance worker's load, held in its jaws: a dark crumb of soil, or a pale flake of husk. len: the ant's length.
 function drawLoad(g, x, y, dir, len, kind) {
@@ -5600,10 +5704,11 @@ function drawLoad(g, x, y, dir, len, kind) {
 // What they have put down: soil a few centimeters from the entrance, and husks on the midden. At the map's scale the
 // whole of it lies within an ant's length or two of the hole, so the midden is named.
 function drawLitter(g) {
-  const w = hWorld();
+  const w = hWorld(), life = hCam.life, k = hK();        // at life size a stick is a toothpick and a crumb of soil a millimeter or two
   if (w.debris.length) {         // debris: pale sticks, by the entrance or where they were put down at the mound's edge
-    g.strokeStyle = "#f0e2bd"; g.lineWidth = 1.5; g.lineCap = "round"; g.beginPath();
-    for (const q of w.debris) { if (q.at === 1) continue; const x = hX(q.x), y = hY(q.y), dx = Math.cos(q.rot) * 4.5, dy = Math.sin(q.rot) * 4.5; g.moveTo(x - dx, y - dy); g.lineTo(x + dx, y + dy); }
+    const half = life ? Math.max(2.5, w.p.stickLength / 2 * k) : 4.5;
+    g.strokeStyle = "#f0e2bd"; g.lineWidth = life ? Math.max(1.2, 0.002 * k) : 1.5; g.lineCap = "round"; g.beginPath();
+    for (const q of w.debris) { if (q.at === 1) continue; const x = hX(q.x), y = hY(q.y), dx = Math.cos(q.rot) * half, dy = Math.sin(q.rot) * half; g.moveTo(x - dx, y - dy); g.lineTo(x + dx, y + dy); }
     g.stroke(); g.strokeStyle = "rgba(40, 26, 10, .55)"; g.lineWidth = 0.5; g.stroke();
   }
   hMiddenBox = null;
@@ -5611,8 +5716,8 @@ function drawLitter(g) {
   for (const q of w.litter) {
     const x = hX(q.x), y = hY(q.y);
     g.beginPath();
-    if (q.kind === "soil") { g.fillStyle = "rgba(74, 56, 36, .85)"; g.arc(x, y, 1.3, 0, 7); }
-    else { g.fillStyle = "rgba(230, 214, 173, .9)"; g.ellipse(x, y, 2.2, 1, q.rot, 0, 7); }
+    if (q.kind === "soil") { if (life) { const r = Math.max(1, 0.001 * k); g.fillStyle = "rgba(86, 64, 41, .9)"; g.ellipse(x, y, r, r * 0.72, q.rot || (q.x * 977 + q.y * 613) % 3, 0, 7); } else { g.fillStyle = "rgba(74, 56, 36, .85)"; g.arc(x, y, 1.3, 0, 7); } }
+    else { const r = life ? Math.max(1.4, 0.0016 * k) : 2.2; g.fillStyle = "rgba(230, 214, 173, .9)"; g.ellipse(x, y, r, r * 0.45, q.rot, 0, 7); }
     g.fill();
   }
   hMiddenBox = null;
@@ -5629,7 +5734,7 @@ let hMiddenBox = null;
 // since no picture of them was made for this page.
 function drawIntruders(g, s, stride) {
   g.save(); g.filter = "grayscale(1) brightness(0.42)";
-  for (const q of hWorld().intruders) drawAnt(g, atlas, hX(q.x), hY(q.y), q.h * 180 / Math.PI, Math.floor(q.walked * colony.ppm / stride) % 8, s * 1.08, false);
+  for (const q of hWorld().intruders) drawAnt(g, atlas, hX(q.x), hY(q.y), q.h * 180 / Math.PI, Math.floor(q.walked * hK() / stride) % 8, s * 1.08, false);
   g.restore();
 }
 const H_PHASE = {
@@ -6123,7 +6228,7 @@ How your ants work on this page. Describe these as your ants' habits:
 - My ants change task one way only. A new ant comes up from inside the nest as a nest maintenance worker. A nest maintenance worker may become a patroller or a forager, a patroller may become a forager, and a forager never goes back. When the Anteater drops a pile of seeds and foragers come in along its scent trail, each idle nest maintenance worker or resting patroller that meets one of them has a small chance of going out as a forager itself (about 1 in ${p.drawMaint} at each meeting for a nest maintenance worker, 1 in ${p.drawPatrol} for a patroller). A pile close to the nest, or one that is kept topped up, brings more such meetings and so draws more of them. At sunrise a lost patroller's place is taken by a nest maintenance worker, and that one's place by an ant from inside. Which way ants change is measured (Gordon 1989). The chance at each meeting is this page's guess.
 - When the Anteater dumps debris by my entrance, my nest maintenance workers carry it to the edge of my mound, and more ants come up from inside to help; no forager or patroller joins in. When rain washes silt into my nest, it is carried out before any rubbish, so less rubbish reaches the midden that day. When ants of another species are put on my mound, my patrollers chase them until they leave, some nest maintenance workers go out as patrollers, and my foragers wait: a patroller that comes in from meeting an intruder does not count as a safe return. A forager that meets many nest maintenance workers in the entrance chamber is a little less ready to go out. What happens is measured (Gordon 1986, Gordon 1987, Gordon 1989); how each ant comes to do it is this page's guess.
 - Late in the morning, when the ground passes about ${p.hotLimit} °C, foraging stops, and the colony stays in until the next sunrise.
-- Each ant on the page stands for ${p.standIn === 1 ? "one real ant: every ant that works outside is shown" : p.standIn + " real ones"}. They are drawn about twenty times life size, on ground about twelve meters across.${p.leaveRule === "rate" ? `
+- Each ant on the page stands for ${p.standIn === 1 ? "one real ant: every ant that works outside is shown" : p.standIn + " real ones"}. They are drawn about twenty times life size, on ground about twelve meters across; the Life size view shows them true to that ground, a centimeter long.${p.leaveRule === "rate" ? `
 - In this colony the waiting foragers leave by the rule measured in the field: the colony's leaving rate goes up with each forager that comes back with food and down with each that leaves (Prabhakar et al. 2012). Which of the waiting foragers goes is this page's guess: the more meetings one has had lately, the likelier it is.` : ""}
 - The clock can run from real time up to a minute each second with every ant shown walking (ant time), or faster, up to a day each second (colony time), when single ants can't be followed and the comings and goings follow a rule that scientists fitted to real colonies.
 - Water. A forager loses water to the air while it is out, faster when the air is hot and dry. Kept in hot dry air in the lab, foragers of this species lost about a fifteenth of their weight in water each hour and were dead in about six and a half hours (worked out from the data of Friedman et al. 2019). Nobody has reported foragers dying of dryness outside, where a trip lasts minutes. Foragers given a drop of water made more trips the next day than their nestmates, and the drier the day the bigger the difference; when the air dries, every forager becomes less likely to go out again (Friedman et al. 2019; Nova et al. 2022). Colonies differ, year after year, in how much they hold back on dry days (Gordon et al. 2023). Several papers say a colony gets most of its water from the fats in the seeds it eats. The measurement behind that was not found: the one study cited for it that could be read, of a sister species in the lab, found that water made from food replaced about a hundredth of the water lost, and that the ants drank when given water (Lighton & Bartholomew 1988). So say that where the water comes from is not settled. On this page there is no weather to feel and no thirst: in the Science lab, drier air makes each meeting less likely, so more foragers go back down and fewer trips are made, and no ant dies of dryness. Say so plainly if asked.
@@ -6338,6 +6443,377 @@ function hLabRules(room, said) {
   const facts = hNearest(said, room - hLabRulesText([], { given: 0, of: 0 }).length - 12, hMeasured(), hLabLine);
   return hLabRulesText(facts, { given: facts.length, of: hMeasured().length });
 }
+
+
+// ---- Life size ----
+// On the map every ant is drawn about twenty times too large for the ground it walks on, or it could not be seen:
+// twelve meters of ground in a picture a thousand pixels wide leaves a real ant less than a pixel. This view keeps the
+// ants true to the ground instead, and lets the picture be brought closer and moved about. Nothing the ants do
+// changes: it is the same colony through a camera (hCam, in harvester-page.js), and every place on the page that turns
+// meters into a place in the picture goes through that camera, so the tools, the names and the rings follow it.
+// Ken, 2 December 2026: "let's add an option to explore life size with zoom and pan".
+//
+// What is true to scale here: the ants, the seeds, the mound, the entrance, the sticks of debris, and how fast an ant
+// covers the ground. What is only for show: the grain of the soil and the gravel, which are made up at each closeness.
+const H_BODY_PX = 108;        // an ant's body, front of the head to the tip of the gaster, in a 200-pixel tile of the harvester sheet (tools/extract_harvester.py)
+const hAntLen = () => hWorld().p.antLength;
+const hLifeSize = () => hAntLen() * hK() / (H_BODY_PX * SPRITE_K);                                  // the "Ant size" at which a body is as long on this ground as a real one
+const hLifeZ0 = () => H_BODY_PX * SPRITE_K * (hCam.mapSize || 0.4) / (hAntLen() * colony.ppm);    // how close the picture must come for an ant to look as large as it does on the map
+const hLifeZMax = () => Math.max(hLifeZ0() * 1.5, 96 / (hAntLen() * colony.ppm));                 // closest: an ant about a hundred pixels long
+const hLifeOn = () => colony.kind === "harvester" && hCam.life;
+// the camera never shows anything beyond the edge of the ground
+function hCamClamp() {
+  const c = colony, w = c.world;
+  if (!c.ppm || !c.W) return;
+  hCam.z = Math.max(1, Math.min(hLifeZMax(), hCam.z));
+  const mx = Math.max(0, w.w / 2 - c.W / (2 * hK())), my = Math.max(0, w.h / 2 - c.H / (2 * hK()));
+  hCam.x = Math.max(-mx, Math.min(mx, hCam.x)); hCam.y = Math.max(-my, Math.min(my, hCam.y));
+}
+// called when the picture changes size (hFit goes on to put everything in its new place)
+function hCamFit() { if (!hCam.life) return; hCamClamp(); colony.sizeMul = hLifeSize(); }
+// and when the camera has been moved or brought closer
+function hCamMoved() {
+  if (!hLifeOn() || !colony.W) return;
+  hCamClamp(); colony.sizeMul = hLifeSize(); colony.fit++;
+  hSync(); hLifeShow();
+}
+// bring the picture closer or take it back, keeping the place under (px, py) where it is
+function hZoomAt(px, py, by) {
+  if (!hLifeOn()) return;
+  if (hCam.follow) { px = colony.W / 2; py = colony.H / 2; }
+  const wx = hMX(px), wy = hMY(py);
+  hCam.z = Math.max(1, Math.min(hLifeZMax(), hCam.z * by));
+  hCam.x = wx - (px - colony.W / 2) / hK(); hCam.y = wy - (colony.H / 2 - py) / hK();
+  hCamMoved();
+}
+const hZoomBy = by => hZoomAt(colony.W / 2, colony.H / 2, by);
+function hPanBy(dx, dy) { if (!hLifeOn()) return; hCam.follow = null; hCam.x += dx / hK(); hCam.y -= dy / hK(); hCamMoved(); }
+function hLookAt(x, y, z) { if (!hLifeOn()) return; hCam.follow = null; hCam.x = x; hCam.y = y; if (z) hCam.z = z; hCamMoved(); }
+
+const hMeters = m => m >= 0.995 ? (m >= 9.95 ? Math.round(m) : +m.toFixed(1)) + " m" : m >= 0.0095 ? Math.round(m * 100) + " cm" : Math.round(m * 1000) + " mm";
+const H_LIFE_TIP = "The ants are now as small as they really are on this ground. Drag to move, pinch or roll the wheel to come closer, tap an ant to follow it.";
+// Life size on or off. Coming in, the picture closes on the nest until an ant is as large as it was on the map: the
+// ants stay as they were and the ground grows to their scale. The clock is slowed to twice real time, as it is beside
+// one ant, because at ten times real time an ant crosses the picture in a second or two; the map gets its speed back.
+function hLife(on) {
+  on = !!on;
+  if (colony.kind !== "harvester" || on === hCam.life || labBusy || !colony.W) return;
+  hCam.follow = null;
+  if (on) {
+    hCam.mapSize = colony.sizeMul; hCam.life = true;
+    hCam.z = hLifeZ0(); hCam.x = hCam.y = 0;
+    hCam.toolWas = tool; setTool("look");
+    hCam.speedWas = hSpeed > 2 ? hSpeed : 0;
+    if (hCam.speedWas) { hSpeed = 2; hShowSpeed(); }
+  } else {
+    hCam.life = false; hCam.z = 1; hCam.x = hCam.y = 0;
+    colony.sizeMul = hCam.mapSize || 0.4;
+    if (tool === "look") setTool(hCam.toolWas && hCam.toolWas !== "look" ? hCam.toolWas : "crumb");
+    if (hCam.speedWas && hSpeed === 2) { hSpeed = hCam.speedWas; hShowSpeed(); }
+    hCam.speedWas = 0;
+  }
+  world.classList.toggle("life", on);
+  $("view-colony").classList.toggle("life-view", on);
+  $("n-size").disabled = on; $("n-size").title = on ? "At life size the ants are as large as the ground makes them." : "";
+  $("o-size").textContent = on ? "life size" : colony.sizeMul.toFixed(2).replace(/0$/, "") + "×";
+  if (!on) $("n-size").value = colony.sizeMul;
+  hBgKey = ""; hSlow.kind = null;
+  if (on) hCamMoved(); else { colony.fit++; hSync(); }
+  hLifeShow(); showView(); setCursor();
+  if (!on) $("tip").textContent = restTip();       // coming in, setView says what this is once the tool has had its say
+}
+
+// ---- the ground, close up ----
+// The map's ground is one picture the size of the page. Brought twenty times closer it is a blur, so finer ground is
+// laid over it as the camera comes in: the same repeating tile at three sizes, fixed to the ground so that it moves
+// with it. The nest is drawn at its true size: a mound of gravel a meter across and an entrance a few centimeters wide.
+let hBg = null, hBgKey = "", hBare = null, hBareKey = "", hTile = null, hGravel = null, hGravel2 = null, hScr = null;
+// Gravel for the mound, on a tile that stands for 12 cm of ground. One tile is a thin scatter that covers about half
+// the soil and the other is thick: the field found 40 to 100% of a mound covered (moundCover). The size of a pebble,
+// 2 to 5 mm, is a guess: no measurement was found.
+function hGravelTile(seed, count) {
+  const n = 512, c = document.createElement("canvas"); c.width = c.height = n;
+  const g = c.getContext("2d"), R = rng(seed);
+  const stone = () => { const t = R(); return t < 0.6 ? [166 + R() * 52, 0.88, 0.7] : t < 0.8 ? [148 + R() * 54, 0.96, 0.9] : t < 0.92 ? [140 + R() * 42, 0.78, 0.6] : t < 0.97 ? [220 + R() * 26, 0.97, 0.9] : [84 + R() * 32, 0.92, 0.84]; };   // tan, gray, reddish, a few of pale quartz, a few dark
+  for (let i = 0; i < count; i++) {
+    const x = R() * n, y = R() * n, r = 3.4 + 7 * R() * R(), flat = 0.62 + R() * 0.34, a = R() * Math.PI, [tone, gk, bk] = stone();
+    const pts = []; for (let j = 0; j < 8; j++) pts.push(0.8 + R() * 0.34);
+    const ca = Math.cos(a), sa = Math.sin(a), turn = (px, py) => [px * ca + py * sa, -px * sa + py * ca];      // the light falls the same way on every pebble, however it lies
+    const [sx, sy] = turn(1.1, 1.5), [lx, ly] = turn(-r * 0.22, -r * 0.26);
+    const shape = (ox, oy, by) => {
+      g.beginPath();
+      for (let j = 0; j <= 8; j++) {
+        const u = pts[j % 8] * r * by, v = pts[(j + 1) % 8] * r * by, t0 = j / 8 * 2 * Math.PI, t1 = (j + 1) / 8 * 2 * Math.PI;
+        const x0 = Math.cos(t0) * u, y0 = Math.sin(t0) * u * flat, x1 = Math.cos(t1) * v, y1 = Math.sin(t1) * v * flat;
+        if (!j) g.moveTo(ox + (x0 + x1) / 2, oy + (y0 + y1) / 2); else g.quadraticCurveTo(ox + x0, oy + y0, ox + (x0 + x1) / 2, oy + (y0 + y1) / 2);
+      }
+      g.fill();
+    };
+    for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) {
+      if (x + dx < -14 || x + dx > n + 14 || y + dy < -14 || y + dy > n + 14) continue;
+      g.save(); g.translate(x + dx, y + dy); g.rotate(a);
+      g.fillStyle = "rgba(38,26,14,0.36)"; shape(sx, sy, 1.03);
+      g.fillStyle = `rgb(${tone | 0},${tone * gk | 0},${tone * bk | 0})`; shape(0, 0, 1);
+      g.fillStyle = "rgba(255,250,238,0.13)"; shape(lx, ly, 0.55);
+      g.restore();
+    }
+  }
+  return c;
+}
+function hLifeGround(g) {
+  const c = colony, w = c.world, k = hK(), z = hCam.z;
+  const key = [c.W, c.H, DPR, z, hCam.x, hCam.y, groundSeed, w.p.moundEdge, w.p.entranceWide].join();
+  if (!hBg) hBg = document.createElement("canvas");
+  if (key !== hBgKey || hBg.width !== world.width || hBg.height !== world.height) {
+    hBgKey = key;
+    if (hBg.width !== world.width || hBg.height !== world.height) { hBg.width = world.width; hBg.height = world.height; }
+    const bareKey = [c.W, c.H, groundSeed].join();
+    if (!hBare || hBareKey !== bareKey) { hBare = makeGround(c.W, c.H, groundSeed, false); hBareKey = bareKey; }      // the map's ground with no nest drawn on it
+    if (!hTile) { hTile = makeGround(512, 512, 97, true); hGravel = hGravelTile(4177, 2400); hGravel2 = hGravelTile(9281, 5500); hScr = document.createElement("canvas"); }
+    const b = hBg.getContext("2d"); b.setTransform(DPR, 0, 0, DPR, 0, 0);
+    b.imageSmoothingEnabled = true; b.imageSmoothingQuality = "high"; b.globalAlpha = 1;
+    b.drawImage(hBare, hX(-w.w / 2), hY(w.h / 2), c.W * z, c.H * z);
+    const tiled = (ctx, tile, meters, shift) => {         // a tile that stands for so many meters of ground, fixed to the ground
+      const s = meters * k / tile.width, pat = ctx.createPattern(tile, "repeat");
+      pat.setTransform(new DOMMatrix([s, 0, 0, s, hX(0) + shift * meters * k, hY(0) + shift * 0.7 * meters * k]));
+      return pat;
+    };
+    const lay = (tile, meters, alpha, shift) => { b.globalAlpha = alpha; b.fillStyle = tiled(b, tile, meters, shift); };
+    [1.6, 0.32, 0.08].forEach((meters, i) => {
+      const px = meters * k, alpha = Math.max(0, Math.min(1, (px - 170) / 300)) * 0.85;      // each comes in as its grains grow large enough to be seen
+      if (alpha > 0.02) { lay(hTile, meters, alpha, 0.37 * (i + 1)); b.fillRect(0, 0, c.W, c.H); }
+    });
+    // the mound: pale gravel, thickest toward the middle
+    const mx = hX(0), my = hY(0), R = w.p.moundEdge * k;
+    if (mx + R > 0 && mx - R < c.W && my + R > 0 && my - R < c.H) {
+      const peb = Math.max(0, Math.min(1, (0.12 * k - 40) / 90));      // the pebbles come in as they grow large enough to be told apart; from far off the mound is a pale patch
+      b.globalAlpha = 1;
+      const rg = b.createRadialGradient(mx, my, 0, mx, my, R), pale = 0.62 - 0.32 * peb;
+      rg.addColorStop(0, `rgba(206,182,134,${pale})`); rg.addColorStop(0.75, `rgba(196,168,118,${pale * 0.6})`); rg.addColorStop(1, "rgba(190,160,110,0)");
+      b.fillStyle = rg; b.beginPath(); b.arc(mx, my, R, 0, 7); b.fill();
+      if (peb > 0.02) {
+        if (hScr.width !== hBg.width || hScr.height !== hBg.height) { hScr.width = hBg.width; hScr.height = hBg.height; }
+        const s = hScr.getContext("2d");
+        // a thin scatter out to the mound's edge and a thick one toward the middle, each fading out and not cut off
+        for (const [tile, shift, full, gone] of [[hGravel, 0.11, 0.74, 1], [hGravel2, 0.53, 0.28, 0.7]]) {
+          s.setTransform(DPR, 0, 0, DPR, 0, 0); s.globalCompositeOperation = "source-over"; s.globalAlpha = 1; s.clearRect(0, 0, c.W, c.H);
+          s.fillStyle = tiled(s, tile, 0.12, shift); s.beginPath(); s.arc(mx, my, R * gone, 0, 7); s.fill();
+          s.globalCompositeOperation = "destination-in";
+          const fade = s.createRadialGradient(mx, my, R * full, mx, my, R * gone); fade.addColorStop(0, "#000"); fade.addColorStop(1, "rgba(0,0,0,0)");
+          s.fillStyle = fade; s.fillRect(0, 0, c.W, c.H);
+          b.globalAlpha = peb; b.drawImage(hScr, 0, 0, c.W, c.H);
+        }
+      }
+      // the entrance: a hole a few centimeters across, with the trodden ground around it a little darker
+      const r = Math.max(1.6, w.p.entranceWide / 2 * k);
+      b.globalAlpha = 1;
+      const worn = b.createRadialGradient(mx, my, r * 0.8, mx, my, r * 3.2);
+      worn.addColorStop(0, "rgba(58,40,22,.5)"); worn.addColorStop(1, "rgba(58,40,22,0)");
+      b.fillStyle = worn; b.beginPath(); b.arc(mx, my, r * 3.2, 0, 7); b.fill();
+      const hole = b.createRadialGradient(mx - r * 0.15, my - r * 0.2, r * 0.1, mx, my, r);
+      hole.addColorStop(0, "#0d0703"); hole.addColorStop(0.75, "#1c1108"); hole.addColorStop(1, "rgba(44,28,13,.9)");
+      b.fillStyle = hole; b.beginPath(); b.ellipse(mx, my, r, r * 0.9, 0, 0, 7); b.fill();
+    }
+    b.globalAlpha = 1;
+  }
+  g.drawImage(hBg, 0, 0, c.W, c.H);
+}
+
+// ---- following one ant ----
+function hFollow(a) { hCam.follow = a || null; hCam.followSaid = 0; if (!a) $("tip").textContent = restTip(); else hCamFollow(); }
+// called before the ants are put in their places each frame
+function hCamFollow() {
+  const a = hCam.follow, w = hWorld();
+  if (!a || !hCam.life) return;
+  if (w.ants.indexOf(a) < 0) { hCam.follow = null; hSay("The ant you were following is gone."); return; }
+  if (w.isOut(a) && (a.x !== hCam.x || a.y !== hCam.y)) { hCam.x = a.x; hCam.y = a.y; hCamClamp(); colony.fit++; }
+}
+const H_ROLE_WORDS = { forager: "a forager", trail: "a trail patroller", mound: "a nest mound patroller", maint: "a nest maintenance worker" };
+function hFollowWords() {
+  const a = hCam.follow, w = hWorld();
+  if (!a) return "";
+  const out = w.isOut(a), story = out ? a3StoryNow(a, w) : "";
+  return `Following ${H_ROLE_WORDS[a.role] || "an ant"}. ` + (out ? (story ? story + " " : "") : "It has gone down into the nest; the picture waits here for it. ") + "Tap the ground to let it go.";
+}
+// a tap with the Look tool: the nearest ant under it is followed, and a tap on bare ground lets it go
+function hLifeTap(p) {
+  const w = hWorld(), reach = Math.max(18, hAntLen() * hK() * 0.9);
+  let best = null, bd = reach * reach;
+  for (const a of w.ants) {
+    const v = a.view; if (!v || v.hidden) continue;
+    const dd = (v.x - p.x) ** 2 + (v.y - p.y) ** 2; if (dd < bd) { bd = dd; best = a; }
+  }
+  if (best) hFollow(best); else if (hCam.follow) hFollow(null);
+}
+// over the ants: a ring round the one that is followed, and its story in the line of words
+function hLifeOver(g) {
+  const a = hCam.follow, now = performance.now();
+  if (a && a.view && !a.view.hidden) {
+    const r = Math.max(13, hAntLen() * hK() * 0.85);
+    g.strokeStyle = "rgba(255, 244, 214, .9)"; g.lineWidth = 2; g.setLineDash([5, 4]);
+    g.beginPath(); g.arc(a.view.x, a.view.y, r, 0, 7); g.stroke(); g.setLineDash([]);
+  }
+  if (a && now - (hCam.followSaid || 0) > 500) { hCam.followSaid = now; clearTimeout(tipTimer); const words = hFollowWords(); if ($("tip").textContent !== words) $("tip").textContent = words; }
+  if (now - hMiniAt > 250) { hMiniAt = now; hLifePlace(); hLifeSays(); hMiniDraw(); }
+}
+
+// ---- paths, close up ----
+// The sheets that Paths and Meetings draw on are the size of the map. Twenty times closer one line on them is a band
+// of color as wide as an ant is long, and a morning of them is a blur. So while either is ticked each ant also keeps
+// the last stretch of its own path, in meters (about 1.2 m: 200 points, one each 6 mm), and close up those are drawn
+// as thin lines in place of the sheet. With Meetings a whole tail has the color of how many the ant has met lately,
+// where the sheet colors each piece as it was walked. The morning as a whole stays on the map.
+const H_TAIL = 200, H_TAIL_STEP = 0.006;
+function hTail(v, a) {
+  const t = v.tail || (v.tail = []), n = t.length;
+  if (n) { const d = Math.hypot(a.x - t[n - 2], a.y - t[n - 1]); if (d < H_TAIL_STEP) return; if (d > 0.3) t.length = 0; }     // a jump: the clock ran fast for a while
+  t.push(a.x, a.y); if (t.length > H_TAIL * 2) t.splice(0, 2);
+}
+const hTailsShare = () => hCam.life ? Math.max(0, Math.min(1, (hCam.z - 2) / 1.5)) : 0;      // the sheet gives way to the tails as the picture comes closer
+function hTails(g, share) {
+  const c = colony, w = c.world, k = hK(), far = H_TAIL * H_TAIL_STEP * k;        // an ant out of the picture may have its tail in it
+  let top = 1; if (meetOn) for (const a of w.ants) if (w.isOut(a)) top = Math.max(top, w.meetRate(a));
+  g.save(); g.globalAlpha = share * 0.9; g.lineWidth = Math.max(1.5, Math.min(3, 0.0012 * k)); g.lineCap = g.lineJoin = "round";
+  for (const a of w.ants) {
+    const v = a.view, t = v && v.tail; if (!t || t.length < 2 || !w.isOut(a)) continue;
+    const x = hX(a.x), y = hY(a.y); if (x < -far || x > c.W + far || y < -far || y > c.H + far) continue;
+    g.strokeStyle = meetOn ? meetColor(Math.sqrt(w.meetRate(a) / top)) : antColor(a.id);
+    g.beginPath(); g.moveTo(hX(t[0]), hY(t[1]));
+    for (let i = 2; i < t.length; i += 2) g.lineTo(hX(t[i]), hY(t[i + 1]));
+    g.lineTo(x, y); g.stroke();
+  }
+  g.restore();
+}
+const H_TAILS_SAYS = "Each ant draws the last meter of its path here. The whole morning is on the map.";
+function hLifeSays() {
+  const words = hAntLen() * hK() < 3 ? "Ants are specks from here. Come closer." : (meetOn || pathsOn) && hTailsShare() > 0.5 ? H_TAILS_SAYS : "";
+  if ($("lf-says").textContent !== words) $("lf-says").textContent = words;
+}
+
+// ---- where you are: the small map, how much ground is in the picture, and a rule to measure by ----
+let hMiniAt = 0;
+function hMiniDraw() {
+  const cv = $("lf-mini"), c = colony, w = c.world;
+  if (!hLifeOn() || !c.W || !cv.clientWidth) return;
+  hMiniAt = performance.now();
+  const f = Math.min(132 / c.W, 150 / c.H);
+  const mw = Math.round(c.W * f), mh = Math.round(c.H * f), d = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(mw * d) || cv.height !== Math.round(mh * d)) { cv.width = Math.round(mw * d); cv.height = Math.round(mh * d); cv.style.width = mw + "px"; cv.style.height = mh + "px"; }
+  const g = cv.getContext("2d"), s = mw / c.W;
+  g.setTransform(d * s, 0, 0, d * s, 0, 0);          // drawn in the map's own pixels, made small
+  g.drawImage(ground, 0, 0, c.W, c.H);
+  const dot = 1.5 / s;
+  g.fillStyle = "#33110a";
+  for (const a of w.ants) if (w.isOut(a)) g.fillRect(hX0(a.x) - dot / 2, hY0(a.y) - dot / 2, dot, dot);
+  const x0 = hX0(hMX(0)), y0 = hY0(hMY(0)), x1 = hX0(hMX(c.W)), y1 = hY0(hMY(c.H));
+  g.strokeStyle = "#fff3d6"; g.lineWidth = 1.6 / s;
+  if ((x1 - x0) * s < 7) { g.beginPath(); g.arc((x0 + x1) / 2, (y0 + y1) / 2, 4.5 / s, 0, 7); g.stroke(); }      // too small to see as a frame
+  else g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+}
+// On a narrow page the panel is one slim bar under the rows of numbers, where it hides none of them and stays clear of
+// the middle of the picture. There is no room there for the small map. Says whether the page is narrow.
+function hLifePlace() {
+  const narrow = matchMedia("(max-width: 640px)").matches, hud = $("hud");
+  $("lf").style.top = narrow ? hud.offsetTop + hud.offsetHeight + 6 + "px" : "";
+  return narrow;
+}
+function hLifeShow() {
+  const on = hLifeOn() && viewNow() === "ground";
+  $("lf").style.display = on ? "" : "none";
+  $("tool-look").style.display = hLifeOn() ? "" : "none";
+  if (!on) return;
+  const c = colony, k = hK(), wide = c.W / k;
+  $("lf-across").textContent = hMeters(wide) + " across";
+  $("lf-out").disabled = hCam.z <= 1.0001; $("lf-in").disabled = hCam.z >= hLifeZMax() * 0.9999;
+  const most = Math.min(96, ($("lf-rule").parentNode.clientWidth || 132) - 40);
+  const nice = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5], len = [...nice].reverse().find(m => m * k <= most) || nice[0];
+  $("lf-rule").style.width = Math.max(2, len * k) + "px"; $("lf-rule-n").textContent = hMeters(len);
+  hLifeSays();
+  hLifePlace(); hMiniDraw();
+}
+function hMiniPoint(e) {
+  const cv = $("lf-mini"), b = cv.getBoundingClientRect(), c = colony;
+  hLookAt(((e.clientX - b.left) / b.width - 0.5) * c.W / c.ppm, (0.5 - (e.clientY - b.top) / b.height) * c.H / c.ppm);       // the small map is the whole picture, nest in the middle
+}
+$("lf-mini").addEventListener("pointerdown", e => { e.preventDefault(); try { $("lf-mini").setPointerCapture(e.pointerId); } catch {} hMiniPoint(e); });
+$("lf-mini").addEventListener("pointermove", e => { if ($("lf-mini").hasPointerCapture(e.pointerId)) hMiniPoint(e); });
+$("lf-in").onclick = () => hZoomBy(1.5);
+$("lf-out").onclick = () => hZoomBy(1 / 1.5);
+$("lf-nest").onclick = () => hLookAt(0, 0, Math.max(hCam.z, hLifeZ0()));
+$("lf-all").onclick = () => hLookAt(0, 0, 1);
+$("v-life").onclick = () => setView("life");
+$("tool-look").onclick = () => setTool("look");
+
+// ---- the pointer: drag to move, wheel or pinch to come closer ----
+// The page's own handlers ask these first. The Look tool moves the camera with a drag and follows an ant with a tap.
+// With any other tool the right or the middle button drags the ground, and two fingers always pinch and move it.
+const hPtr = { pts: new Map(), pan: null, pinch: null, eat: new Set() };
+const hLifeTakes = () => hLifeOn() && viewNow() === "ground" && !ant3d.choosing;
+function hLifeDown(e, p) {
+  if (!hLifeTakes()) return false;
+  hPtr.pts.set(e.pointerId, p);
+  if (hPtr.pts.size === 2) {                       // a second finger: whatever the first had begun is dropped
+    pending = null; pointer.down = false; lastDrop = null; endLick(); hPtr.pan = null;
+    const [a, b] = [...hPtr.pts.values()];
+    hPtr.pinch = { d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z: hCam.z, wx: hMX((a.x + b.x) / 2), wy: hMY((a.y + b.y) / 2) };
+    for (const id of hPtr.pts.keys()) hPtr.eat.add(id);
+    hCam.follow = null; capture(e);
+    return true;
+  }
+  if (tool === "look" || e.button === 1 || e.button === 2) {
+    hPtr.pan = { id: e.pointerId, x: p.x, y: p.y, cx: hCam.x, cy: hCam.y, far: 0, tap: tool === "look" && (e.button || 0) === 0 };
+    capture(e); world.style.cursor = "grabbing"; if (e.button) e.preventDefault();
+    return true;
+  }
+  return false;
+}
+function hLifeMove(e, p) {
+  if (!hPtr.pts.has(e.pointerId)) return false;
+  hPtr.pts.set(e.pointerId, p);
+  if (hPtr.pinch && hPtr.pts.size >= 2) {
+    const [a, b] = [...hPtr.pts.values()], q = hPtr.pinch, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    hCam.z = Math.max(1, Math.min(hLifeZMax(), q.z * Math.hypot(a.x - b.x, a.y - b.y) / q.d));
+    hCam.x = q.wx - (mx - colony.W / 2) / hK(); hCam.y = q.wy - (colony.H / 2 - my) / hK();     // the ground between the fingers stays between them
+    hCamMoved();
+    return true;
+  }
+  const pan = hPtr.pan;
+  if (pan && pan.id === e.pointerId) {
+    const dx = p.x - pan.x, dy = p.y - pan.y; pan.far = Math.max(pan.far, Math.hypot(dx, dy));
+    if (pan.far > 5) { hCam.follow = null; hCam.x = pan.cx - dx / hK(); hCam.y = pan.cy + dy / hK(); hCamMoved(); }
+    return true;
+  }
+  return hPtr.eat.has(e.pointerId);
+}
+function hLifeUp(e) {
+  const p = hPtr.pts.get(e.pointerId);
+  hPtr.pts.delete(e.pointerId);
+  if (hPtr.eat.has(e.pointerId)) { hPtr.eat.delete(e.pointerId); if (hPtr.pts.size < 2) hPtr.pinch = null; return true; }
+  const pan = hPtr.pan;
+  if (pan && pan.id === e.pointerId) {
+    hPtr.pan = null; setCursor();
+    if (pan.tap && pan.far <= 5 && p && e.type !== "pointercancel") hLifeTap(p);
+    return true;
+  }
+  return false;
+}
+world.addEventListener("wheel", e => {
+  if (!hLifeTakes()) return;
+  e.preventDefault();
+  const p = localXY(e), by = Math.exp(-Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode === 1 ? 33 : 1))) * 0.0022);
+  hZoomAt(p.x, p.y, by);
+}, { passive: false });
+world.addEventListener("contextmenu", e => { if (hLifeTakes()) e.preventDefault(); });
+// keys, when the pointer is over the picture or the picture fills the screen: + and - come closer and go back, the
+// arrows move a fifth of the picture, 0 goes home to the nest
+addEventListener("keydown", e => {
+  if (!hLifeTakes() || e.target.closest("input, textarea, select, [contenteditable]") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!(snout.over || isFull() || (document.activeElement && document.activeElement.closest("#lf")))) return;
+  const step = Math.min(colony.W, colony.H) / 5;
+  const act = { "+": () => hZoomBy(1.5), "=": () => hZoomBy(1.5), "-": () => hZoomBy(1 / 1.5), "_": () => hZoomBy(1 / 1.5), "0": () => hLookAt(0, 0),
+    ArrowLeft: () => hPanBy(-step, 0), ArrowRight: () => hPanBy(step, 0), ArrowUp: () => hPanBy(0, -step), ArrowDown: () => hPanBy(0, step) }[e.key];
+  if (act) { e.preventDefault(); act(); }
+});
 
 
 // ---------- BE AN ANT: the colony seen from the ground, in 3D ----------

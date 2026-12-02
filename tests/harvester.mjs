@@ -891,6 +891,19 @@ test("two field experiments as settings: returning foragers collected from half 
   return `in the 3 minutes after the collecting stopped foragers left at ${Math.round(100 * avg(short, "after"))}% of the rate before (3-minute stop, ${Math.round(avg(short, "boxed"))} collected) and ${Math.round(100 * avg(long, "after"))}% (10-minute stop, ${Math.round(avg(long, "boxed"))} collected); with the trail patrollers gone, beads 1 s or 10 s apart started foraging and beads 45 s or 3 min apart did not (in the field one a second started less than one every 10 s, which this model does not show)`;
 });
 
+test("the sizes the life-size view is drawn by are in the table with where they come from, and nothing the ants do depends on them", () => {
+  const f = id => FACTS.find(q => q.id === id), sizes = ["antLength", "entranceWide", "seedLength", "stickLength"];
+  for (const id of [...sizes, "moundCover"]) assert(f(id) && f(id).says.length > 40, `${id} should be in the table`);
+  assert(f("antLength").value === 0.01 && f("antLength").grade === "measured" && f("entranceWide").value >= 0.01 && f("entranceWide").value <= 0.03 && f("entranceWide").grade === "measured" && f("moundCover").grade === "measured", "an ant a centimeter long, an entrance one to three wide");
+  assert(f("seedLength").grade === "unchecked" && f("stickLength").grade === "unchecked" && f("seedLength").value < f("antLength").value, "the seed and the toothpick are guesses, and say so");
+  const plain = new World(SEEDS[0]), odd = new World(SEEDS[0], { antLength: 0.03, entranceWide: 0.1, seedLength: 0.02, stickLength: 0.3 });
+  until(plain, 8.5); until(odd, 8.5);
+  assert(odd.p.antLength === 0.03 && plain.tally.departures > 100 && plain.tally.departures === odd.tally.departures && plain.delivered === odd.delivered && plain.ants.every((a, i) => a.x === odd.ants[i].x && a.y === odd.ants[i].y), "a colony drawn with other sizes should be the same colony");
+  const n = { m: FACTS.filter(q => q.grade === "measured").length, d: FACTS.filter(q => q.grade === "derived").length, u: FACTS.filter(q => q.grade === "unchecked").length };
+  assert(FACTS.length === 166 && n.m === 70 && n.d === 31 && n.u === 65, "the table: " + JSON.stringify(n));
+  return `${FACTS.length} facts: ${n.m} measured, ${n.d} worked out, ${n.u} guesses; ${plain.tally.departures} departures by half past eight whatever the sizes`;
+});
+
 const failed = results.filter(r => !r).length;
 console.log(`\n${results.length - failed} of ${results.length} passed`);
 process.exit(failed ? 1 : 0);

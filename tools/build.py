@@ -22,6 +22,7 @@ for key, val in {
     "%%EXTRAS%%": (b / "extras.json").read_text(encoding="utf-8").replace("\n", ""),
     "/*%%HARVESTER%%*/": (root / "src" / "harvester.js").read_text(encoding="utf-8"),            # the harvester ant engine
     "/*%%HARVESTER_PAGE%%*/": (root / "src" / "harvester-page.js").read_text(encoding="utf-8"),  # and how the page uses it
+    "/*%%HARVESTER_LIFE%%*/": (root / "src" / "harvester-life.js").read_text(encoding="utf-8"),  # the same ground at life size, with a camera
     "/*%%HARVESTER_3D%%*/": (root / "src" / "harvester-3d.js").read_text(encoding="utf-8"),      # the view from the ground, in 3D
 }.items():
     assert src.count(key) == 1, key
