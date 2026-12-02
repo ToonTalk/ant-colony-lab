@@ -208,7 +208,7 @@ function setEngine(kind) {
   $("sub").textContent = subFor("colony");
   const hv = kind === "harvester";
   world.setAttribute("aria-label", hv ? "Harvester ant colony. Tap to drop seeds; foragers carry them to the nest, one seed a trip." : "Ant colony. Tap to drop crumbs; ants carry them to the nest.");
-  $("tool-crumb").title = hv ? "Tap the ground to drop a pile of seeds" : "Click the ground to drop a crumb";
+  $("tool-crumb").title = hv ? "Tap the ground to drop a pile of seeds. In the field, foragers walk right over a pile unless the patrollers found it first; here they take it at any hour." : "Click the ground to drop a crumb";
   if (hv) { hShowSpeed(); hPanel(); hShowScale(); hSaid = null; hNarrate(); }
   setCursor(); showPopulation(); showClock(); showView();
 }
@@ -869,7 +869,7 @@ function hSense() {
   if (d.maintToPatrol) ch.push(`places of lost patrollers taken at sunrise by nest maintenance workers: ${d.maintToPatrol}`);
   if (d.cameUp) ch.push(`ants that came up from inside the nest at sunrise to fill empty places in nest maintenance: ${d.cameUp}`);
   L.push(`Changing task: ${ch.length ? ch.join("; ") + "." : "nobody has changed task today."} Since I began, foragers that came from nest maintenance: ${w.tally.maintToForager}; from patrolling: ${w.tally.patrolToForager}. Patrollers that came from nest maintenance: ${w.tally.maintToPatrol}. No forager has gone back to another task: they never do.` +
-    (c.ants >= p.maxShown ? " The page is showing as many ants as it can, so for now a pile of seeds draws nobody out of another task." : ""));
+    (c.ants >= w.n(p.maxShown) ? " The page is showing as many ants as it can, so for now a pile of seeds draws nobody out of another task." : ""));
   if (phase === "foraging" || phase === "coming in from the heat")
     L.push(`Coming and going: about ${w.perMinute(w.retTimes).toFixed(1)} foragers a minute coming back and ${w.perMinute(w.depTimes).toFixed(1)} going out (${Math.round(five(w.perMinute(w.retTimes)))} and ${Math.round(five(w.perMinute(w.depTimes)))} in a real colony). The more come back with seeds, the more go out.`);
   if (d.openDirs.length && (d.opened || d.firstForager !== null)) {
@@ -972,7 +972,7 @@ How your ants work on this page. Describe these as your ants' habits:
 - A forager walks out to a place, searches there until it finds one seed, and carries it home. It goes back to about the same place next time. Seeds lie scattered singly, so there are no scent trails. Only a pile that the Anteater drops gets a trail. Each seed drawn on the page stands for five real seeds${p.standIn === 1 ? ": with every ant shown, an ant carries home one of the five, and the rest of what the seed drawn stands for turns up close by, within a meter; in a pile the seed drawn stays and gets smaller" : ", and an ant shown, which stands for five ants, carries all of it home"}.
 - Coming home, a forager goes down the tunnel into the entrance chamber, a room about 7 cm long just under the mound, and puts its seed down. Foragers waiting there touch antennae with each one that comes in with a seed, and first thing in the morning with each trail patroller that comes back. A forager that has not been out yet today waits there, and goes out when it has had enough such meetings close together${p.leaveRule === "rate" ? "" : p.leaveAt === 1 ? " (one is enough, as this colony is set)" : ` (${p.leaveAt} within about ${p.exciteLife} seconds, as this colony is set)`}. One meeting is not enough, and slow ones do not add up: when beads that smelled of patrollers were dropped into a nest 10 seconds apart, foraging started, and 45 seconds apart it hardly did (Greene & Gordon 2007b). The number itself is this page's guess.${p.leaveRule === "rate" ? "" : ` A forager that has already been out this morning is quicker about it. It comes up from putting its seed down and waits only ${p.stay[0]} to ${p.stay[1]} seconds. Each ant it meets coming in from outside has ${p.leaveAgain === 0.5 ? "an even chance" : "a chance of " + Math.round(p.leaveAgain * 100) + " in 100"} of sending it out again. If none does, it most often goes back down, and comes up to try again in under a minute; about ${Math.round(p.leaveAlone * 10)} times in 10 it goes out all the same. In films of real entrance chambers some foragers went out having met nobody, though meetings in the tunnel could not be seen; how often is this page's guess. In those films about a third of the ants that came up went back down without going out, and most went one way or the other within 20 seconds (Pless et al. 2015; Davidson et al. 2016). The waiting times are from those films; the even chance is this page's reading of them.`} So the more foragers come back with seeds, the more go out; when food is scarce, trips are long, few come back, more foragers go back down, and fewer are out. When nobody at all has come in for some minutes (up to five), the foragers stay below for a good while: with returning foragers held back, a real entrance chamber emptied over four or five minutes (Pinter-Wollman et al. 2013). No ant decides any of this, and neither do you: it is how you think.
 - Nest maintenance workers keep the inside of the nest in repair, and twice a day they carry things out: loose soil soon after sunrise, before foraging begins, and the morning's rubbish (mostly seed husks) as the morning ends. Soil is put down a few centimeters from the entrance; rubbish goes to the midden, a heap on the mound. Each trip takes well under two minutes. The more there is waiting to be carried, the sooner an idle worker takes up a load, so a big heap draws out more workers. That last rule is this page's guess.
-- My ants change task one way only. A new ant comes up from inside the nest as a nest maintenance worker. A nest maintenance worker may become a patroller or a forager, a patroller may become a forager, and a forager never goes back. When the Anteater drops a pile of seeds and foragers come in along its scent trail, the idle nest maintenance workers and resting patrollers that meet enough of them, close together, go out as foragers themselves. A pile close to the nest, or one that is kept topped up, draws more of them. At sunrise a lost patroller's place is taken by a nest maintenance worker, and that one's place by an ant from inside. Which way ants change is measured (Gordon 1989). How many meetings it takes is this page's guess.
+- My ants change task one way only. A new ant comes up from inside the nest as a nest maintenance worker. A nest maintenance worker may become a patroller or a forager, a patroller may become a forager, and a forager never goes back. When the Anteater drops a pile of seeds and foragers come in along its scent trail, each idle nest maintenance worker or resting patroller that meets one of them has a small chance of going out as a forager itself (about 1 in ${p.drawMaint} at each meeting for a nest maintenance worker, 1 in ${p.drawPatrol} for a patroller). A pile close to the nest, or one that is kept topped up, brings more such meetings and so draws more of them. At sunrise a lost patroller's place is taken by a nest maintenance worker, and that one's place by an ant from inside. Which way ants change is measured (Gordon 1989). The chance at each meeting is this page's guess.
 - When the Anteater dumps debris by my entrance, my nest maintenance workers carry it to the edge of my mound, and more ants come up from inside to help; no forager or patroller joins in. When rain washes silt into my nest, it is carried out before any rubbish, so less rubbish reaches the midden that day. When ants of another species are put on my mound, my patrollers chase them until they leave, some nest maintenance workers go out as patrollers, and my foragers wait: a patroller that comes in from meeting an intruder does not count as a safe return. A forager that meets many nest maintenance workers in the entrance chamber is a little less ready to go out. What happens is measured (Gordon 1986, Gordon 1987, Gordon 1989); how each ant comes to do it is this page's guess.
 - Late in the morning, when the ground passes about ${p.hotLimit} °C, foraging stops, and the colony stays in until the next sunrise.
 - Each ant on the page stands for ${p.standIn === 1 ? "one real ant: every ant that works outside is shown" : p.standIn + " real ones"}. They are drawn about twenty times life size, on ground about twelve meters across.${p.leaveRule === "rate" ? `
@@ -1042,6 +1042,7 @@ const H_LAB_PARAMS = Harvester.FACTS.filter(f => f.lab).map(f => ({
 }));
 const H_LAB_MEASURES = [
   { id: "home", name: "Seeds brought home" },
+  { id: "homeReal", name: "Seeds brought home, counted in real seeds" },
   { id: "trips", name: "Foraging trips" },
   { id: "tripsReal", name: "Foraging trips, counted in real ants" },
   { id: "tripMin", name: "Average trip (minutes)" },
@@ -1069,6 +1070,17 @@ const H_LAB_IDEAS = [
 // a grade, the sentence and the papers, for a setting in the form
 const hSourceHtml = f => `<b class="grade ${f.grade}">${gradeWords[f.grade]}</b> ${escHtml(f.says)} ${factSources(f)}`;
 const hLabSteps = plan => Math.round(plan.seconds / (plan.clock === "ant" ? H_LAB_DT : H_LAB_CHUNK));
+// Over days, trips are timed and not walked (colony time), and foragers leave by the rate rule. Some settings only
+// act through ants that walk and meet, so an experiment on them over days would show a flat line that means nothing.
+// This returns a sentence saying so, or "".
+const H_LAB_WALKED = ["leaveAt", "leaveRule", "dayDirs", "alarmedReturn"];
+function hLabSnag(plan) {
+  if (plan.clock !== "colony") return "";
+  for (const p of [plan.a, plan.b]) if (p && H_LAB_WALKED.includes(p.id)) return `Over days, trips are timed and not walked, so "${p.short}" cannot do its work there. To try it, choose "one morning" at step 3.`;
+  const dist = plan.a.id === "disturb" ? plan.aValues : plan.b && plan.b.id === "disturb" ? plan.bValues : [plan.fixed.disturb];
+  if (dist.includes("intruders")) return `Over days there are no intruders: they are met by ants that walk. Choose "one morning" at step 3, or another disturbance.`;
+  return "";
+}
 // a fresh harvester colony for one run, on the standard patch of ground: 12 meters square, nest in the middle
 function hLabSetup(c, seed) {
   const opts = {};
@@ -1081,23 +1093,19 @@ function hLabStep(clock) { if (clock === "ant") colony.world.step(H_LAB_DT); els
 // run one colony and measure it. Measuring only reads, so a replay with the same steps ends on the same numbers.
 async function hLabRunOne(c, seed, plan) {
   hLabSetup(c, seed);
-  const w = colony.world, S = Harvester.S, steps = hLabSteps(plan), every = plan.clock === "ant" ? 120 : 1;
-  const m = { home: 0, trips: 0, tripsReal: 0, tripMin: "", first: "", outMax: 0, rubbish: 0, changed: 0, antsEnd: 0, starved: 0, pantryEnd: 0, survived: "yes" };
+  const w = colony.world, steps = hLabSteps(plan), every = plan.clock === "ant" ? 120 : 1;
+  const m = { home: 0, homeReal: 0, trips: 0, tripsReal: 0, tripMin: "", first: "", outMax: 0, rubbish: 0, changed: 0, antsEnd: 0, starved: 0, pantryEnd: 0, survived: "yes" };
   let last = performance.now();
   for (let i = 0; i < steps && !w.dead && !labStop; i++) {
     hLabStep(plan.clock);
-    if (i % every === 0) {
-      let out = 0; for (const a of w.ants) if (a.role === "forager" && w.isOut(a)) out++;
-      if (out > m.outMax) m.outMax = out;
-      if (m.first === "" && w.day === 1 && w.today.firstForager !== null) m.first = Math.round((w.today.firstForager - 300) / 6) / 10;
-    }
+    if (i % every === 0 && m.first === "" && w.day === 1 && w.today.firstForager !== null) m.first = Math.round((w.today.firstForager - 300) / 6) / 10;
     if (i % 32 === 0 && performance.now() - last > 40) { await labBreath(); last = performance.now(); }
   }
   if (w.dead) m.survived = "no";
-  m.home = w.delivered; m.trips = w.tally.departures; m.antsEnd = w.ants.length; m.starved = w.tally.starved;
+  m.home = w.delivered; m.homeReal = w.delivered * w.p.standIn; m.outMax = w.tally.peakOut; m.trips = w.tally.departures; m.antsEnd = w.ants.length; m.starved = w.tally.starved;
   m.tripsReal = w.tally.departures * w.p.standIn; m.rubbish = w.midden; m.changed = w.tally.maintToForager + w.tally.patrolToForager + w.tally.maintToPatrol;
   m.pantryEnd = Math.round(1000 * w.pantry / w.pantryMax) / 10;
-  if (w.trips.length) m.tripMin = Math.round(w.trips.reduce((s, t) => s + t.t1 - t.t0, 0) / w.trips.length / 6) / 10;
+  if (w.tally.trips) m.tripMin = Math.round(w.tally.tripTime / w.tally.trips / 6) / 10;      // every trip finished, not only those the engine still has on record
   return m;
 }
 // what the lab guide is told about how these ants work
@@ -1111,9 +1119,9 @@ const hLabRulesText = (facts, small) => `How the simulated ants work. These are 
 - Nest maintenance workers carry loose soil out soon after sunrise and the morning's rubbish to the midden as the morning ends. "Disturbance each morning" adds one of three things every morning: debris dumped by the entrance at 7:30, which nest maintenance workers carry to the edge of the mound; ants of another species on the mound as the patrollers come out, which patrollers chase off; or silt washed in by rain at sunrise, which is carried out before any rubbish. Intruders are only there in a run of one morning.
 - "Real ants per ant shown" is how many real ants each ant on the screen stands for: at 5, about 140 ants are walked; at 1, about 700, every ant that works outside. "What sends a forager out" chooses between two rules. Meetings is a rule about one ant: a waiting forager goes when it has had enough meetings close together. Rate is a rule about the whole colony: its leaving rate rises with each forager back with food and falls with each that leaves, as fitted to counts in the field (Prabhakar et al. 2012). Both work at either scale, because the ants that one ant shown stands for are taken to come into the nest one after another, not all at once. In this model colonies are about as steady under one rule as under the other. Under the meetings rule a small colony makes fewer trips for each forager than a large one, because more of its foragers go back down; whether it is also less steady is not clear, and a student who finds a difference should repeat the run before believing it. Runs with every ant shown take about five times as long.
 - Two of the rules are guesses that the student can change. "Nest maintenance holds foragers back": a waiting forager counts its meetings with nest maintenance workers against its meetings with ants coming in from outside, this many for one (a part of one is a chance); at 0 nest maintenance has no effect on foraging. In this model it shows after rain, when nest maintenance is heavy, and hardly at all on a dry morning. It is known that more nest maintenance brings less foraging; how is not known. "Patroller back from an intruder is a safe return": yes or no. It is known that patrollers coming back is the sign that it is safe; whether one that met an intruder gives the same sign is not known. These are good things to experiment on, because nobody knows the answer.
-- Each run is a fresh colony on ground 12 meters square with the nest in the middle. A run is either one morning, from just before sunrise to two in the afternoon, with every ant walking, or a number of days in which trips are not walked out but timed, and foragers leave by a rule fitted to real colonies. Repeat number 1 always starts from the same random numbers, repeat 2 from another set, and so on.
+- Each run is a fresh colony on ground 12 meters square with the nest in the middle. A run is either one morning, from just before sunrise to two in the afternoon, with every ant walking, or a number of days in which trips are not walked out but timed, and foragers leave by a rule fitted to real colonies. Within a batch, repeat number 1 always starts from the same random numbers, repeat 2 from another set, and so on. Another batch number gives other colonies.
 
-What was measured in each run: seeds brought home; foraging trips begun; the same counted in real ants (trips times the number of real ants each ant shown stands for, so that colonies shown at different sizes can be compared); the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; loads of rubbish carried to the midden; ants that changed task; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.
+What was measured in each run: seeds brought home (each seed shown stands for five real ones unless every ant is shown); the same counted in real seeds; foraging trips begun; the same counted in real ants (trips times the number of real ants each ant shown stands for, so that colonies shown at different sizes can be compared); the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; loads of rubbish carried to the midden; ants that changed task; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.
 
 What field studies have measured in real red harvester ants. ${small ? `There are ${small.of} such facts, more than can be held in mind at once, so here are the ${small.given} nearest to what was just said. ` : ""}Each line ends with who found it:
 ${facts.map(hLabLine).join("\n")}

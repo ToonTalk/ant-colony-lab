@@ -37,7 +37,7 @@ Aunt Hillary is a made-up character from the dialogue "Prelude... Ant Fugue" in 
 
 ## Science lab
 
-The **Science lab** tab runs real experiments on the colony. Its form starts by asking which ants to run. The list below is for the playground ants; the harvester ants' lab is described after it.
+The **Science lab** tab runs real experiments on the colony. Its form starts by asking which ants to run. The list below is for the playground ants; the harvester ants' lab is described after it. Each visit begins with a batch number of its own. The same batch and repeat is the same colony on any computer, and another batch is other colonies, so a class can pool its runs.
 
 - **Change one thing** (or two) and choose the values to try:
   - how long scent lasts, whether there is scent at all, and how much it spreads
@@ -47,7 +47,7 @@ The **Science lab** tab runs real experiments on the colony. Its form starts by 
   - walking speed and appetite
 - **Everything else stays the same** in every run, and you can set those values too.
 - **Guess first:** the form asks what you think will happen, and why, before you run it.
-- **Each run** is a fresh colony on a standard patch of ground, run fast and out of sight with the same rules as the Colony page. Each setting is repeated with different luck. Repeat 1 always uses the same random numbers, so settings are compared fairly.
+- **Each run** is a fresh colony on a standard patch of ground, run fast and out of sight with the same rules as the Colony page. Each setting is repeated with different luck, up to twenty times. Within a batch, repeat 1 always uses the same random numbers, so settings are compared fairly.
 - **Results:** a chart with one dot per colony and a line through the averages, a table of every run, and a **spreadsheet** to download (a .csv file with every setting and every measurement).
 - **Watch any run:** every row of the table has a Watch button, and every dot on the chart can be clicked. The run is played again, step for step, with the same settings and the same luck, so it ends on the numbers in the table. You can pause it, change its speed (1× to 64×) and jump to any moment.
 - **What is measured:** crumbs brought home, time to the first crumb, time to collect all the food, ants at the end, the most ants at once, ants that starved, the pantry at the end, and how long the colony survived.
@@ -56,7 +56,7 @@ The **Science lab** tab runs real experiments on the colony. Its form starts by 
 With **Harvester ants** chosen in the lab:
 
 - **Fifteen settings**, each with its grade and its sources: foragers, real ants for each ant shown, which rule sends a forager out, walking speed, seeds on the ground, how many meetings a forager needs before its first trip of the day, dampness of the air, the temperature that stops foraging, the hottest the ground gets, how many directions the colony forages in each day, **patrollers taken away each morning** (a field experiment from Gordon 2002), a disturbance each morning (debris, intruders or rain), whether a patroller back from an intruder counts as a safe return, how much nest maintenance holds foragers back, and how much the colony eats.
-- **A run** is one morning with every ant walking (a couple of seconds for each colony), or 3, 10, 30 or 100 days.
+- **A run** is one morning with every ant walking (a couple of seconds for each colony), or 3, 10, 30 or 100 days. Over days, trips are timed and not walked, so the form refuses experiments on settings that only act through walking ants (meetings needed, the rule for leaving, directions a day, intruders) and says why.
 - **What is measured:** seeds brought home, foraging trips, trips counted in real ants, the average trip in minutes, minutes after sunrise until the first forager left, the most foragers out at once, loads of rubbish carried to the midden, ants that changed task, ants at the end, ants that starved, and the pantry at the end.
 - Charts, the table, the spreadsheet, Watch and the lab guide work the same way. The lab guide is given the measured facts and names its source when it states one.
 
@@ -153,8 +153,8 @@ python tools/build.py             # -> index.html (this site) and ant-colony-lab
 ## Tests
 
 ```
-node tests/run.mjs                # 49 checks on the built page in headless Chrome; no AI is called
-node tests/harvester.mjs          # 42 checks on the harvester ant engine, in Node alone
+node tests/run.mjs                # 53 checks on the built page in headless Chrome; no AI is called
+node tests/harvester.mjs          # 43 checks on the harvester ant engine, in Node alone
 node tests/hillary.mjs            # talks to Aunt Hillary with a real Claude key (costs a little)
 node tests/labguide.mjs           # a pretend student talks to the Science lab's guide (costs a little)
 node tests/hillary-harvester.mjs  # asks her and the lab guide about the harvester ants: do they name their sources? (costs a little)

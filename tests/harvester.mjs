@@ -83,15 +83,38 @@ test("4. no scent trail forms on scattered seeds, only at a pile that is dropped
 });
 
 test("5. a forager's next trip ends within about half a meter of its last find", () => {
-  const meds = [];
+  // Two measures. The hop from one find to the next is what the line above says. The paper's own figure (0.34 m) is
+  // another thing: for each ant, the mean distance of its 3 to 5 destinations from their own center, and then the
+  // median over 25 ants (Beverly et al. 2009, figure 2). Until step seventeen the hop was set beside that 0.34 m,
+  // which compared two different things. Here both are worked out, the second on each ant's first five finds.
+  const hopMeds = [], dispMeds = [];
   for (const seed of SEEDS) {
     const w = new World(seed); until(w, 10.5);
-    const last = new Map(), hops = [];
-    for (const t of w.trips) if (t.seed) { const q = last.get(t.id); if (q) hops.push(Math.hypot(t.x - q.x, t.y - q.y)); last.set(t.id, t); }
-    meds.push(median(hops));
+    const finds = new Map(), hops = [], disp = [];
+    for (const t of w.trips) if (t.seed) { const f = finds.get(t.id) || []; if (f.length) hops.push(Math.hypot(t.x - f.at(-1).x, t.y - f.at(-1).y)); f.push(t); finds.set(t.id, f); }
+    for (const f of finds.values()) if (f.length >= 5) { const g = f.slice(0, 5), cx = mean(g.map(t => t.x)), cy = mean(g.map(t => t.y)); disp.push(mean(g.map(t => Math.hypot(t.x - cx, t.y - cy)))); }
+    hopMeds.push(median(hops)); dispMeds.push(median(disp));
   }
-  assert(meds.every(m => m < 0.5), "median distance between one find and the next: " + meds.map(m => m.toFixed(2)).join(", "));
-  return `median ${mean(meds).toFixed(2)} m; measured 0.34 m`;
+  assert(hopMeds.every(m => m < 0.5), "median distance between one find and the next: " + hopMeds.map(m => m.toFixed(2)).join(", "));
+  assert(dispMeds.every(m => m < 1), "an ant's finds should lie well within a meter of their own center (chance is 3.7 m or more): " + dispMeds.map(m => m.toFixed(2)).join(", "));
+  return `from one find to the next, median ${mean(hopMeds).toFixed(2)} m; the paper's measure, an ant's finds from their own center, median ${mean(dispMeds).toFixed(2)} m against 0.34 m measured: these ants keep to a place less closely than real ones`;
+});
+
+test("every trip is counted in the average, and the most foragers out at once is the true peak", () => {
+  // days of colony time: more trips than the engine keeps on record, so an average over the record is of the last days only
+  const w = new World(7919 + 13);
+  let n = 0, sum = 0; const push = w.trips.push.bind(w.trips); w.trips.push = t => { n++; sum += t.t1 - t.t0; return push(t); };
+  let peak = 0;
+  for (let i = 0; i < 3 * 86400 / 60; i++) { w.stepColony(60); let out = 0; for (const a of w.ants) if (a.role === "forager" && w.isOut(a)) out++; if (out > peak) peak = out; }
+  const kept = mean(w.trips.map(t => t.t1 - t.t0)) / 60, all = w.tally.tripTime / w.tally.trips / 60;
+  assert(n > w.trips.length && w.tally.trips === n && Math.abs(w.tally.tripTime - sum) < 1e-6, `counted ${w.tally.trips} trips of ${n} made, ${w.trips.length} on record`);
+  assert(w.tally.peakOut >= peak && w.tally.peakOut <= w.count("forager"), `peak ${w.tally.peakOut}; looking once a minute saw ${peak}`);
+  // a morning of ant time, looked at every step: the count made as each forager leaves misses nothing
+  const v = new World(5); let seen = 0;
+  while (v.time < 6.5 * HOUR) { v.step(0.5); let out = 0; for (const a of v.ants) if (a.role === "forager" && v.isOut(a)) out++; if (out > seen) seen = out; }
+  assert(v.tally.peakOut === seen && seen > 20, `peak ${v.tally.peakOut}; looking at every step saw ${seen}`);
+  assert(v.tally.trips === v.trips.length && v.tally.trips > 1000, "a morning's trips should all be counted: " + v.tally.trips);
+  return `over three days ${n} trips averaged ${all.toFixed(1)} minutes; the ${w.trips.length} still on record average ${kept.toFixed(1)}. Most out at once: ${w.tally.peakOut} over the days, ${seen} of ${v.count("forager")} in a morning`;
 });
 
 test("6. double the seeds: trips get shorter, returns get faster, more foragers go out", () => {

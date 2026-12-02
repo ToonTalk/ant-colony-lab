@@ -74,7 +74,7 @@ const Harvester = (() => {
     { id: "tripsEndWithFood", value: 115 / 116, unit: "share", grade: M, says: "Nearly every trip ends with a seed: 115 of 116 that were followed.", sources: ["beverly2009"] },
     { id: "tripMinutes", value: 13.1, unit: "min", grade: M, says: "A foraging trip lasts 13 minutes on average (median 9.6, from 1.5 to 47). Colony averages run from 7 to 27 minutes.", sources: ["beverly2009", "gordon2002"] },
     { id: "searchShare", value: 0.56, unit: "share", grade: M, says: "A forager spends over half its trip (56%) searching. How long a trip takes depends on the search, not the distance.", sources: ["beverly2009"] },
-    { id: "siteFidelity", value: 0.34, unit: "m", grade: M, says: "A forager goes back to where it last found a seed: its next trip ends within about half a meter of the last (median 0.34 m).", sources: ["beverly2009"] },
+    { id: "siteFidelity", value: 0.34, unit: "m", grade: M, says: "A forager goes back to about the same place trip after trip. For each of 25 foragers followed for 3 to 5 trips, the places it ended were on average 0.47 m from their own center (median 0.34 m). Places shuffled among the ants were never less than 3.7 m from theirs.", sources: ["beverly2009"] },
     { id: "tripsPerForager", value: [1, 25], unit: "trips a day", grade: M, says: "A forager makes 1 to 25 trips in a day. Most make a few and a few make many.", sources: ["beverly2009"] },
     { id: "nestMinutes", value: [1, 2], unit: "min", grade: M, says: "A forager spends 1 to 2 minutes in the nest between trips, and drops its seed in the entrance chamber.", sources: ["gordon2025"] },
     { id: "patrollersFirst", value: true, unit: "", grade: M, says: "Patrollers come out first, soon after sunrise. Foragers come out only when patrollers return safely. If the patrollers are taken away, foraging does not start.", sources: ["gordon2002", "greene2007"] },
@@ -119,7 +119,7 @@ const Harvester = (() => {
     { id: "dryDays", value: true, unit: "", grade: M, says: "Colonies differ in what they do on dry days, year after year. Of 93 colonies, 38% cut foraging by at least a fifth on the driest days compared with the dampest, and 24% never or rarely did. On two dry days, colonies that had founded daughter colonies were mostly foraging at a low rate, and colonies that had founded none were more often not foraging at all.", sources: ["gordon2023", "gordonRestraint2013"] },
 
     // ---- settings the engine uses ----
-    { id: "foragers", value: 120, unit: "ants", grade: D, set: true, lab: { min: 20, max: 160, whole: true, name: "Foragers at the start", short: "Foragers", values: "30, 60, 120, 160" },
+    { id: "foragers", value: 120, unit: "ants", grade: D, set: true, lab: { min: 20, max: 160, whole: true, name: "Foragers at the start, counted in fives (120 means 600 real foragers)", short: "Foragers", values: "30, 60, 120, 160" },
       says: "Each forager on the screen stands for five real ones: about 120 stand in for about 600.", sources: ["schafer2006"] },
     { id: "standIn", value: 5, unit: "real ants per ant shown", grade: D, set: true, lab: { min: 1, max: 5, whole: true, name: "Real ants that each ant shown stands for (1 = every ant is shown)", short: "Real ants per ant shown", values: "5, 1" },
       says: "How many real ants one ant on the screen stands for. At 5, about 140 ants are shown; at 1, about 700, one for each of the ants that work outside. Every count on this page that was set for the smaller colony (foragers, patrollers, loads of soil, how many extra workers) is scaled up to match. When an ant shown comes into the nest, the others it stands for are taken to follow it in over the next little while, unseen, so that a waiting ant has its meetings one at a time, as in a real colony.", sources: ["schafer2006"] },
@@ -276,7 +276,8 @@ const Harvester = (() => {
       this.seeds = []; this.bodies = []; this.spiders = []; this.events = []; this.trips = [];
       this.depTimes = []; this.retTimes = []; this.held = [];
       this.holdReturns = false; this._pileId = 0;
-      this.delivered = 0; this.tally = { born: 0, starved: 0, wished: 0, eaten: 0, promoted: 0, departures: 0, emptyTrips: 0, rested: 0, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0 };
+      this.delivered = 0; this.tally = { born: 0, starved: 0, wished: 0, eaten: 0, promoted: 0, departures: 0, emptyTrips: 0, rested: 0, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0,
+        trips: 0, tripTime: 0, peakOut: 0 };      // every trip finished and the seconds they took (`trips` keeps only the latest few thousand); the most foragers out at once
       this.changes = [];                                   // every change of task: { t, day, id, from, to, why }
       this.dead = false; this.appetite = 1;
       this.alpha = 0; this._slotAcc = 0; this._lastD = 0;
@@ -447,6 +448,8 @@ const Harvester = (() => {
     }
     count(role) { let n = 0; for (const a of this.ants) if (a.role === role) n++; return n; }
     isOut(a) { return OUTSIDE.has(a.state); }
+    // The most foragers out at once. The number out only rises when one leaves, so counting then misses no peak.
+    _peak() { let n = 0; for (const a of this.ants) if (a.role === "forager" && OUTSIDE.has(a.state)) n++; if (n > this.tally.peakOut) this.tally.peakOut = n; }
     _blankDay() { return { disturbed: false, debrisOut: 0, siltOut: 0, extras: 0, alarms: 0, extraSaid: false, alarmSaid: false, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0, cameUp: 0, ups: 0, downs: 0, outs: 0, alone: 0, drawSaid: false, maintTrips: 0, soilOut: 0, husksOut: 0, husksMade: 0, maintSaid: 0, seeds: 0, departures: 0, nmpOut: false, nmpReturns: 0, tpReturns: 0, opened: false, openDirs: this._dayDirs(), over: false, firstForager: null, start: this.time }; }
     // The directions the colony forages in today (see dayDirs): a few of its habitual ones, settled before any forager
     // goes out. Until step eleven a direction was opened when a trail patroller came back from it, which with one ant
@@ -861,7 +864,7 @@ const Harvester = (() => {
       if (!a.follow) { const t = a.mem || this._newTarget(a); a.tx = t.x; a.ty = t.y; a.h = Math.atan2(t.y, t.x); }
       this._emerge(a);
       a.state = S.OUT; a.giveUp = p.giveUp * (0.8 + 0.4 * this.rand()); a.tripsToday++;
-      d.departures++; this.tally.departures++; this.depTimes.push(this.time);
+      d.departures++; this.tally.departures++; this.depTimes.push(this.time); this._peak();
       if (d.firstForager === null) { d.firstForager = this.time; this.note("The first foragers have gone out."); }
     }
     // an ant comes in through the tunnel. Those waiting in the entrance chamber touch antennae with it.
@@ -888,6 +891,7 @@ const Harvester = (() => {
         a.state = S.REST; a.wakeAt = this.time + 60 + this.rand() * 60;
         return;
       }
+      this.tally.trips++; this.tally.tripTime += this.time - a.tripT0;
       this.trips.push({ id: a.id, t0: a.tripT0, t1: this.time, search: a.searched, seed: a.carrying, x: a.found ? a.found.x : 0, y: a.found ? a.found.y : 0 });
       if (this.trips.length > 4000) this.trips.splice(0, 1000);
       this.retTimes.push(this.time);
@@ -1214,7 +1218,7 @@ const Harvester = (() => {
       a.willCarry = search <= give; if (!a.willCarry) search = give;
       a.sx = t.x; a.sy = t.y; a.tripT0 = now; a.tA = now + 1.06 * dist / v; a.tF = a.tA + search; a.tE = a.tF + p.pickTime + 1.06 * dist / (v * 0.9) + p.tunnelTime;
       a.searched = search; a.state = S.TRIP; a.plan = ""; a.tripsToday++;
-      d.departures++; this.tally.departures++; this.depTimes.push(now);
+      d.departures++; this.tally.departures++; this.depTimes.push(now); this._peak();
       if (d.firstForager === null) { d.firstForager = now; this.note("The first foragers have gone out."); }
     }
     _back(a) {          // returns 1 if it came back with a seed
@@ -1231,6 +1235,7 @@ const Harvester = (() => {
         return 1;                                         // a returning patroller counts as a return in the rule
       }
       if (this.holdReturns) { a.state = S.HELD; a.carrying = a.willCarry; this.held.push(a); return 0; }
+      this.tally.trips++; this.tally.tripTime += now - a.tripT0;
       this.trips.push({ id: a.id, t0: a.tripT0, t1: now, search: a.searched, seed: a.willCarry, x: a.sx, y: a.sy });
       if (this.trips.length > 4000) this.trips.splice(0, 1000);
       this.retTimes.push(now);

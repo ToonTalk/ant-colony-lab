@@ -29,6 +29,9 @@ for key, val in {
 assert src.count('"%%EDITION%%"') == 1
 
 art = src.replace('"%%EDITION%%"', '"artifact"')
+for name in ("student-guide.html", "teacher-guide.html", "making-of.html", "prompts.html"):      # the artifact has no folder beside it
+    assert ('href="%s"' % name) in art, name
+    art = art.replace('href="%s"' % name, 'href="https://toontalk.github.io/ant-colony-lab/%s"' % name)
 (root / "ant-colony-lab.html").write_text(art, encoding="utf-8", newline="\n")     # LF on every machine
 print("wrote ant-colony-lab.html", len(art) // 1024, "KB")
 
@@ -36,7 +39,7 @@ site = src.replace('"%%EDITION%%"', '"site"')
 head, body = site.split("<style>", 1)       # title, meta and font links go in <head>
 page = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
-        '<meta name="description" content="A top-down ant colony made from AI-drawn sprite sheets, with a spider, an anteater, and Aunt Hillary, the talking colony from Gödel, Escher, Bach.">\n'
+        '<meta name="description" content="A simulated ant colony to experiment on: red harvester ants that follow field studies, beside playground ants with made-up rules, a Science lab, and Aunt Hillary, the talking colony from Gödel, Escher, Bach.">\n'
         '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cellipse cx=%2216%22 cy=%2222%22 rx=%225%22 ry=%227%22 fill=%22%232a1a10%22/%3E%3Ccircle cx=%2216%22 cy=%2212%22 r=%223.4%22 fill=%22%23a8431c%22/%3E%3Ccircle cx=%2216%22 cy=%226.5%22 r=%223%22 fill=%22%23a8431c%22/%3E%3C/svg%3E">\n'
         + head.strip() + "\n<style>\n[hidden]{display:none!important}\n" + body.split("</style>", 1)[0]
         + "</style>\n</head>\n<body>\n" + body.split("</style>", 1)[1].strip() + "\n</body>\n</html>\n")

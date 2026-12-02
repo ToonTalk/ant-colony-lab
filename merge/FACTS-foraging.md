@@ -39,7 +39,7 @@ All measured.
 | Share of the trip spent searching | 56% (range 4% to 97%) | measured | Beverly et al. 2009 |
 | What sets trip time | search time, not distance | measured | Beverly et al. 2009 |
 | Trips that end with food | 115 of 116 | measured | Beverly et al. 2009 |
-| Site fidelity | next trip goes to within about 0.5 m of the last find (median 0.34 m) | measured | Beverly et al. 2009 |
+| Site fidelity | over 3 to 5 trips, an ant's destinations lay on average 0.47 m from their own center (the "dispersal index"; median 0.34 m, range 0.01 to 2.42, 25 ants); the lowest of 10,000 shufflings was 3.7 m | measured | Beverly et al. 2009 |
 | Trips per forager per day | 1 to 25; most make a few, a few make many | measured | Beverly et al. 2009 |
 | Time in the nest between trips | 1 to 2 minutes; the seed is dropped in the entrance chamber | measured | Gordon 2025 |
 | Walking speed | about 3 cm/s (10.7 m round trip in the 44% of 13.1 min not spent searching) | **derived** | from Beverly et al. 2009 |

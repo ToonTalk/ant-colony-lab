@@ -1,11 +1,16 @@
 // Checks on the built page (index.html), run in headless Chrome:  node tests/run.mjs
 // They step the colony by hand, so minutes of colony time take a moment. No AI is called.
+import fs from "node:fs";
 import { openPage } from "./chrome.mjs";
 
 const page = await openPage();
 const results = [];
 async function test(name, fn) {
-  try { await page.fresh(); const note = await fn(); results.push({ name, ok: true, note }); console.log(`ok    ${name}${note ? "  (" + note + ")" : ""}`); }
+  try {
+    await page.fresh();
+    // each visit begins with a batch of colonies of its own; the checks all use batch 1, so that their numbers are the same every time
+    await page.evaluate(`window.batch0 = Number(document.getElementById("s-batch").value); document.getElementById("s-batch").value = 1;`);
+    const note = await fn(); results.push({ name, ok: true, note }); console.log(`ok    ${name}${note ? "  (" + note + ")" : ""}`); }
   catch (e) { results.push({ name, ok: false }); console.log(`FAIL  ${name}\n      ${String(e.message || e).split("\n")[0]}`); }
 }
 const assert = (cond, msg) => { if (!cond) throw new Error(msg); };
@@ -290,7 +295,7 @@ await test("Science lab: the form runs an experiment and shows a chart, a table 
   assert(s.rowsShown === 12 && s.dots === 12 && s.lines === 2 && /Food distance.*5.*10/.test(s.legend), JSON.stringify({ rows: s.rowsShown, dots: s.dots, lines: s.lines, legend: s.legend }));
   assert(s.head.includes("Scent half-life (s)") && s.head.includes("Crumbs brought home") && s.title === "Ants at the end", s.head.join(" | "));
   assert(s.sideways <= 0, "on a desktop-width page the table should show every column without scrolling sideways; it overflows by " + s.sideways + "px");
-  assert(s.csvRows === 13 && /^Run,Scent half-life \(s\),Scent,/.test(s.csvHead) && /Minutes run/.test(s.csvHead) && /^1,2,on,0,2,40,5,2,300,1,1,1,2,/.test(s.csvFirst), s.csvHead + " / " + s.csvFirst);
+  assert(s.csvRows === 13 && /^Run,Scent half-life \(s\),Scent,/.test(s.csvHead) && /,Batch,Repeat,Minutes run,/.test(s.csvHead) && /^1,2,on,0,2,40,5,2,300,1,1,1,1,2,/.test(s.csvFirst), s.csvHead + " / " + s.csvFirst);
   assert(/Saved as ant-colony-lab-experiment.csv/.test(s.saveNote) && /^Run\t/.test(s.copy), s.saveNote);
   assert(/Changed: Scent half-life/.test(s.brief) && /Longer-lasting scent/.test(s.brief) && s.guideShown && s.liveOk, JSON.stringify({ guide: s.guideShown, live: s.liveOk }) + " " + s.brief);
 });
@@ -1302,6 +1307,122 @@ await test("the Sprite lab shows the red harvester ant too: its two sheets, its 
   assert(s.back.row === 0 && !s.back.harv, "and one picked from the playground ant's sheet brings that ant back: " + JSON.stringify(s.back));
   assert(s.follows.harv && s.follows.box && s.follows.row === 3 && !s.again.harv && !s.again.box, "the specimen should be the ant now on the Colony page: " + JSON.stringify([s.follows, s.again]));
   return `rows of ${s.strips.join(", ")} pictures; the dial reads "${s.carrying.words}"`;
+});
+
+await test("Science lab: another batch is other colonies and the same batch the same ones, so a class can pool its runs; the batch is in the spreadsheet, and a replay uses it", async () => {
+  const s = await run(`location.hash = "#science"; await new Promise(r => setTimeout(r, 100));
+    const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); $(id).dispatchEvent(new Event("change", { bubbles: true })); };
+    const made = Array.from({ length: 50 }, labNewBatch), seeds = new Set();
+    for (let b = 1; b <= 60; b++) for (let r = 1; r <= 20; r++) seeds.add(labSeed(b, r));
+    set("s-a", "ants"); set("s-a-values", "20"); set("s-mins", 1); set("s-reps", 2);
+    const key = rows => JSON.stringify(rows.map(r => [r.home, r.first, r.antsEnd, r.pantryEnd]));
+    set("s-batch", 1); const one = key(await labRun(labPlan()));
+    set("s-batch", 2); const p2 = labPlan(), two = key(await labRun(p2)), twoAgain = key(await labRun(p2));
+    const bad = []; for (const v of ["0", "2.5", "10000", ""]) { set("s-batch", v); try { labPlan(); bad.push("ok"); } catch (e) { bad.push(e); } }
+    $("s-batch-new").click(); const pressed = +$("s-batch").value;
+    set("s-batch", 37); await labGo();
+    const csv = labTable(",").trim().split("\\r\\n"), head = csv[0].split(","), first = csv[1].split(","), summary = $("s-summary").textContent, brief = labBrief();
+    // a replay of a run of batch 37 ends on that run's numbers
+    const row = lab.rows[1]; $("s-table").tBodies[0].rows[1].cells[0].querySelector("button").click();
+    const seed = watch.seed; watch.playing = true; $("w-time").value = $("w-time").max; $("w-time").dispatchEvent(new Event("input", { bubbles: true }));
+    for (let i = 0; i < 20000 && !watch.ended; i++) { watchFrame(0.016); if (i % 50 === 0) await labBreath(); }
+    const replay = { home: colony.delivered, antsEnd: colony.ants.length }, want = { home: row.home, antsEnd: row.antsEnd };
+    $("w-close").click(); location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
+    return { first0: window.batch0, made: [Math.min(...made), Math.max(...made), new Set(made).size], seeds: seeds.size, old: [labSeed(1, 1), labSeed(1, 6)], one, two, twoAgain, bad, pressed,
+      at: head.indexOf("Batch"), repeatAt: head.indexOf("Repeat"), cell: first[head.indexOf("Batch")], summary, brief: /colonies of batch 37; a classmate with another batch number has other colonies/.test(brief), seed, replay, want,
+      max: $("s-reps").max, hint: $("s-batch").closest(".field").querySelector(".hint").textContent };`);
+  assert(Number.isInteger(s.first0) && s.first0 >= 1 && s.first0 <= 9999, "a visit should start with a batch of its own: " + s.first0);
+  assert(s.made[0] >= 1 && s.made[1] <= 9999 && s.made[2] > 40 && s.seeds === 1200, "batches should be 1 to 9999 and no two runs share a seed: " + JSON.stringify([s.made, s.seeds]));
+  assert(s.old[0] === 7932 && s.old[1] === 47527, "batch 1 should be the colonies every run had before: " + s.old);
+  assert(s.one !== s.two && s.two === s.twoAgain, "another batch should be other colonies, and the same batch the same: " + JSON.stringify([s.one, s.two, s.twoAgain]));
+  assert(s.bad.every(b => b === "The batch must be a whole number from 1 to 9999."), "a batch that is not a whole number from 1 to 9999 should be refused: " + JSON.stringify(s.bad));
+  assert(s.pressed >= 1 && s.pressed <= 9999, "New batch: " + s.pressed);
+  assert(s.at > 0 && s.repeatAt === s.at + 1 && s.cell === "37" && /^2 colonies of batch 37, each run for 1 minute/.test(s.summary) && s.brief, JSON.stringify([s.at, s.repeatAt, s.cell, s.summary, s.brief]));
+  assert(s.seed === 7919 * 2 + 13 + 100003 * 36 && JSON.stringify(s.replay) === JSON.stringify(s.want), "the replay should be of that batch's colony: " + JSON.stringify([s.seed, s.replay, s.want]));
+  assert(s.max === "20" && /pool results with classmates/.test(s.hint), "up to twenty repeats, and the form should say what a batch is for: " + s.max + " / " + s.hint);
+  return `batch ${s.first0} to begin with; batches 1 and 2 differ, batch 2 twice is the same; up to ${s.max} repeats`;
+});
+
+await test("Science lab, harvester ants: over days a setting that only acts through walking ants is refused, with the reason; the table says which rule was used; every trip is in the average", async () => {
+  const s = await run(`location.hash = "#science"; await new Promise(r => setTimeout(r, 100));
+    $("sk-harvester").click();
+    const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); $(id).dispatchEvent(new Event("change", { bubbles: true })); };
+    const tryIt = () => { try { labPlan(); return ""; } catch (e) { return e; } };
+    const said = {};
+    for (const id of ["leaveRule", "leaveAt", "dayDirs", "alarmedReturn", "seedDensity", "humidity", "maintDamps"]) {
+      set("s-a", id); set("s-hlen", "3");
+      said[id] = { days: tryIt(), shown: $("s-problem").style.display !== "none" ? $("s-problem").textContent : "", count: $("s-count").textContent };
+      set("s-hlen", "morning"); said[id].morning = tryIt(); said[id].after = $("s-problem").style.display;
+    }
+    set("s-a", "disturb"); set("s-hlen", "3"); set("s-a-values", "none, intruders"); const intruders = tryIt();
+    set("s-a-values", "none, debris, rain"); const others = tryIt();
+    set("s-a", "seedDensity"); set("s-a-values", "5"); set("f-disturb", "intruders"); const held = tryIt(); set("f-disturb", "none");
+    set("s-b", "leaveAt"); const second = tryIt(); set("s-b", "");
+    // three days, by the rate rule whatever the form says
+    set("s-reps", 1); set("s-batch", 1); const formRule = $("f-leaveRule").value; await labGo();
+    const row = lab.rows[0], csv = labTable(",").trim().split("\\r\\n"), head = csv[0].split(","), cells = csv[1].split(","), brief = labBrief();
+    // the same colony run again by hand, counting every trip as it is recorded
+    const saved = labSnapshot(), c = Object.fromEntries(H_LAB_PARAMS.map(p => [p.id, row[p.id]]));
+    hLabSetup(c, labSeed(1, 1)); const w = colony.world; let n = 0, sum = 0; const push = w.trips.push.bind(w.trips); w.trips.push = t => { n++; sum += t.t1 - t.t0; return push(t); };
+    let peak = 0; for (let i = 0; i < hLabSteps(lab); i++) { hLabStep("colony"); let out = 0; for (const a of w.ants) if (a.role === "forager" && w.isOut(a)) out++; if (out > peak) peak = out; }
+    const all = Math.round(sum / n / 6) / 10, kept = Math.round(w.trips.reduce((s, t) => s + t.t1 - t.t0, 0) / w.trips.length / 6) / 10, onRecord = w.trips.length;
+    labRestore(saved);
+    const measures = [...$("s-measure").options].map(o => o.textContent), units = $("s-units").textContent, label = $("f-foragers").closest(".field").querySelector("label").textContent, lenHint = $("s-hlen-box").querySelector(".hint").textContent;
+    $("sk-classic").click(); const classicUnits = $("s-units").textContent; location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
+    return { said, intruders, others, held, second, formRule, row, rule: cells[head.indexOf("What sends a forager out")], fixedLine: /What sends a forager out = rate/.test(brief), n, all, kept, onRecord, peak, measures, units, classicUnits, label, lenHint };`);
+  for (const id of ["leaveRule", "leaveAt", "dayDirs", "alarmedReturn"]) {
+    const o = s.said[id];
+    assert(/^Over days, trips are timed and not walked, so ".+" cannot do its work there\. To try it, choose "one morning" at step 3\.$/.test(o.days) && o.shown === o.days && o.count === "", id + " over days should be refused, and the form should say why at once: " + JSON.stringify(o));
+    assert(o.morning === "" && o.after === "none", id + " should be allowed for one morning: " + JSON.stringify(o));
+  }
+  for (const id of ["seedDensity", "humidity", "maintDamps"]) assert(s.said[id].days === "" && s.said[id].shown === "", id + " works over days and should be allowed: " + JSON.stringify(s.said[id]));
+  assert(/^Over days there are no intruders/.test(s.intruders) && s.others === "" && /^Over days there are no intruders/.test(s.held) && /"Meetings needed" cannot do its work/.test(s.second), "intruders over days, and a second setting that needs walking: " + JSON.stringify([s.intruders, s.others, s.held, s.second]));
+  assert(s.formRule === "meetings" && s.row.leaveRule === "rate" && s.rule === "rate" && s.fixedLine, "a run of days should be recorded as run by the rate rule: " + JSON.stringify([s.formRule, s.row.leaveRule, s.rule, s.fixedLine]));
+  assert(s.n > s.onRecord && s.row.tripMin === s.all && s.all !== s.kept, `the average should be of all ${s.n} trips (${s.all} minutes), not the ${s.onRecord} on record (${s.kept}): the table says ${s.row.tripMin}`);
+  assert(s.row.outMax >= s.peak && s.row.outMax <= 160 && s.row.homeReal === s.row.home * 5 && s.row.tripsReal === s.row.trips * 5, "the peak, and the counts in real ants: " + JSON.stringify([s.row.outMax, s.peak, s.row.home, s.row.homeReal]));
+  assert(s.measures.includes("Seeds brought home, counted in real seeds") && /each stands for five real ones, unless every ant is shown/.test(s.units) && s.classicUnits === "" && /counted in fives \(120 means 600 real foragers\)/.test(s.label) && /this page's guesses/.test(s.lenHint), JSON.stringify([s.units, s.classicUnits, s.label, s.lenHint]));
+  return `refused over days: 4 settings and intruders; three days made ${s.n} trips averaging ${s.all} minutes (the last ${s.onRecord} average ${s.kept})`;
+});
+
+await test("harvester ants: Aunt Hillary is not told the page is full when every ant is shown, and is told the rule for a pile that the engine uses", async () => {
+  const s = await run(`setEngine("harvester");
+    const full = () => /showing as many ants as it can/.test(hSense());
+    const five = { said: full(), ants: colony.world.ants.length, most: colony.world.n(colony.world.p.maxShown) };
+    hSetScale(1); const w = colony.world;
+    const every = { said: full(), ants: w.ants.length, most: w.n(w.p.maxShown) };
+    while (w.ants.length < every.most) w.ants.push({ ...w.ants.find(a => a.role === "maint"), id: 1e6 + w.ants.length });
+    const atMost = { said: full(), ants: w.ants.length };
+    const prompt = hHarvesterPrompt(hKnown(), null);
+    hSetScale(5);
+    return { five, every, atMost, rule: /has a small chance of going out as a forager itself \\(about 1 in 700 at each meeting for a nest maintenance worker, 1 in 1150 for a patroller\\)/.test(prompt),
+      old: /meet enough of them, close together, go out as foragers/.test(prompt) || /How many meetings it takes is this page's guess/.test(prompt), guess: /The chance at each meeting is this page's guess/.test(prompt),
+      tip: H_TIPS.crumb, title: $("tool-crumb").title };`);
+  assert(!s.five.said && !s.every.said && s.every.ants > s.five.most && s.every.most === s.five.most * 5, "with room to spare she should not be told the page is full: " + JSON.stringify([s.five, s.every]));
+  assert(s.atMost.said, "and when it is full she should be: " + JSON.stringify(s.atMost));
+  assert(s.rule && !s.old && s.guess, "her account of what a pile does should be the engine's rule: " + JSON.stringify([s.rule, s.old, s.guess]));
+  assert(/foragers walk right over a pile unless the patrollers found it first; here they take it at any hour/.test(s.tip) && /walk right over a pile/.test(s.title), "the Seeds tool should say how the field differs: " + s.tip);
+  return `every ant shown: ${s.every.ants} ants, room for ${s.every.most}`;
+});
+
+await test("links to the guides, the making-of, the prompts and the source are there whichever ants are showing, and work from a folder; the artifact's go to the site", async () => {
+  const s = await run(`const links = () => [...document.querySelectorAll("footer.foot a")].map(a => a.getAttribute("href"));
+    const seen = () => { const r = document.querySelector("footer.foot").getBoundingClientRect(); return r.width > 100 && r.height > 10; };
+    const classic = { links: links(), seen: seen() };
+    setEngine("harvester"); const harv = { seen: seen(), guide: [...document.querySelectorAll("#view-colony .hint.harvester-only a")].map(a => a.getAttribute("href")) };
+    location.hash = "#science"; await new Promise(r => setTimeout(r, 100)); const science = seen();
+    location.hash = "#lab"; await new Promise(r => setTimeout(r, 100)); const sprite = seen();
+    location.hash = "#colony"; await new Promise(r => setTimeout(r, 100)); setEngine("classic");
+    return { classic, harv, science, sprite, site: [...document.querySelectorAll("a[href]")].filter(a => /toontalk\\.github\\.io\\/ant-colony-lab/.test(a.getAttribute("href"))).length,
+      wide: document.documentElement.scrollWidth <= innerWidth, desc: document.querySelector('meta[name="description"]').content };`);
+  const want = ["student-guide.html", "teacher-guide.html", "making-of.html", "prompts.html"];
+  assert(want.every(h => s.classic.links.includes(h)) && s.classic.links.some(h => /github\.com\/ToonTalk\/ant-colony-lab/.test(h)), "the footer's links: " + s.classic.links.join(" "));
+  assert(s.classic.seen && s.harv.seen && s.science && s.sprite && s.wide, "the footer should show on every view and with either ants: " + JSON.stringify([s.classic.seen, s.harv.seen, s.science, s.sprite, s.wide]));
+  assert(s.site === 0 && s.harv.guide.includes("student-guide.html") && s.harv.guide.includes("teacher-guide.html"), "links to the page's own files should work from a folder: " + JSON.stringify([s.site, s.harv.guide]));
+  assert(/harvester ants/.test(s.desc) && /Science lab/.test(s.desc), "the description: " + s.desc);
+  for (const h of want) assert(fs.existsSync(new URL("../" + h, import.meta.url)), h + " should be in the folder beside the page");
+  const art = fs.readFileSync(new URL("../ant-colony-lab.html", import.meta.url), "utf8");
+  for (const h of want) assert(art.includes(`href="https://toontalk.github.io/ant-colony-lab/${h}"`) && !art.includes(`href="${h}"`), "the artifact's link to " + h + " should go to the site");
+  return `${s.classic.links.length} links in the footer`;
 });
 
 await page.close();
