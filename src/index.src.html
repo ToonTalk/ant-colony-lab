@@ -73,6 +73,7 @@ h1 em { font-style: normal; color: var(--ant); }
 .meter i { display: block; height: 100%; width: 70%; background: #f0b85a; border-radius: 4px; transition: width .4s; }
 .meter i.low { background: #e5603a; }
 .plea { position: absolute; right: 12px; top: 12px; width: min(320px, calc(100% - 24px)); background: #f6f0e4; color: #2a2119; border-radius: 14px 14px 4px 14px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(20, 12, 4, .35); font-size: 14px; display: grid; gap: 6px; }
+.plea.slow { right: auto; left: 50%; transform: translateX(-50%); border-radius: 14px; z-index: 6; }
 .plea .who { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #6f604c; }
 .plea p { margin: 0 0 4px; } .plea p:last-child { margin: 0; }
 .plea.thinking .body::after { content: "…"; animation: blink 1s steps(2) infinite; }
@@ -326,6 +327,23 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
 .viz-root .hit { fill: transparent; cursor: pointer; }
 .viz-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin: 4px 0 0; }
 .viz-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+.viz-root .mean.more { stroke-dasharray: 6 4; }
+.viz-root .when { stroke: var(--muted); stroke-dasharray: 3 4; }
+.viz-root .did { stroke-width: 3; stroke-linecap: round; }
+.viz-root .pad { fill: transparent; }
+.viz-plot { position: relative; }
+.viz-title { margin: 0 0 6px; font-size: 13.5px; font-weight: 700; color: var(--fg); }
+.viz-pick { margin: 0 0 8px; }
+.viz-pick .chip[aria-pressed="true"] { background: var(--fg); color: var(--loam); border-color: var(--fg); }
+.viz-numbers { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.viz-numbers summary { cursor: pointer; }
+.viz-numbers .sci-table-wrap { max-height: 260px; margin-top: 6px; }
+table.mini { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.mini th, table.mini td { padding: 3px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.mini th { position: sticky; top: 0; background: var(--burrow); font-weight: 600; white-space: normal; vertical-align: bottom; }
+.viz-tip.side { transform: translate(12px, 0); text-align: left; line-height: 1.45; }
+.viz-tip.side.left { transform: translate(calc(-100% - 12px), 0); }
+.viz-tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
 .viz-tip { position: absolute; pointer-events: none; background: var(--fg); color: var(--loam); font-size: 12.5px; padding: 5px 8px; border-radius: 7px; white-space: nowrap; transform: translate(-50%, -130%); z-index: 5; }
 @media (max-width: 900px) { .lab { grid-template-columns: minmax(0, 1fr); } }
 .panel { background: var(--burrow); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
@@ -429,6 +447,11 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
         <span class="who">Aunt Hillary</span>
         <div class="body"></div>
         <div class="plea-row"><button class="btn" id="plea-hear" type="button">Hear her</button><button class="linkish" id="plea-x" type="button">Close</button></div>
+      </div>
+      <div class="plea slow harvester-only" id="slow" style="display:none" role="dialog" aria-labelledby="slow-title" aria-describedby="slow-body">
+        <b id="slow-title">This is running slowly</b>
+        <div class="body" id="slow-body"></div>
+        <div class="plea-row"><button class="btn" id="slow-five" type="button">Switch to one ant for five</button><button class="linkish" id="slow-keep" type="button">Keep every ant</button></div>
       </div>
       <div class="a-toast" id="a-toast" role="status"></div>
       <div class="a-choose" id="a-choose" style="display:none">
@@ -567,8 +590,8 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
       <div class="field harvester-only">
         <span class="lbl">Colony shown</span>
         <div class="checks">
-          <button class="btn" id="z-five" type="button" aria-pressed="true">One ant for five</button>
-          <button class="btn ghost" id="z-all" type="button" aria-pressed="false">Every ant</button>
+          <button class="btn" id="z-all" type="button" aria-pressed="true">Every ant</button>
+          <button class="btn ghost" id="z-five" type="button" aria-pressed="false">One ant for five</button>
         </div>
       </div>
       <div class="field harvester-only">
@@ -714,7 +737,7 @@ input[type="range"] { width: 100%; accent-color: var(--ant); }
       </div>
       <div class="viz-root" id="s-chart"></div>
       <p class="hint" id="s-ceiling" style="display:none">In most of these runs the colony collected all the food there was, so "Crumbs brought home" can't tell them apart. What else could you look at, or change, to see a difference?</p>
-      <p class="hint">Each dot is one colony. The line joins the averages. To see what a colony did, click its dot, or Watch in its row of the table below.</p>
+      <p class="hint" id="s-chart-hint">Each dot is one colony. The line joins the averages. To see what a colony did, click its dot, or Watch in its row of the table below.</p>
       <div class="sci-watch" id="s-watch" style="display:none">
         <div class="g-head">
           <h3 id="w-title">Run 1</h3>
@@ -2756,8 +2779,8 @@ const HOVER = {
   "h-clock": "The colony's day, and the time of day. Sunrise is at 6 in the morning.",
   "h-phase": "What the colony is doing now",
   "h-night": "Nothing happens outside until sunrise. Skip ahead to it.",
-  "z-five": "Show about 140 ants, each standing for five real ones. Starts a new colony.",
-  "z-all": "Show every ant that works outside, about 700 of them, by the same rules. Starts a new colony. It needs a fast computer.",
+  "z-five": "Show about 140 ants, each standing for five real ones, by the same rules. Less work for a slow computer. Starts a new colony.",
+  "z-all": "Show every ant that works outside, about 700 of them. This is what the page starts with. Starts a new colony.",
   "d-debris": "Dump debris by the nest entrance, as Deborah Gordon dumped toothpicks. Nest maintenance workers carry it to the edge of the mound.",
   "d-intruders": "Put ants of another species on the nest mound. Patrollers chase them off, and foragers wait until they are gone.",
   "d-rain": "Rain washes silt into the nest. It is carried out before any rubbish.",
@@ -2771,6 +2794,8 @@ const HOVER = {
   "plea-hear": "Let Aunt Hillary say what she wants",
   "g-toggle": "Open or shut Aunt Hillary's panel, where you can talk with the colony as a whole",
   "plea-x": "Put this message away",
+  "slow-five": "Start a new colony in which each ant shown stands for five real ones: a fifth of the work for this computer",
+  "slow-keep": "Go on showing every ant. The page will not ask again on this visit",
   "nest": "The nest cut open, like an ant farm behind glass. The entrance chamber is the small room just under the mound, where foragers wait. The glow round one shows how stirred it is by meeting foragers that come in with seeds; those meetings are what send it out. The ants that work outside rest in the chambers just below. Who is in each room comes from the colony itself; where each ant stands, and how deep the store is drawn, is only for show. Rooms with a dashed edge were found in real nests, but this page does not work them out yet: seeds waiting to go down and rubbish waiting to go out, brood carried up under the edge of the mound to warm late in the morning, and the queen with the young.",
   "a-new": "Go down beside an ant by the nest and steer it yourself",
   "a-steer": "Walk this ant yourself, with the keys or the buttons",
@@ -2983,7 +3008,8 @@ function labForm() {
   const ps = labPs(), harv = labKind === "harvester";
   const opts = ps.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
   $("s-a").innerHTML = opts; $("s-b").innerHTML = `<option value="">Nothing else</option>` + opts;
-  $("s-measure").innerHTML = labMs().map(m => `<option value="${m.id}">${m.name}</option>`).join("");
+  $("s-measure").innerHTML = labMs().map(m => `<option value="${m.id}">${m.name}</option>`).join("") +
+    (harv ? `<optgroup label="Through the morning, a line for each setting">` + H_LAB_SERIES.map(s => `<option value="t:${s.id}">${s.name}</option>`).join("") + `</optgroup>` : "");
   $("s-fixed").innerHTML = ps.map(p => `<div class="field" data-p="${p.id}"><label for="f-${p.id}">${p.name}</label>` +
     (p.options ? `<select id="f-${p.id}">${p.options.map(o => `<option${o === p.def ? " selected" : ""}>${o}</option>`).join("")}</select>`
                : `<input id="f-${p.id}" type="number" min="${p.min}" max="${p.max}" step="${p.whole ? 1 : "any"}" value="${p.def}">`) +
@@ -3021,6 +3047,7 @@ const LAB_IDEAS = [
 function labIdea(idea) {
   const set = (id, v) => { $(id).value = v; };
   set("s-a", idea.a); set("s-b", idea.b || ""); labChoice(true);
+  for (const p of labPs()) set("f-" + p.id, p.def);        // everything else back to where it starts
   set("s-a-values", idea.av); if (idea.b) set("s-b-values", idea.bv);
   set("s-mins", idea.mins || 5); set("s-hlen", idea.len || "morning"); set("s-reps", idea.reps || 3); set("s-measure", idea.show || "home");
   for (const [id, v] of Object.entries(idea.fix || {})) if ($("f-" + id)) set("f-" + id, v);      // settings held at something other than the usual
@@ -3078,7 +3105,7 @@ async function labGo() {
   });
   $("s-run").disabled = false; $("s-stop").style.display = "none"; $("s-progress").style.display = "none";
   if (!rows.length) return;
-  lab = { ...plan, rows, stopped: labStop };
+  lab = { ...plan, rows, stopped: labStop }; labSpan = "near"; labPick = 0;
   labChat.length = 0; $("s-log").textContent = "";
   labShow();
   $("s-results").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
@@ -3107,9 +3134,12 @@ function labShow() {
 }
 // Chart: one dot per colony and a line through the averages, against the thing that was changed.
 // A second changed thing becomes up to four colored lines, with a legend and a label at each line's end.
+const LAB_DOTS = "Each dot is one colony. The line joins the averages. To see what a colony did, click its dot, or Watch in its row of the table below.";
 function labChart() {
-  const { a, b, rows } = lab, mid = $("s-measure").value, measure = labMs().find(m => m.id === mid);
-  const box = $("s-chart"); box.textContent = "";
+  const { a, b, rows } = lab, mid = $("s-measure").value;
+  if (mid.startsWith("t:")) return labMorning(mid.slice(2));
+  const measure = labMs().find(m => m.id === mid);
+  const box = $("s-chart"); box.textContent = ""; $("s-chart-hint").textContent = LAB_DOTS;
   $("s-ceiling").style.display = lab.kind !== "harvester" && mid === "home" && rows.filter(r => r.cleared !== "").length > rows.length * 0.6 ? "" : "none";
   const series = b ? lab.bValues : [null];
   const xs = lab.aValues, numeric = !a.options && xs.length > 1;
@@ -3163,6 +3193,109 @@ function labChart() {
     series.forEach((bv, si) => { const s = document.createElement("span"); const dot = document.createElement("i"); dot.style.background = `var(--series-${si + 1})`; s.append(dot, String(bv)); lg.appendChild(s); });
     box.appendChild(lg);
   }
+}
+// Through the morning: for runs of one morning with harvester ants, a line for each value of the thing changed,
+// averaged over its colonies, against the time of day. Where the experimenter did something (collected returning
+// foragers, dropped beads) the chart opens on that stretch, minute by minute; the whole morning is in fives.
+let labSpan = "near", labPick = 0;       // the stretch shown, and which value of a second changed thing
+const labE = (n, at, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", n); for (const k in at) e.setAttribute(k, at[k]); if (text !== undefined) e.textContent = text; return e; };
+function labMorning(id) {
+  const { a, b } = lab, s = H_LAB_SERIES.find(x => x.id === id), box = $("s-chart"), hint = $("s-chart-hint");
+  box.textContent = ""; $("s-ceiling").style.display = "none";
+  const rows = lab.rows.filter(r => r.by);
+  if (!rows.length) { box.innerHTML = `<p class="hint">Only a run of one morning is followed minute by minute. Choose "one morning" at step 3 and run the experiment again.</p>`; hint.textContent = ""; return; }
+  const win = hLabWindow(lab), near = !!win && labSpan === "near";
+  const bs = b ? lab.bValues : [null]; if (labPick >= bs.length) labPick = 0;
+  const bv = bs[labPick], len = Math.max(...rows.map(r => r.by[id].length));
+  const from = near ? Math.max(0, win.from) : 0, to = near ? Math.min(len, win.to) : len, bin = near ? 1 : 5;
+  const lines = lab.aValues.map((av, si) => {
+    const mine = rows.filter(r => r[a.id] === av && (!b || r[b.id] === bv)), pts = [];
+    for (let m = from; m + bin <= to; m += bin) {
+      let sum = 0, n = 0;
+      for (const r of mine) for (let i = m; i < m + bin; i++) if (i < r.by[id].length) { sum += r.by[id][i]; n++; }
+      if (n) pts.push([m, sum / n]);
+    }
+    return { av, si, pts, color: `var(--series-${si % 4 + 1})` };
+  }).filter(l => l.pts.length);
+  // the choices above the chart: which stretch, and which value of a second thing changed
+  const picks = document.createElement("div"); picks.className = "g-chips viz-pick";
+  const chip = (text, on, fn) => { const c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = text; c.setAttribute("aria-pressed", String(on)); c.onclick = fn; picks.appendChild(c); };
+  if (win) { chip(win.what === "hold" ? "Around the collecting" : "Around the beads", near, () => { labSpan = "near"; labChart(); }); chip("The whole morning", !near, () => { labSpan = "all"; labChart(); }); }
+  if (b) bs.forEach((v, i) => chip(`${b.short}: ${v}`, i === labPick, () => { labPick = i; labChart(); }));
+  const title = document.createElement("p"); title.className = "viz-title";
+  title.textContent = `${s.name}, in real ants` + (bin > 1 ? ` (averaged over each ${bin} minutes)` : "");
+  box.append(title, picks);
+  if (!lines.length) { box.insertAdjacentHTML("beforeend", `<p class="hint">No colony was run with this setting.</p>`); return; }
+  // what the experimenter did, for each line: a bar under the times while it lasted, and a tick when the foragers were put back
+  const D = Harvester.DEFAULTS, val = (l, pid) => a.id === pid ? l.av : b && b.id === pid ? bv : lab.fixed[pid];
+  const marks = !win ? [] : lines.map(l => {
+    if (win.what === "hold") { const h = val(l, "holdFor"); return h > 0 ? { l, m0: win.at, m1: win.at + h, back: win.back(h) } : null; }
+    const g = val(l, "beadGap"); return g > 0 ? { l, m0: win.at, m1: win.at + (D.beadCount - 1) * g / 60 } : null;
+  }).filter(Boolean);
+  const Wd = Math.max(300, Math.round(box.getBoundingClientRect().width) || 640), Hd = Math.round(Math.min(340, Math.max(250, Wd * 0.5))) + 6 * marks.length;
+  const L = 46, Rt = 40, T = 12, B = 46 + 6 * marks.length;
+  const xPos = m => L + (m - from) / (to - from) * (Wd - L - Rt);
+  const top = Math.max(1, ...lines.flatMap(l => l.pts.map(p => p[1])));
+  const stepY = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(st => top / st <= 5) || 10000;
+  const ymax = Math.ceil(top / stepY) * stepY, yPos = v => Hd - B - (v / ymax) * (Hd - T - B);
+  const svg = labE("svg", { viewBox: `0 0 ${Wd} ${Hd}`, role: "img", "aria-label": `${s.name} through the morning, a line for each value of ${a.short}. The numbers are in the table under the chart.` });
+  for (let v = 0; v <= ymax + 1e-9; v += stepY) {
+    svg.appendChild(labE("line", { class: "grid", x1: L, x2: Wd - Rt, y1: yPos(v), y2: yPos(v) }));
+    svg.appendChild(labE("text", { x: L - 8, y: yPos(v) + 4, "text-anchor": "end" }, String(v)));
+  }
+  const every = (near ? (to - from > 45 ? 10 : 5) : 60) * (Wd < 420 ? 2 : 1), day0 = (D.sunrise - 300) / 60;       // the run starts five minutes before sunrise
+  for (let m = Math.ceil(from); m <= to; m++) if ((day0 + m) % every === 0) {
+    svg.appendChild(labE("line", { class: "grid", x1: xPos(m), x2: xPos(m), y1: Hd - B, y2: Hd - B + 4 }));
+    svg.appendChild(labE("text", { x: xPos(m), y: Hd - B + 18, "text-anchor": "middle" }, hLabClock(m)));
+  }
+  svg.appendChild(labE("text", { x: (L + Wd - Rt) / 2, y: Hd - 8, "text-anchor": "middle" }, "Time of day"));
+  const inside = m => m >= from && m <= to;
+  if (win && inside(win.at)) svg.appendChild(labE("line", { class: "grid when", x1: xPos(win.at), x2: xPos(win.at), y1: T, y2: Hd - B }));
+  marks.forEach((k, i) => {
+    const y = Hd - B + 26 + 6 * i, x0 = xPos(Math.max(from, k.m0)), x1 = xPos(Math.min(to, k.m1));
+    if (k.m1 >= from && k.m0 <= to) svg.appendChild(labE("line", { class: "did", stroke: k.l.color, x1: x0, x2: Math.max(x1, x0 + 2), y1: y, y2: y }));
+    if (k.back !== undefined && inside(k.back)) svg.appendChild(labE("circle", { cx: xPos(k.back), cy: y, r: 2.5, fill: k.l.color }));
+  });
+  const ends = [];
+  for (const l of lines) {
+    svg.appendChild(labE("polyline", { class: "mean" + (l.si > 3 ? " more" : ""), stroke: l.color, points: l.pts.map(p => `${xPos(p[0] + bin / 2)},${yPos(p[1])}`).join(" ") }));
+    const end = l.pts.at(-1); ends.push({ x: xPos(end[0] + bin / 2) + 6, y: yPos(end[1]) + 4, text: String(l.av) });
+  }
+  ends.sort((p, q) => p.y - q.y);            // nudged apart, upward from the foot of the chart so that none falls among the times
+  for (let i = ends.length - 1; i >= 0; i--) ends[i].y = Math.min(ends[i].y, i === ends.length - 1 ? Hd - B : ends[i + 1].y - 13);
+  for (const e of ends) svg.appendChild(labE("text", { x: e.x, y: e.y }, e.text));
+  // pointing at the chart reads off every line at that time
+  const tip = document.createElement("div"); tip.className = "viz-tip side"; tip.style.display = "none";
+  const rule = labE("line", { class: "grid", y1: T, y2: Hd - B, visibility: "hidden" }); svg.appendChild(rule);
+  const pad = labE("rect", { class: "pad", x: L, y: T, width: Wd - L - Rt, height: Hd - T - B });
+  const point = ev => {
+    const r = svg.getBoundingClientRect(), mx = (ev.clientX - r.left) / r.width * Wd, m = from + (mx - L) / (Wd - L - Rt) * (to - from);
+    const at = from + Math.max(0, Math.min(Math.floor((m - from) / bin), Math.floor((to - from) / bin) - 1)) * bin, x = xPos(at + bin / 2);
+    tip.innerHTML = `<b>${hLabClock(at)}</b>` + lines.map(l => { const p = l.pts.find(q => q[0] === at); return `<br><i style="background:${l.color}"></i>${escHtml(String(l.av))}: ${p ? labFmt(p[1]) : "-"}`; }).join("");
+    tip.style.display = ""; tip.classList.toggle("left", x > Wd / 2); tip.style.left = (x / Wd * 100) + "%"; tip.style.top = (T / Hd * 100) + "%";
+    rule.setAttribute("x1", x); rule.setAttribute("x2", x); rule.setAttribute("visibility", "visible");
+  };
+  pad.addEventListener("pointermove", point); pad.addEventListener("pointerdown", point);
+  pad.addEventListener("pointerleave", () => { tip.style.display = "none"; rule.setAttribute("visibility", "hidden"); });
+  svg.appendChild(pad);
+  const plot = document.createElement("div"); plot.className = "viz-plot"; plot.append(svg, tip); box.appendChild(plot);
+  const lg = document.createElement("div"); lg.className = "viz-legend";
+  lg.appendChild(document.createElement("span")).textContent = a.short + ":";
+  for (const l of lines) { const sp = document.createElement("span"), dot = document.createElement("i"); dot.style.background = l.color; sp.append(dot, String(l.av) + (l.si > 3 ? " (dashed)" : "")); lg.appendChild(sp); }
+  box.appendChild(lg);
+  // the same numbers as a table, to read or to copy into a spreadsheet
+  const det = document.createElement("details"); det.className = "viz-numbers";
+  det.appendChild(document.createElement("summary")).textContent = "The numbers in this chart";
+  const wrap = document.createElement("div"); wrap.className = "sci-table-wrap"; wrap.tabIndex = 0; wrap.setAttribute("aria-label", "The numbers in the chart");
+  const t = document.createElement("table"); t.className = "mini";
+  const head = t.createTHead().insertRow();
+  for (const name of ["Time", ...lines.map(l => `${a.short} ${l.av}`)]) { const th = document.createElement("th"); th.scope = "col"; th.textContent = name; head.appendChild(th); }
+  const body = t.createTBody();
+  for (let m = from; m + bin <= to; m += bin) { const tr = body.insertRow(); tr.insertCell().textContent = hLabClock(m); for (const l of lines) { const p = l.pts.find(q => q[0] === m); tr.insertCell().textContent = p ? labFmt(p[1]) : ""; } }
+  wrap.appendChild(t); det.appendChild(wrap); box.appendChild(det);
+  hint.textContent = "Each line is the average of the colonies run with that setting, and the label at its end is the setting. Point at the chart to read the lines at one time." +
+    (!marks.length ? "" : win.what === "hold" ? " The dashed line is half past eight, when the collecting starts. Under the times, a bar shows how long returning foragers were collected, and a dot shows when they were put back by the nest." + (near ? " That is at nine o'clock, where this chart stops; the whole morning shows what happens then." : "")
+      : " The dashed line is when the first bead goes in. Under the times, a bar shows how long the beads were going in.");
 }
 // the spreadsheet: one row per colony, with every setting (changed or not) and everything measured
 function labTable(sep) {
@@ -3334,9 +3467,11 @@ function labBrief() {      // what the guide is told about the experiment
   return `THE EXPERIMENT\nChanged: ${a.short}, values ${lab.aValues.join(", ")}` + (b ? `\nAlso changed: ${b.short}, values ${lab.bValues.join(", ")}` : "") + sure +
     `\nKept the same: ${fixed}\nEach colony ran for ${labLength(lab)}${lab.kind === "harvester" ? "" : " of its own time"}; each setting was repeated ${lab.reps} time${lab.reps === 1 ? "" : "s"}. These are the colonies of batch ${labBatch()}; a classmate with another batch number has other colonies, so their runs can be pooled with these.` +
     (lab.stopped ? "\nThe student stopped the experiment early, so some settings have fewer runs." : "") +
-    `\nThe student's guess before running it: ${lab.guess ? `"${lab.guess}"` : "(they didn't write one)"}\nThe chart on screen shows: ${labMs().find(m => m.id === $("s-measure").value).name}\n\n` +
-    `EVERY RUN ("-" means it never happened)\n${table}\n\nAVERAGES FOR EACH SETTING\n${groups.join("\n")}`;
+    `\nThe student's guess before running it: ${lab.guess ? `"${lab.guess}"` : "(they didn't write one)"}\nThe chart on screen shows: ${labShown()}\n\n` +
+    `EVERY RUN ("-" means it never happened)\n${table}\n\nAVERAGES FOR EACH SETTING\n${groups.join("\n")}` + (lab.kind === "harvester" ? hLabThrough(lab) : "");
 }
+// the name of what the chart shows, for the guide
+function labShown() { const v = $("s-measure").value; return v.startsWith("t:") ? H_LAB_SERIES.find(s => s.id === v.slice(2)).name + ", through the morning, as a line for each setting" : labMs().find(m => m.id === v).name; }
 let labAsking = false;
 async function labAsk(q) {
   q = q.trim();
@@ -3429,6 +3564,7 @@ function frame(now) {
       for (let i = 0; i < sub; i++) step(t / sub);
     }
     render();
+    if (colony.kind === "harvester") hSlowWatch(real);
     if (ant3d.on) a3Frame(dt);           // the view from the ground, over the map
     nestFrame();                         // or the nest cut open, over both
     fpsAcc += dt; fpsN++;

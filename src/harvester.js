@@ -177,6 +177,15 @@ const Harvester = (() => {
     { id: "seedNear", value: 1, unit: "m", grade: U, set: true, says: "With every ant shown: how close by the rest of a seed drawn turns up when an ant has carried off one of the five it stands for. A decision for this page. A meter is far enough that the ant has to search again when it comes back to its place, as an ant that stands for five does, and near enough that the same patch of ground is being emptied." },
     { id: "takeAway", value: "none", unit: "", grade: M, set: true, lab: { options: ["none", "mound", "trail", "both"], name: "Patrollers taken away each morning", short: "Patrollers taken away", values: "none, mound, trail, both" },
       says: "An experiment done in the field: take the patrollers away as they come out. Taking away the nest mound patrollers stopped foraging in 3 of 3 trials. Taking away the trail patrollers stopped it in 4 of 5 colonies.", sources: ["gordon2002"] },
+    { id: "holdFor", value: 0, unit: "minutes", grade: M, set: true, lab: { min: 0, max: 30, name: "Returning foragers collected at the nest for this many minutes, from half past eight (0: not at all)", short: "Minutes returns are held", values: "0, 3, 10" },
+      says: "An experiment done in the field: for 3 minutes or for 10, collect every forager as it comes back, so that none goes in. While none came in, fewer and fewer went out. After a 3-minute stop foraging picked up again quickly; after a 10-minute one it picked up more slowly. The entrance chamber went on emptying for as long as a 3-minute stop lasted (2.9 minutes on average), but only for the first 4.7 minutes of a 10-minute one, and then stayed at a few ants. Here the collecting starts at half past eight, and the collected foragers are put back by the nest at nine o'clock.", sources: ["pinter2013", "prabhakar2012"] },
+    { id: "holdAt", value: 8.5 * 3600, unit: "s after midnight", grade: U, set: true, says: "When the collecting of returning foragers starts, if there is any: half past eight, when foraging is well under way. A decision for this page. In the field it began four minutes into a trial, while the colony was foraging." },
+    { id: "holdBack", value: 9 * 3600, unit: "s after midnight", grade: D, set: true, says: "When the collected foragers are put back by the nest: nine o'clock, so that every colony can be watched for the same half hour first. In the field they were let go at the nest when the trial ended, which was 7 minutes after a 3-minute stop and 10 after a 10-minute one. That they come back without their seeds is this page's guess.", sources: ["pinter2013"] },
+    { id: "holdRest", value: 600, unit: "s", grade: D, set: true, says: "If the collecting goes on past ten to nine, the collected foragers are put back ten minutes after it stops, which is how long the longer field trials went on watching.", sources: ["pinter2013"] },
+    { id: "beadGap", value: 0, unit: "s", grade: M, set: true, lab: { min: 0, max: 600, name: "Ten beads that smell of patrollers dropped into the nest, this many seconds apart (0: no beads)", short: "Seconds between beads", values: "0, 1, 10, 45, 180" },
+      says: "An experiment done in the field, with the patrollers taken away so that none came back: ten glass beads carrying the smell of patrollers were dropped into the nest. One every 10 seconds started the most foraging, in 4 of 5 colonies. One every 45 seconds, or every 3 minutes, started little. One a second started less than one every 10 seconds, and the experimenters could not say why. Here the first bead goes in half an hour after sunrise. To do the experiment as it was done, also set the trail patrollers to be taken away.", sources: ["greeneRate2007"] },
+    { id: "beadAt", value: 1800, unit: "s after sunrise", grade: U, set: true, says: "When the first bead goes in, if there are any: half an hour after sunrise. A decision for this page. In the field it was 30 minutes after the last patroller had been seen.", sources: ["greeneRate2007"] },
+    { id: "beadCount", value: 10, unit: "beads", grade: M, set: true, says: "Ten beads were dropped in each trial.", sources: ["greeneRate2007"] },
     { id: "patrollerTellsForager", value: "trail patrollers only", unit: "", grade: U, set: true, says: "Here a forager answers only a returning trail patroller, not a mound patroller. Taking away either kind stops the day (measured), but how a forager tells them apart was not found.", sources: ["gordon2002", "greene2007"] },
     { id: "afternoon", value: "none", unit: "", grade: U, set: true, says: "Here the colony stays in once the ground has been too hot, and does not come out again in the evening. The papers read describe only the morning." },
     // nest maintenance
@@ -450,7 +459,7 @@ const Harvester = (() => {
     isOut(a) { return OUTSIDE.has(a.state); }
     // The most foragers out at once. The number out only rises when one leaves, so counting then misses no peak.
     _peak() { let n = 0; for (const a of this.ants) if (a.role === "forager" && OUTSIDE.has(a.state)) n++; if (n > this.tally.peakOut) this.tally.peakOut = n; }
-    _blankDay() { return { disturbed: false, debrisOut: 0, siltOut: 0, extras: 0, alarms: 0, extraSaid: false, alarmSaid: false, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0, cameUp: 0, ups: 0, downs: 0, outs: 0, alone: 0, drawSaid: false, maintTrips: 0, soilOut: 0, husksOut: 0, husksMade: 0, maintSaid: 0, seeds: 0, departures: 0, nmpOut: false, nmpReturns: 0, tpReturns: 0, opened: false, openDirs: this._dayDirs(), over: false, firstForager: null, start: this.time }; }
+    _blankDay() { return { disturbed: false, debrisOut: 0, siltOut: 0, extras: 0, alarms: 0, extraSaid: false, alarmSaid: false, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0, cameUp: 0, ups: 0, downs: 0, outs: 0, alone: 0, drawSaid: false, maintTrips: 0, soilOut: 0, husksOut: 0, husksMade: 0, maintSaid: 0, seeds: 0, departures: 0, nmpOut: false, nmpReturns: 0, tpReturns: 0, opened: false, openDirs: this._dayDirs(), over: false, firstForager: null, start: this.time, hold: 0, boxed: 0, beads: 0 }; }
     // The directions the colony forages in today (see dayDirs): a few of its habitual ones, settled before any forager
     // goes out. Until step eleven a direction was opened when a trail patroller came back from it, which with one ant
     // for five was hardly ever before the foragers had started, so that most mornings all six were used, and with every
@@ -506,6 +515,7 @@ const Harvester = (() => {
       if (this._soilAcc >= 1) { const n = Math.floor(this._soilAcc); this._soilAcc -= n; this.soil += n; }
       this._burst = this.maintBurst();
       if (p.disturb !== "none" && this.day > 0 && !d.over && !d.disturbed) this._disturbToday();
+      if ((p.holdFor > 0 || p.beadGap > 0) && this.day > 0) this._experiment();
       if (this.silt + this.debrisWaiting > 0) this._callUp(dt);
       this._economy(dt);
     }
@@ -693,6 +703,23 @@ const Harvester = (() => {
         else if (f.maint) this._meetMaintOne(f.who); else this._meetOne(f.pile, f.who, f.patrol);
       }
       q.length = keep;
+    }
+    // The experimenter's hand, later in the morning. Returning foragers are collected at the nest for some minutes and
+    // put back at nine (Pinter-Wollman et al. 2013), or ten beads that smell of patrollers are dropped in, so many
+    // seconds apart (Greene and Gordon 2007b). No random number is drawn here unless a bead goes in, so a colony that
+    // is left alone is the colony it always was.
+    _experiment() {
+      const p = this.p, d = this.today, c = this.clock;
+      if (p.holdFor > 0) {
+        const t1 = p.holdAt + p.holdFor * 60;
+        if (d.hold === 0 && c >= p.holdAt && c < t1) { d.hold = 1; this.holdReturns = true; this.note("Someone has begun collecting my foragers as they come home."); }
+        else if (d.hold === 1 && c >= t1) { d.hold = 2; this.holdReturns = false; d.boxed = this.held.length; this.note(`The collecting has stopped. ${d.boxed} of my foragers are in a box.`); }
+        else if (d.hold === 2 && c >= Math.max(p.holdBack, t1 + p.holdRest)) { d.hold = 3; this.releaseHeld(); this.note("The collected foragers have been put back by my nest."); }
+      }
+      if (p.beadGap > 0 && this.clockKind === "ant") while (d.beads < p.beadCount && c >= p.sunrise + p.beadAt + d.beads * p.beadGap) {
+        this.dropBead(); d.beads++;
+        if (d.beads === 1) this.note("A bead that smells of a patroller has been dropped into my nest."); else if (d.beads === p.beadCount) this.note("The last of the beads has been dropped in.");
+      }
     }
     // A bead that smells of a patroller is dropped into the nest (Greene and Gordon's experiment): those waiting may
     // touch it as they would a patroller coming in. It is one thing, so nothing follows it in.

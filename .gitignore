@@ -4,3 +4,4 @@ build/*.png
 build/preview.html
 build/ant-atlas*
 __pycache__/
+genie-videos/

@@ -122,6 +122,7 @@ Added 1 December, before building step ten. Read by a helper from the full paper
 
 - With returning foragers held back for 10 minutes, the number of ants in the entrance chamber fell steadily for 4.66 ± 1.72 minutes (12 trials) and then held "at a number greater than zero". With 3-minute blocks it fell for the whole block. **Measured.** (My earlier line, that the waiting foragers "go down after 4 to 5 minutes", was too simple: it is the room that empties over 4 to 5 minutes, not each ant that waits that long.)
 - 11 to 36 ants in the chamber at once. **Measured.**
+- How the stoppage was done, read on 2 December for step eighteen: the collecting of returning foragers began four minutes into a trial, while the colony was foraging. The collected ants were let go by the nest when the trial ended, which was 7 minutes after a 3-minute stop and 10 minutes after a 10-minute one. So in the field too, the slow recovery after a long stop was watched with the collected foragers still missing. **Measured** as a method. What a collected forager does when let go is not reported; on the page it goes in without its seed, which is a guess.
 
 **Other papers.**
 

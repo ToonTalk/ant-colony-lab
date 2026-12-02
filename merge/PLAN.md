@@ -97,7 +97,7 @@ Next, in the order the fact sheet suggests:
 
 1. **Patrollers, not foragers, find a new pile and recruit to it**, early, before the foragers are out. Today foragers lay the trail.
 2. **A young colony**, where nest maintenance workers forage even when left alone. Test 6. Colony age becomes a setting.
-3. **Science lab experiments**: seed piles (who changes task), the three disturbances, and colored beads, as Das and Gordon did.
+3. **Science lab experiments**: seed piles (who changes task), the three disturbances, and colored beads, as Das and Gordon did. Step eighteen (2 December) built two others from the foraging papers: returning foragers held back, and beads that smell of patrollers, with a chart of the morning. See `STEP18.md`.
 4. **Midden workers**, the fourth task seen outside.
 5. **How a morning starts.** Patrollers still stop once fifteen foragers (75 real ones) have left. Since step nine a morning held back by heavy nest maintenance starts late and then carries on, at every strength of the rule tried, so this is no longer pressing.
 6. **Colony size as Gordon means it**: how many ants a colony has, young against old. With every ant shown a small colony is really small, and the lab has a starter question on it. Run on 30 November: the model's colonies are no steadier when larger, in trips or in their answer to intruders, and with these rules they could not be (see "The lab's question, run" in `STEP8.md`). Run again in step nine with the mended rule about one ant: still no steadier, and the larger colony's answer to intruders varies more, not less. The rule hardly limits foraging once it is under way, so the size of the colony cannot act through it yet; see the next item but one. A young colony's other differences (test 6) are not built. Run a third time in step ten, with foragers that go back down: size now acts through meetings (85% of foragers that come up go back down in a colony of 100, 35% in one of 600, and the smallest makes a fifth fewer trips for each forager), but the bigger colony is still not the steadier. The largest is the least steady, and that comes from the search (7b), which has to be mended before this question can be settled at full size. Run a fourth time in step eleven, with the search mended and all six directions in use: the smallest colony is now the least steady (trips differ by 4.6% at 100 foragers and about 2.5% from 200 up; the answer to intruders by 4.2 points at 100 and 1.5 at 600). The model cannot say whether that is meetings or only that a count of 100 ants wobbles more than one of 600. Young against old, as Gordon means it, is still item 2.
@@ -144,14 +144,14 @@ So the answer is still not a view for each task, but the views matter differentl
 - How the 50 patrollers divide between the mound and the trails, and how a forager tells the two kinds apart.
 - Whether the colony forages again in the evening. The engine says no.
 - Who carries dead ants up from deep in a field nest (Das & Gordon 2025, which Ken supplied, is about food rubbish only). Who sorts husks from seeds. The share of the colony that works outside (MacKay 1983, not read).
-- What happened to the foragers removed in the stoppage experiments. Test 7 keeps them out, and most of its slow recovery comes from that.
+- What happened to the foragers removed in the stoppage experiments. Pinter-Wollman et al. 2013, read again in step eighteen: they were let go by the nest when the trial ended. Prabhakar et al. 2012 does not say. Test 7 keeps them out, and most of its slow recovery comes from that; the lab experiment puts them back at nine o'clock.
 - How much a colony eats in a day, and brood timing. These wait for the brood fact sheet.
 
 ## Working notes
 
 - Build: `python3 tools/build.py` (`python` on Ken's Windows machine). It puts `src/harvester.js` and `src/harvester-page.js` into the page.
-- Engine tests: `node tests/harvester.mjs`. No page, about seven minutes. 35 checks pass. If it runs much longer, an ant has probably failed to come home and a day is not ending: see "the lost forager, again" in `STEP7.md`.
-- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the four "be an ant" checks need to be online, for three.js). 40 checks pass on this branch.
+- Engine tests: `node tests/harvester.mjs`. No page, more than ten minutes. 44 checks pass. Words after the command run only the checks whose names contain them. If it runs much longer, an ant has probably failed to come home and a day is not ending: see "the lost forager, again" in `STEP7.md`.
+- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the four "be an ant" checks need to be online, for three.js). 55 checks pass on this branch. Words after the command run only the checks whose names contain them. Run one suite at a time: a check that times the page fails when another suite has the processor.
 - A real AI: `node tests/hillary-harvester.mjs` (needs the key in `ANT-PLAYGROUND-ANTHROPIC-KEY`; 14 requests).
 - Is the playground engine still the same? Save an earlier build as `baseline.html` beside `index.html` and run `node merge/compare.mjs`.
 - Prototype tests: `node merge/prototype/test.js`.

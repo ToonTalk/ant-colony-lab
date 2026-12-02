@@ -12,16 +12,42 @@ const hWorld = () => colony.world;
 // The colony shown: one ant for five real ones (about 140 ants), or every ant that works outside (about 700). The
 // two differ only in scale: since step nine the rule about one ant's meetings works at either (merge/STEP9.md), and
 // both start with it (Ken's choice, 30 November). The rule fitted to counts in the field is a choice in the lab.
-let hScale = 5;
+// Every ant is what the page starts with (Ken's choice, 2 December). If the computer cannot keep up, the page says
+// so once and offers one ant for five (hSlowWatch, below). What was last chosen is remembered for the next visit.
+const SCALE_STORE = "ant-colony-lab-scale";
+let hScale = 1;
+try { if (localStorage.getItem(SCALE_STORE) === "5") hScale = 5; } catch {}
 const hColonyOptions = () => hScale === 1 ? { standIn: 1 } : {};
 function hShowScale() { for (const [id, n] of [["z-five", 5], ["z-all", 1]]) { $(id).setAttribute("aria-pressed", String(hScale === n)); $(id).classList.toggle("ghost", hScale !== n); } }      // the one chosen is filled in
 function hSetScale(n) {
   if (labBusy || n === hScale || colony.kind !== "harvester") return;
-  hScale = n; hShowScale();
+  hScale = n; hShowScale(); $("slow").style.display = "none";
+  try { localStorage.setItem(SCALE_STORE, String(n)); } catch {}
   hRestart(n === 1 ? "A new colony was begun, with every ant that works outside shown." : "A new colony was begun, with each ant standing for five.");
   hSay(n === 1 ? "A new colony, with every ant that works outside shown: about 700. Slow the clock or make the ants smaller if the picture is crowded."
     : "A new colony, with each ant standing for five real ones.");
   showPopulation(); hPanel();
+}
+// Is the page keeping up? Called for each picture of the Colony, with the real seconds since the last one. With every
+// ant shown, two stretches of three seconds in a row at under 20 pictures a second bring up the offer, once a visit.
+const H_SLOW_FPS = 20, hSlow = { t: 0, n: 0, low: 0, wait: 2, asked: false };
+function hSlowWatch(real) {
+  if (hSlow.asked || hScale !== 1 || colony.kind !== "harvester" || paused || document.hidden) { hSlow.t = hSlow.n = hSlow.low = 0; hSlow.wait = 2; return; }
+  if (real > 2) return;                       // the tab was away
+  if (hSlow.wait > 0) { hSlow.wait -= real; return; }      // a new colony takes a moment to get going
+  hSlow.t += real; hSlow.n++;
+  if (hSlow.t < 3) return;
+  const fps = hSlow.n / hSlow.t; hSlow.t = hSlow.n = 0;
+  hSlow.low = fps < H_SLOW_FPS ? hSlow.low + 1 : 0;
+  if (hSlow.low >= 2) hSlowAsk(fps);
+}
+// The offer is part of the page, not a dialog of the browser's (a published artifact is not allowed those).
+function hSlowAsk(fps) {
+  hSlow.asked = true;
+  $("slow-body").textContent = `With every ant shown, ${colony.world.ants.length} of them, this computer is drawing only about ${Math.max(1, Math.round(fps))} pictures a second. ` +
+    "With one ant standing for five real ones there is a fifth of the work to do, and the ants follow the same rules. Switching starts a new colony.";
+  $("slow").style.display = "";
+  $("slow-five").focus({ preventScroll: true });
 }
 function makeHarvester(seed, options = hColonyOptions()) {
   const world = new Harvester.World(seed, options);
@@ -425,6 +451,9 @@ function hDisturb(kind) {
 }
 $("z-five").onclick = () => hSetScale(5);
 $("z-all").onclick = () => hSetScale(1);
+$("slow-five").onclick = () => hSetScale(5);
+$("slow-keep").onclick = () => { $("slow").style.display = "none"; };
+hShowScale();
 $("d-debris").onclick = () => hDisturb("debris");
 $("d-intruders").onclick = () => hDisturb("intruders");
 $("d-rain").onclick = () => hDisturb("rain");
@@ -1048,15 +1077,48 @@ const H_LAB_MEASURES = [
   { id: "tripMin", name: "Average trip (minutes)" },
   { id: "first", name: "Minutes after sunrise until the first forager left" },
   { id: "outMax", name: "Most foragers out at once" },
+  { id: "recover", name: "Leaving after the collecting, as % of before" },
+  { id: "boxed", name: "Foragers collected in the box" },
   { id: "rubbish", name: "Loads of rubbish carried to the midden" },
   { id: "changed", name: "Ants that changed task" },
   { id: "antsEnd", name: "Ants at the end" },
   { id: "starved", name: "Ants that starved" },
   { id: "pantryEnd", name: "Pantry at the end (%)" },
 ];
+// Through the morning: a run of one morning is also followed minute by minute, counted in real ants, so that the lab
+// can draw what happened when (the chart is labMorning, in the page).
+const H_LAB_SERIES = [
+  { id: "dep", name: "Foragers leaving each minute" },
+  { id: "ret", name: "Foragers coming back each minute" },
+  { id: "chamber", name: "Foragers waiting in the entrance chamber" },
+  { id: "out", name: "Foragers out" },
+];
+// the time of day at a minute of a run, which starts five minutes before sunrise
+const hLabClock = m => { const s = Harvester.DEFAULTS.sunrise - 300 + Math.round(m) * 60; return Math.floor(s / 3600) + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0"); };
+// the stretch of the morning in which the experimenter does something, in minutes of the run, or null if nothing is done
+function hLabWindow(plan) {
+  const vals = id => plan.a.id === id ? plan.aValues : plan.b && plan.b.id === id ? plan.bValues : [plan.fixed[id]];
+  const D = Harvester.DEFAULTS, day0 = (D.sunrise - 300) / 60, hold = Math.max(...vals("holdFor"));
+  // up to the minute the collected foragers are put back, which is as long as the field trials watched
+  if (hold > 0) { const at = D.holdAt / 60 - day0, back = h => Math.max(D.holdBack / 60 - day0, at + h + D.holdRest / 60); return { what: "hold", at, from: at - 6, to: Math.floor(back(hold)), back }; }
+  if (vals("beadGap").some(g => g > 0)) { const at = (D.sunrise + D.beadAt) / 60 - day0; return { what: "beads", at, from: at - 6, to: at + 60 }; }
+  return null;
+}
+// for the lab guide: when returning foragers were collected or beads dropped in, what happened minute by minute
+function hLabThrough(plan) {
+  const win = hLabWindow(plan), rows = plan.rows.filter(r => r.by); if (!win || !rows.length) return "";
+  const a = plan.a, from = Math.max(0, win.from), to = Math.min(win.to, from + 40, Math.max(...rows.map(r => r.by.dep.length)));
+  const line = (id, av) => { const mine = rows.filter(r => r[a.id] === av), out = []; for (let m = from; m < to; m++) { const v = mine.filter(r => m < r.by[id].length).map(r => r.by[id][m]); out.push(v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : "-"); } return out.join(" "); };
+  const what = win.what === "hold" ? `the collecting of returning foragers started at ${hLabClock(win.at)}` : `the first bead went in at ${hLabClock(win.at)}`;
+  return `\n\nTHROUGH THE MORNING (real ants; one number for each minute from ${hLabClock(from)} to ${hLabClock(to)}; ${what}; averaged over the colonies with each value of ${a.short}${plan.b ? ", whatever the second thing changed was" : ""})\n` +
+    plan.aValues.map(av => `${a.short} ${av}: foragers leaving each minute: ${line("dep", av)}` + (win.what === "hold" ? `\n${a.short} ${av}: foragers waiting in the entrance chamber: ${line("chamber", av)}` : "")).join("\n") +
+    `\nThe student can see these as a chart by choosing one of the "through the morning" lines under "Show on the chart".`;
+}
 const H_LAB_IDEAS = [
   { ask: "With more seeds on the ground, do trips get shorter?", a: "seedDensity", av: "1.25, 2.5, 5, 10", show: "tripMin" },
   { ask: "What happens if the patrollers are taken away?", a: "takeAway", av: "none, mound, trail, both", show: "trips" },
+  { ask: "If no forager comes home for a while, do the others stop going out? How fast do they start again?", a: "holdFor", av: "0, 3, 10", show: "t:dep" },
+  { ask: "With the patrollers gone, can beads that smell of patrollers start the day? Does it matter how fast they are dropped in?", a: "beadGap", av: "0, 1, 10, 45, 180", show: "t:dep", fix: { takeAway: "trail" } },
   { ask: "Does a hotter day mean fewer seeds?", a: "tempPeak", av: "45, 55, 62, 70", show: "home" },
   { ask: "How many meetings, close together, should it take to send a forager out?", a: "leaveAt", av: "1, 2, 3, 4, 6", show: "trips" },
   { ask: "Does it matter how much nest maintenance holds foragers back? Try it on a dry morning and after rain.", a: "maintDamps", av: "0, 0.1, 0.25, 1, 2", b: "disturb", bv: "none, rain", show: "trips" },
@@ -1073,10 +1135,11 @@ const hLabSteps = plan => Math.round(plan.seconds / (plan.clock === "ant" ? H_LA
 // Over days, trips are timed and not walked (colony time), and foragers leave by the rate rule. Some settings only
 // act through ants that walk and meet, so an experiment on them over days would show a flat line that means nothing.
 // This returns a sentence saying so, or "".
-const H_LAB_WALKED = ["leaveAt", "leaveRule", "dayDirs", "alarmedReturn"];
+const H_LAB_WALKED = ["leaveAt", "leaveRule", "dayDirs", "alarmedReturn", "holdFor", "beadGap"];
 function hLabSnag(plan) {
   if (plan.clock !== "colony") return "";
   for (const p of [plan.a, plan.b]) if (p && H_LAB_WALKED.includes(p.id)) return `Over days, trips are timed and not walked, so "${p.short}" cannot do its work there. To try it, choose "one morning" at step 3.`;
+  if (plan.fixed.holdFor > 0 || plan.fixed.beadGap > 0) return `Over days nobody collects foragers or drops beads. Set "${H_LAB_PARAMS.find(p => p.id === "holdFor").short}" and "${H_LAB_PARAMS.find(p => p.id === "beadGap").short}" to 0, or choose "one morning" at step 3.`;
   const dist = plan.a.id === "disturb" ? plan.aValues : plan.b && plan.b.id === "disturb" ? plan.bValues : [plan.fixed.disturb];
   if (dist.includes("intruders")) return `Over days there are no intruders: they are met by ants that walk. Choose "one morning" at step 3, or another disturbance.`;
   return "";
@@ -1094,14 +1157,29 @@ function hLabStep(clock) { if (clock === "ant") colony.world.step(H_LAB_DT); els
 async function hLabRunOne(c, seed, plan) {
   hLabSetup(c, seed);
   const w = colony.world, steps = hLabSteps(plan), every = plan.clock === "ant" ? 120 : 1;
-  const m = { home: 0, homeReal: 0, trips: 0, tripsReal: 0, tripMin: "", first: "", outMax: 0, rubbish: 0, changed: 0, antsEnd: 0, starved: 0, pantryEnd: 0, survived: "yes" };
+  const by = plan.clock === "ant" ? { dep: [], ret: [], chamber: [], out: [] } : null, minute = Math.round(60 / H_LAB_DT), real = w.p.standIn;
+  let dep0 = 0, ret0 = 0;
+  const m = { home: 0, homeReal: 0, trips: 0, tripsReal: 0, tripMin: "", first: "", outMax: 0, recover: "", boxed: 0, rubbish: 0, changed: 0, antsEnd: 0, starved: 0, pantryEnd: 0, survived: "yes" };
   let last = performance.now();
   for (let i = 0; i < steps && !w.dead && !labStop; i++) {
     hLabStep(plan.clock);
     if (i % every === 0 && m.first === "" && w.day === 1 && w.today.firstForager !== null) m.first = Math.round((w.today.firstForager - 300) / 6) / 10;
+    if (by && (i + 1) % minute === 0) {            // a minute has gone by: who left, who came back, who is where
+      const n = w.counts();
+      by.dep.push((w.tally.departures - dep0) * real); by.ret.push((w.retTimes.length - ret0) * real); dep0 = w.tally.departures; ret0 = w.retTimes.length;
+      by.chamber.push(n.waiting * real); by.out.push(n.out * real);
+    }
     if (i % 32 === 0 && performance.now() - last > 40) { await labBreath(); last = performance.now(); }
   }
   if (w.dead) m.survived = "no";
+  if (by) {
+    // how fast foragers left in the three minutes after the collecting stopped (after half past eight, if there was
+    // none), against the ten minutes before half past eight
+    const at = Math.round((w.p.holdAt - w.p.sunrise + 300) / 60), end = at + Math.ceil(w.p.holdFor);
+    const sum = (a, i, j) => { let s = 0; for (let x = i; x < j; x++) s += a[x]; return s; };
+    if (by.dep.length >= end + 3 && sum(by.dep, at - 10, at) > 0) m.recover = Math.round(100 * (sum(by.dep, end, end + 3) / 3) / (sum(by.dep, at - 10, at) / 10));
+    m.by = by; m.boxed = w.today.boxed;
+  }
   m.home = w.delivered; m.homeReal = w.delivered * w.p.standIn; m.outMax = w.tally.peakOut; m.trips = w.tally.departures; m.antsEnd = w.ants.length; m.starved = w.tally.starved;
   m.tripsReal = w.tally.departures * w.p.standIn; m.rubbish = w.midden; m.changed = w.tally.maintToForager + w.tally.patrolToForager + w.tally.maintToPatrol;
   m.pantryEnd = Math.round(1000 * w.pantry / w.pantryMax) / 10;
@@ -1119,9 +1197,10 @@ const hLabRulesText = (facts, small) => `How the simulated ants work. These are 
 - Nest maintenance workers carry loose soil out soon after sunrise and the morning's rubbish to the midden as the morning ends. "Disturbance each morning" adds one of three things every morning: debris dumped by the entrance at 7:30, which nest maintenance workers carry to the edge of the mound; ants of another species on the mound as the patrollers come out, which patrollers chase off; or silt washed in by rain at sunrise, which is carried out before any rubbish. Intruders are only there in a run of one morning.
 - "Real ants per ant shown" is how many real ants each ant on the screen stands for: at 5, about 140 ants are walked; at 1, about 700, every ant that works outside. "What sends a forager out" chooses between two rules. Meetings is a rule about one ant: a waiting forager goes when it has had enough meetings close together. Rate is a rule about the whole colony: its leaving rate rises with each forager back with food and falls with each that leaves, as fitted to counts in the field (Prabhakar et al. 2012). Both work at either scale, because the ants that one ant shown stands for are taken to come into the nest one after another, not all at once. In this model colonies are about as steady under one rule as under the other. Under the meetings rule a small colony makes fewer trips for each forager than a large one, because more of its foragers go back down; whether it is also less steady is not clear, and a student who finds a difference should repeat the run before believing it. Runs with every ant shown take about five times as long.
 - Two of the rules are guesses that the student can change. "Nest maintenance holds foragers back": a waiting forager counts its meetings with nest maintenance workers against its meetings with ants coming in from outside, this many for one (a part of one is a chance); at 0 nest maintenance has no effect on foraging. In this model it shows after rain, when nest maintenance is heavy, and hardly at all on a dry morning. It is known that more nest maintenance brings less foraging; how is not known. "Patroller back from an intruder is a safe return": yes or no. It is known that patrollers coming back is the sign that it is safe; whether one that met an intruder gives the same sign is not known. These are good things to experiment on, because nobody knows the answer.
+- Two experiments from the field can be repeated in a run of one morning. "Minutes returns are held": from half past eight, for that many minutes, every forager coming home is collected before it can go in, and at nine o'clock those collected are put back by the nest without their seeds. With nobody coming in, the foragers waiting get no meetings, so fewer and fewer go out, and after a few minutes those waiting go down into the deeper nest and are slow to come up again. A long stop also leaves many of the foragers in the box (the table says how many, in ants shown), so fewer are at large to forage: ask the student how the two reasons could be told apart. In the field foraging picked up quickly after a 3-minute stop and slowly after a 10-minute one (Pinter-Wollman et al. 2013). "Seconds between beads": ten beads that smell of patrollers are dropped into the nest, the first half an hour after sunrise, and a waiting forager may touch a bead as it would a patroller coming in. It is meant to be tried with the trail patrollers taken away, so that the beads are the only sign that it is safe to go out; with the patrollers left alone the foragers are out before the first bead goes in. In the field one bead every 10 seconds started the most foraging, one every 45 seconds or every 3 minutes started little, and one a second started less than one every 10 seconds (Greene & Gordon 2007b). In this model one a second starts as much foraging as one every 10 seconds. There the model and the field disagree, and the experimenters could not explain what they saw; it is a good thing for a student to notice and wonder about.
 - Each run is a fresh colony on ground 12 meters square with the nest in the middle. A run is either one morning, from just before sunrise to two in the afternoon, with every ant walking, or a number of days in which trips are not walked out but timed, and foragers leave by a rule fitted to real colonies. Within a batch, repeat number 1 always starts from the same random numbers, repeat 2 from another set, and so on. Another batch number gives other colonies.
 
-What was measured in each run: seeds brought home (each seed shown stands for five real ones unless every ant is shown); the same counted in real seeds; foraging trips begun; the same counted in real ants (trips times the number of real ants each ant shown stands for, so that colonies shown at different sizes can be compared); the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; loads of rubbish carried to the midden; ants that changed task; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.
+What was measured in each run: seeds brought home (each seed shown stands for five real ones unless every ant is shown); the same counted in real seeds; foraging trips begun; the same counted in real ants (trips times the number of real ants each ant shown stands for, so that colonies shown at different sizes can be compared); the average length of a trip in minutes (blank if there were none); minutes after sunrise until the first forager left on the first day (blank if none did); the most foragers out at once; how fast foragers left in the three minutes after the collecting of returning foragers stopped (after half past eight, if there was none), as a percentage of how fast they left in the ten minutes before half past eight (blank in a run of days); foragers collected in the box, in ants shown; loads of rubbish carried to the midden; ants that changed task; ants at the end; ants that starved; how full the pantry was at the end (%); and whether the colony survived.
 
 What field studies have measured in real red harvester ants. ${small ? `There are ${small.of} such facts, more than can be held in mind at once, so here are the ${small.given} nearest to what was just said. ` : ""}Each line ends with who found it:
 ${facts.map(hLabLine).join("\n")}

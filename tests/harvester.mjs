@@ -856,6 +856,41 @@ test("FACTS: every setting says where it comes from, or says it is unchecked", (
   return `${FACTS.length} facts: ${grades("measured")} measured, ${grades("derived")} derived, ${grades("unchecked")} unchecked; ${lab.length} can be changed in the lab`;
 });
 
+// ---------- two field experiments as settings a student can change (merge/STEP18.md) ----------
+test("two field experiments as settings: returning foragers collected from half past eight and put back at nine; ten beads from half an hour after sunrise; until then the colony is the one it always was", () => {
+  const leaving = (w, t0, t1) => w.between(w.depTimes, t0, t1) / ((t1 - t0) / 60);
+  const hold = (seed, holdFor) => {
+    const plain = new World(seed), w = new World(seed, { holdFor }); until(plain, 8.5); until(w, 8.5);
+    const same = plain.tally.departures === w.tally.departures && plain.delivered === w.delivered, t0 = w.time, base = leaving(w, t0 - 600, t0), foragers = w.count("forager");
+    w.run(60); const on = w.holdReturns; w.run(holdFor * 60 - 59); const off = !w.holdReturns, boxed = w.held.length, said = w.today.boxed;
+    const t1 = w.time; w.run(180); const after = leaving(w, t1, t1 + 180) / base;
+    until(w, 9 - 1 / 60); const kept = w.held.length; until(w, 9 + 1 / 60);
+    return { same, on, off, boxed, said, after, kept, back: w.held.length, all: w.count("forager") === foragers };
+  };
+  const short = SEEDS.map(s => hold(s, 3)), long = SEEDS.map(s => hold(s, 10));
+  for (const r of [...short, ...long]) {
+    assert(r.same, "a colony whose foragers will be collected should be the plain colony until half past eight");
+    assert(r.on && r.off && r.boxed > 0 && r.said === r.boxed, `the collecting should start at half past eight and stop on time: ${JSON.stringify(r)}`);
+    assert(r.kept === r.boxed && r.back === 0 && r.all, `the collected foragers should stay in the box until nine and then all be put back: ${JSON.stringify(r)}`);
+  }
+  const avg = (rows, k) => mean(rows.map(r => r[k]));
+  assert(avg(short, "after") > 0.4 && avg(long, "after") < 0.6 * avg(short, "after"), `after a 3-minute stop foraging should pick up quickly and after a 10-minute one slowly: ${avg(short, "after").toFixed(2)} and ${avg(long, "after").toFixed(2)} of the rate before`);
+  // the beads, with the trail patrollers taken away as in the field, and once with them left alone
+  const beads = (seed, beadGap, takeAway = "trail") => {
+    const w = new World(seed, { beadGap, takeAway }); until(w, 6.5 - 1 / 60); const before = w.today.beads, early = w.tally.departures;
+    until(w, 7.5); return { before, early, beads: w.today.beads, out: w.tally.departures };
+  };
+  for (const seed of SEEDS) {
+    const none = beads(seed, 0), one = beads(seed, 1), ten = beads(seed, 10), mid = beads(seed, 45), slow = beads(seed, 180), alone = beads(seed, 10, "none"), plain = beads(seed, 0, "none");
+    assert(none.beads === 0 && none.out === 0, `seed ${seed}: with the trail patrollers gone and no beads, nobody should forage: ${none.out}`);
+    for (const r of [one, ten, mid, slow]) assert(r.before === 0 && r.early === 0 && r.beads === 10, `seed ${seed}: ten beads should go in, the first half an hour after sunrise: ${JSON.stringify(r)}`);
+    assert(ten.out > 50 && mid.out === 0 && slow.out === 0, `seed ${seed}: beads 10 seconds apart should start foraging (${ten.out}) and beads 45 seconds (${mid.out}) or 3 minutes (${slow.out}) apart should not`);
+    assert(one.out > 50, `seed ${seed}: in this model beads a second apart start foraging too (${one.out}); in the field they started less than beads 10 seconds apart`);
+    assert(alone.early === plain.early && alone.early > 0, `seed ${seed}: with the patrollers left alone the foragers are out before the first bead, and the colony is the plain one until then: ${alone.early} and ${plain.early}`);
+  }
+  return `in the 3 minutes after the collecting stopped foragers left at ${Math.round(100 * avg(short, "after"))}% of the rate before (3-minute stop, ${Math.round(avg(short, "boxed"))} collected) and ${Math.round(100 * avg(long, "after"))}% (10-minute stop, ${Math.round(avg(long, "boxed"))} collected); with the trail patrollers gone, beads 1 s or 10 s apart started foraging and beads 45 s or 3 min apart did not (in the field one a second started less than one every 10 s, which this model does not show)`;
+});
+
 const failed = results.filter(r => !r).length;
 console.log(`\n${results.length - failed} of ${results.length} passed`);
 process.exit(failed ? 1 : 0);

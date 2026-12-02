@@ -5,11 +5,15 @@ import { openPage } from "./chrome.mjs";
 
 const page = await openPage();
 const results = [];
+const ONLY = process.argv.slice(2);          // to run only some: node tests/run.mjs "Science lab" beads   (each is looked for in the names)
 async function test(name, fn) {
+  if (ONLY.length && !ONLY.some(w => name.includes(w))) return;
   try {
     await page.fresh();
     // each visit begins with a batch of colonies of its own; the checks all use batch 1, so that their numbers are the same every time
     await page.evaluate(`window.batch0 = Number(document.getElementById("s-batch").value); document.getElementById("s-batch").value = 1;`);
+    // the page starts with every ant shown; the checks were written for one ant for five, and their numbers are that colony's
+    await page.evaluate(`window.scale0 = hScale; hScale = 5; hShowScale(); 0`);
     const note = await fn(); results.push({ name, ok: true, note }); console.log(`ok    ${name}${note ? "  (" + note + ")" : ""}`); }
   catch (e) { results.push({ name, ok: false }); console.log(`FAIL  ${name}\n      ${String(e.message || e).split("\n")[0]}`); }
 }
@@ -538,9 +542,9 @@ await test("Science lab, harvester ants: the form shows each setting's source; a
     const back = { kind: labKind, params: $("s-a").options.length, mins: $("s-mins-box").style.display, empty: $("s-empty").style.display };
     location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
     return { form, idea, plan: { kind: plan.kind, clock: plan.clock, seconds: plan.seconds, fixed: plan.fixed }, rows, same: JSON.stringify(rows) === JSON.stringify(again), restored: before === live(), busy: labBusy, back, secs: Math.round(ms / 100) / 10 };`);
-  assert(s.form.kind === "harvester" && s.form.params.includes("seedDensity") && s.form.params.includes("takeAway") && ["disturb", "alarmedReturn", "maintDamps", "standIn", "leaveRule", "dayDirs"].every(id => s.form.params.includes(id)) && s.form.params.length === 15 && s.form.ideas === 11, JSON.stringify(s.form.params));
+  assert(s.form.kind === "harvester" && s.form.params.includes("seedDensity") && s.form.params.includes("takeAway") && ["disturb", "alarmedReturn", "maintDamps", "standIn", "leaveRule", "dayDirs"].every(id => s.form.params.includes(id)) && s.form.params.length === 17 && s.form.ideas === 13, JSON.stringify(s.form.params));
   assert(s.form.measures.includes("Foraging trips") && s.form.measures.includes("Average trip (minutes)") && s.form.mins === "none" && s.form.len === "" && /how sure we are/.test(s.form.grade), JSON.stringify(s.form.measures));
-  assert(s.form.fixed.length === 15 && s.form.fixed.every(f => /^https?:/.test(f.link) || /unchecked/.test(f.grade)), "each setting should show a source or say unchecked: " + JSON.stringify(s.form.fixed));
+  assert(s.form.fixed.length === 17 && s.form.fixed.every(f => /^https?:/.test(f.link) || /unchecked/.test(f.grade)), "each setting should show a source or say unchecked: " + JSON.stringify(s.form.fixed));
   assert(s.idea.a === "takeAway" && s.idea.av === "none, mound, trail, both" && s.idea.len === "morning" && /Choose from: none, mound, trail, both/.test(s.idea.hint) && /stanford/.test(s.idea.link) && /12 colonies/.test(s.idea.count), JSON.stringify(s.idea));
   assert(s.plan.kind === "harvester" && s.plan.clock === "ant" && s.plan.seconds === 29100 && s.plan.fixed.foragers === 120 && s.plan.fixed.seedDensity === 5, JSON.stringify(s.plan));
   assert(s.rows.length === 2 && s.same, "the same plan should give the same rows");
@@ -1185,7 +1189,7 @@ await test("a small AI (Gemini Nano) is given the facts nearest to what was said
     return { all: { letters: all.length, facts: facts(all).length }, refused: calls.filter(c => c.refused).length,
       first: { letters: first.sys.length, facts: facts(first.sys), told: /facts in all, more than can be held in mind at once/.test(first.sys), rule: /doesn't come to mind just now/.test(first.sys), reminder: /copied exactly from that line/.test(first.prompt.slice(-400)) },
       second: { facts: facts(second.sys) }, n1, n2, lab: { whole: lab.whole, letters: lab.cut.length, trip: /A foraging trip lasts 13 minutes/.test(lab.cut), told: /nearest to what was just said/.test(lab.cut) }, classic };`);
-  assert(s.all.facts === 154 && s.all.letters / 3.9 > 9216, "with every fact her instructions should be more than the small AI can read: " + JSON.stringify(s.all));
+  assert(s.all.facts === 161 && s.all.letters / 3.9 > 9216, "with every fact her instructions should be more than the small AI can read: " + JSON.stringify(s.all));
   assert(s.refused === 0, "nothing too large should have been sent");
   assert(s.first.facts.length >= 6 && s.first.facts.length <= 16 && s.first.letters / 3.4 < 9216 - 1100, "she should be given a few facts that fit: " + JSON.stringify([s.first.facts.length, s.first.letters]));
   assert(s.first.facts.some(l => /A colony lives as long as its queen does/.test(l)) && s.first.facts.some(l => /A colony has one queen/.test(l)), "the facts about the queen should be among them: " + s.first.facts.map(l => l.slice(2, 40)).join(" | "));
@@ -1423,6 +1427,89 @@ await test("links to the guides, the making-of, the prompts and the source are t
   const art = fs.readFileSync(new URL("../ant-colony-lab.html", import.meta.url), "utf8");
   for (const h of want) assert(art.includes(`href="https://toontalk.github.io/ant-colony-lab/${h}"`) && !art.includes(`href="${h}"`), "the artifact's link to " + h + " should go to the site");
   return `${s.classic.links.length} links in the footer`;
+});
+
+await test("Science lab, harvester ants: returning foragers held back, and beads, are experiments on one morning; the chart through the morning has a line for each setting and its numbers; over days they are refused", async () => {
+  const s = await run(`location.hash = "#science"; await new Promise(r => setTimeout(r, 100));
+    $("sk-harvester").click();
+    const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); $(id).dispatchEvent(new Event("change", { bubbles: true })); };
+    const tryIt = () => { try { labPlan(); return ""; } catch (e) { return e; } };
+    const idea = re => [...$("s-ideas").children].find(b => re.test(b.textContent));
+    // a starter fills in the form, and puts back anything that an earlier one had moved
+    set("f-standIn", 1); idea(/comes home for a while/).click();
+    const form = { a: $("s-a").value, values: $("s-a-values").value, show: $("s-measure").value, standIn: $("f-standIn").value, group: $("s-measure").querySelector("optgroup").label, series: [...$("s-measure").querySelectorAll("optgroup option")].map(o => o.value).join() };
+    set("s-hlen", "3"); const days = tryIt(); set("s-a", "seedDensity"); set("f-holdFor", 3); const daysHeld = tryIt(); set("f-holdFor", 0); set("f-beadGap", 10); const daysBeads = tryIt(); set("f-beadGap", 0); const daysFine = tryIt();
+    set("s-hlen", "morning"); idea(/comes home for a while/).click(); set("s-a-values", "0, 10"); set("s-reps", 2); set("s-batch", 1);
+    await labGo();
+    const rows = lab.rows.map(r => ({ hold: r.holdFor, recover: r.recover, boxed: r.boxed, mins: r.by.dep.length, late: r.by.dep.slice(160, 165).reduce((a, b) => a + b, 0), chamber: r.by.chamber[164], trips: r.trips, sum: r.by.dep.reduce((a, b) => a + b, 0) }));
+    const box = $("s-chart"), table = () => $("s-chart").querySelectorAll("table.mini tbody tr");
+    const chart = { title: box.querySelector(".viz-title").textContent, chips: [...box.querySelectorAll(".viz-pick .chip")].map(c => c.textContent + ":" + c.getAttribute("aria-pressed")).join(), lines: box.querySelectorAll("polyline.mean").length, did: box.querySelectorAll("line.did").length,
+      first: table()[0].cells[0].textContent, last: [...table()].at(-1).cells[0].textContent, rows: table().length, head: [...box.querySelectorAll("table.mini th")].map(t => t.textContent).join("|"), hint: $("s-chart-hint").textContent, label: box.querySelector("svg").getAttribute("aria-label") };
+    box.querySelectorAll(".viz-pick .chip")[1].click();
+    const all = { title: $("s-chart").querySelector(".viz-title").textContent, rows: table().length, wide: document.documentElement.scrollWidth <= innerWidth };
+    const brief = labBrief(), head = labTable(",").split("\\r\\n")[0];
+    set("s-measure", "recover"); const dots = { n: $("s-chart").querySelectorAll("circle.dot").length, hint: $("s-chart-hint").textContent };
+    // a replay is the same colony, so its foragers are collected too
+    const saved = labSnapshot(), c = Object.fromEntries(H_LAB_PARAMS.map(p => [p.id, lab.rows[2][p.id]])); hLabSetup(c, labSeed(1, 1));
+    for (let i = 0; i < 163 * 120; i++) hLabStep("ant");
+    const replay = { held: colony.world.held.length, holding: colony.world.holdReturns, said: colony.world.events.some(e => /begun collecting my foragers/.test(e.text)) }; labRestore(saved);
+    // the beads, as they were tried in the field: with the trail patrollers taken away
+    idea(/beads that smell of patrollers/).click();
+    const beadForm = { a: $("s-a").value, values: $("s-a-values").value, takeAway: $("f-takeAway").value };
+    set("s-a-values", "10, 45"); set("s-reps", 1); set("s-batch", 1); await labGo();
+    const beads = lab.rows.map(r => ({ gap: r.beadGap, trips: r.trips, first: r.first })), beadChips = [...$("s-chart").querySelectorAll(".viz-pick .chip")].map(c => c.textContent).join(), beadDid = $("s-chart").querySelectorAll("line.did").length;
+    const rules = /Two experiments from the field can be repeated in a run of one morning/.test(H_LAB_RULES) && /There the model and the field disagree/.test(H_LAB_RULES);
+    $("sk-classic").click(); const classic = $("s-measure").querySelector("optgroup") === null; location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
+    return { form, days, daysHeld, daysBeads, daysFine, rows, chart, all, brief: [/THROUGH THE MORNING/.test(brief), /foragers waiting in the entrance chamber: /.test(brief), /The chart on screen shows: Foragers leaving each minute, through the morning/.test(brief)], head, dots, replay, beadForm, beads, beadChips, beadDid, rules, classic };`);
+  assert(s.form.a === "holdFor" && s.form.values === "0, 3, 10" && s.form.show === "t:dep" && s.form.standIn === "5" && /^Through the morning/.test(s.form.group) && s.form.series === "t:dep,t:ret,t:chamber,t:out", "the starter should fill in the form: " + JSON.stringify(s.form));
+  assert(/^Over days, trips are timed and not walked, so "Minutes returns are held" cannot do its work there/.test(s.days) && /^Over days nobody collects foragers or drops beads/.test(s.daysHeld) && /^Over days nobody collects foragers or drops beads/.test(s.daysBeads) && s.daysFine === "", "over days: " + JSON.stringify([s.days, s.daysHeld, s.daysBeads, s.daysFine]));
+  assert(s.rows.length === 4 && s.rows.every(r => r.mins === 485 && r.sum === r.trips * 5), "each morning should be followed for its 485 minutes, and every departure counted: " + JSON.stringify(s.rows));
+  for (const r of s.rows) assert(r.hold === 0 ? r.boxed === 0 && r.recover > 60 && r.recover < 160 && r.late > 60 : r.boxed > 20 && r.recover < 40 && r.late <= 15 && r.chamber <= 10, "with returns held for ten minutes hardly anyone should be leaving by the end, and with none held nothing should change: " + JSON.stringify(r));
+  assert(s.chart.title === "Foragers leaving each minute, in real ants" && s.chart.chips === "Around the collecting:true,The whole morning:false" && s.chart.lines === 2 && s.chart.did === 1, "the chart: " + JSON.stringify(s.chart));
+  assert(s.chart.first === "8:24" && s.chart.last === "8:59" && s.chart.rows === 36 && s.chart.head === "Time|Minutes returns are held 0|Minutes returns are held 10" && /nine o'clock, where this chart stops/.test(s.chart.hint) && /The numbers are in the table under the chart/.test(s.chart.label), "the numbers under the chart: " + JSON.stringify(s.chart));
+  assert(/averaged over each 5 minutes/.test(s.all.title) && s.all.rows === 97 && s.all.wide, "the whole morning, in fives: " + JSON.stringify(s.all));
+  assert(s.brief.every(Boolean), "the lab guide should be told what happened minute by minute: " + JSON.stringify(s.brief));
+  assert(/Minutes returns are held,Seconds between beads,/.test(s.head) && /"Leaving after the collecting, as % of before",Foragers collected in the box,/.test(s.head), "the spreadsheet: " + s.head);
+  assert(s.dots.n === 4 && /^Each dot is one colony/.test(s.dots.hint), "the other measures are still dots: " + JSON.stringify(s.dots));
+  assert(s.replay.held > 0 && s.replay.holding && s.replay.said, "a replay should collect the foragers too: " + JSON.stringify(s.replay));
+  assert(s.beadForm.a === "beadGap" && s.beadForm.values === "0, 1, 10, 45, 180" && s.beadForm.takeAway === "trail", "the beads starter: " + JSON.stringify(s.beadForm));
+  assert(s.beads[0].gap === 10 && s.beads[0].trips > 500 && s.beads[0].first >= 30 && s.beads[0].first < 33 && s.beads[1].gap === 45 && s.beads[1].trips === 0 && s.beads[1].first === "", "beads 10 seconds apart should start the day and 45 seconds apart should not: " + JSON.stringify(s.beads));
+  assert(s.beadChips === "Around the beads,The whole morning" && s.beadDid === 2 && s.rules && s.classic, JSON.stringify([s.beadChips, s.beadDid, s.rules, s.classic]));
+  const held = s.rows.filter(r => r.hold === 10);
+  return `returns held 10 minutes: ${held.map(r => r.boxed * 5).join(" and ")} foragers collected, leaving at ${held.map(r => r.recover).join(" and ")}% of the rate before in the next 3 minutes; beads 10 s apart: first forager ${s.beads[0].first} minutes after sunrise, ${s.beads[0].trips} trips; 45 s apart: none`;
+});
+
+await test("harvester ants: every ant is shown to start with; if the page runs slowly it offers one ant for five, once, and what is chosen is remembered", async () => {
+  // a first visit, with nothing remembered
+  await page.evaluate(`try { localStorage.removeItem("ant-colony-lab-scale"); } catch {} 0`);
+  await page.fresh();
+  const s = await run(`
+    const start = { scale: hScale, pressed: $("z-all").getAttribute("aria-pressed") + "/" + $("z-five").getAttribute("aria-pressed"), order: [...$("z-all").parentNode.children].map(b => b.id).join() };
+    $("e-harvester").click(); await new Promise(r => setTimeout(r, 100));
+    const ants = colony.world.ants.length, standIn = colony.world.p.standIn, shown = () => $("slow").style.display !== "none" && $("slow").getBoundingClientRect().height > 0;
+    paused = false;
+    // sixty pictures a second: no offer
+    for (let i = 0; i < 600; i++) hSlowWatch(1 / 60); const quick = shown();
+    // ten a second: not at once, and a spell with the tab away is not counted; then long enough
+    for (let i = 0; i < 25; i++) hSlowWatch(0.1); const soon = shown(); hSlowWatch(30);
+    for (let i = 0; i < 80; i++) hSlowWatch(0.1); const slow = shown(), words = $("slow-body").textContent, focus = document.activeElement.id, fits = $("slow").getBoundingClientRect().right <= innerWidth && $("slow").getBoundingClientRect().left >= 0;
+    $("slow-keep").click(); const kept = { shown: shown(), scale: hScale };
+    for (let i = 0; i < 200; i++) hSlowWatch(0.1); const again = shown();
+    // on another visit it would ask again; taking the offer starts the smaller colony, and that is remembered
+    hSlow.asked = false; for (let i = 0; i < 100; i++) hSlowWatch(0.1); const asked2 = shown();
+    $("slow-five").click(); const took = { shown: shown(), scale: hScale, ants: colony.world.ants.length, standIn: colony.world.p.standIn, stored: localStorage.getItem("ant-colony-lab-scale"), pressed: $("z-five").getAttribute("aria-pressed") };
+    hSlow.asked = false; for (let i = 0; i < 200; i++) hSlowWatch(0.1); const five = shown();
+    paused = true; return { start, ants, standIn, quick, soon, slow, words, focus, fits, kept, again, asked2, took, five };`);
+  await page.fresh();
+  const next = await page.evaluate(`hScale`);
+  await page.evaluate(`try { localStorage.removeItem("ant-colony-lab-scale"); } catch {} 0`);
+  assert(s.start.scale === 1 && s.start.pressed === "true/false" && s.start.order === "z-all,z-five" && s.ants > 600 && s.standIn === 1, "the page should start with every ant shown: " + JSON.stringify([s.start, s.ants, s.standIn]));
+  assert(!s.quick && !s.soon && s.slow && s.fits && s.focus === "slow-five", "the offer should come only after six seconds of slow pictures: " + JSON.stringify([s.quick, s.soon, s.slow, s.fits, s.focus]));
+  assert(/^With every ant shown, \d+ of them, this computer is drawing only about 10 pictures a second\. With one ant standing for five real ones there is a fifth of the work to do, and the ants follow the same rules\. Switching starts a new colony\.$/.test(s.words), s.words);
+  assert(!s.kept.shown && s.kept.scale === 1 && !s.again, "Keep every ant should close the offer for the rest of the visit: " + JSON.stringify([s.kept, s.again]));
+  assert(s.asked2 && !s.took.shown && s.took.scale === 5 && s.took.ants < 200 && s.took.standIn === 5 && s.took.stored === "5" && s.took.pressed === "true" && !s.five, "taking the offer: " + JSON.stringify([s.asked2, s.took, s.five]));
+  assert(next === 5, "the next visit should start with what was chosen: " + next);
+  return `${s.ants} ants to start with; at ten pictures a second the page offered one ant for five, and then showed ${s.took.ants}`;
 });
 
 await page.close();
