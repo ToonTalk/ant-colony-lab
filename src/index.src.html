@@ -3643,7 +3643,9 @@ const subFor = v => v === "lab"
     ? "Eight walking frames and eight carrying frames, drawn from above and turned to face any direction."
     : v === "science" ? "Change one thing at a time, run many colonies, and see what the numbers say."
     : engine === "harvester" ? "Red harvester ants, as field studies found them: patrollers first, then foragers, one seed a trip."
-    : "One top-down ant, turned to any heading. Drop crumbs and watch the colony carry them home.";
+    : "Watch an ant colony at work, change how its ants behave, and see what happens. There are two kinds of ants to try. " +
+      "The Playground ants follow simple made-up rules that are easy to change: drop crumbs, and they find them, lay scent trails and carry the food home. " +
+      "The harvester ants are red harvester ants, built from field studies of real colonies: patrollers go out first, then foragers, each bringing back one seed a trip.";
 let routed = false;
 function route() {
   const facts = location.hash === "#facts";
