@@ -124,7 +124,8 @@ This section is about the playground ants. The harvester ants have a pantry too,
 - **Your own key** for Claude, Gemini or ChatGPT, set in **AI settings**. Keys stay in your browser and are stored only if you tick "Remember".
   - With a Claude key her words appear as they arrive, and with voice on she starts speaking after the first sentence. Gemini and ChatGPT answers still arrive all at once.
   - Claude models offered: Haiku 5.5, Sonnet 5.5 (the default), Opus 5.5 and Fable 5.2. You can type any other model name.
-- In the claude.ai artifact edition, she uses Claude through the viewer's own claude.ai account.
+- In the claude.ai artifact edition, she uses Claude through the viewer's own claude.ai account. The first time, claude.ai asks the viewer's permission.
+- In the Gemini Canvas copy, she uses Gemini on the visitor's own Google account, with no key. That works in Chrome for someone signed in to Google.
 
 ## How it's made
 
@@ -139,7 +140,7 @@ The sprite sheets are AI-generated 4×2 grids: ant walking, ant carrying a crumb
 python tools/extract_topdown.py   # ant sheets  -> build/topdown-atlas.webp
 python tools/extract_harvester.py # harvester ant sheets and the queen -> build/harvester-atlas.webp
 python tools/extract_extras.py    # food + spider -> build/food-atlas.webp, build/spider-atlas.webp
-python tools/build.py             # -> index.html (this site) and ant-colony-lab.html (artifact)
+python tools/build.py             # -> index.html (this site), ant-colony-lab.html (artifact), ant-colony-lab-canvas.html (Gemini Canvas)
 ```
 
 `src/index.src.html` is the page source. The build inlines the atlases, so `index.html` is one self-contained file. The harvester ants are in three more files that the build puts into the page's script:

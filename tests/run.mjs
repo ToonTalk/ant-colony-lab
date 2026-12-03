@@ -1477,6 +1477,41 @@ await test("links to the guides, the making-of, the prompts and the source are t
   return `${s.classic.links.length} links in the footer`;
 });
 
+await test("the Gemini Canvas copy: Aunt Hillary asks Gemini with no key and no abort signal, moves past a model that is refused, and says why when all are; its links go to the site; the artifact's pictures are in scripts small enough for claude.ai", async () => {
+  const canvas = await openPage({ file: "ant-colony-lab-canvas.html" });
+  let s;
+  try {
+    await canvas.fresh();
+    s = await canvas.evaluate(`(async () => {
+      const out = { edition: EDITION, provider: ai.provider, sent: [] };
+      const real = window.fetch;
+      let refuseAll = false;
+      window.fetch = async (url, init) => {         // Gemini, faked: the first model is refused, as in Canvas on some days
+        if (!String(url).includes("generativelanguage")) return real(url, init);
+        out.sent.push({ model: String(url).replace(/.*models\\/|:generate.*/g, ""), keyless: String(url).endsWith("?key="), signal: !!init.signal });
+        if (refuseAll || url.includes("gemini-3-flash-preview")) return new Response(JSON.stringify({ error: { message: "Permission denied on the service" } }), { status: 403 });
+        return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Hello, Anteater. My foragers are resting." }] } }] }), { status: 200 });
+      };
+      out.answer = await new Promise(res => speak("How are you?", null, (t, partial) => { if (!partial) res(t); }));
+      refuseAll = true; canvasModel = "";
+      await new Promise(res => speak("And now?", null, () => res()));
+      await new Promise(r => setTimeout(r, 200));
+      out.error = [...document.querySelectorAll(".err .body")].map(e => e.textContent).at(-1) || "";
+      out.relative = [...document.querySelectorAll("a[href]")].filter(a => /^(student-guide|teacher-guide|making-of|prompts)\\.html/.test(a.getAttribute("href"))).length;
+      return out;
+    })()`);
+  } finally { await canvas.close(); }
+  assert(s.edition === "canvas" && s.provider === "gemfree", "the Canvas copy should speak through Gemini with no key: " + s.edition + " " + s.provider);
+  assert(s.answer === "Hello, Anteater. My foragers are resting." && s.sent[0].model === "gemini-3-flash-preview" && s.sent[1].model !== s.sent[0].model, "after a refusal it should try the next model and show the answer: " + JSON.stringify(s.sent.slice(0, 2)) + " " + s.answer);
+  assert(s.sent.every(x => x.keyless && !x.signal), "every call with an empty key and no signal: " + JSON.stringify(s.sent));
+  assert(/403: Permission denied/.test(s.error) && /signed in to Google/.test(s.error), "when every model is refused, the page should quote Gemini and say why: " + s.error);
+  assert(s.relative === 0, "the Canvas copy's links should go to the site: " + s.relative + " relative");
+  const art = fs.readFileSync(new URL("../ant-colony-lab.html", import.meta.url), "utf8");
+  const sizes = [...art.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => Buffer.byteLength(m[1]));
+  assert(sizes.length >= 3 && sizes.every(n => n < 800 * 1024), "claude.ai's frame drops a script much over 800 KB; the artifact's are " + sizes.map(n => Math.round(n / 1024) + " KB").join(", "));
+  return `${s.sent.length} calls, ${s.sent.map(x => x.model).join(", ")}; the artifact's scripts ${sizes.map(n => Math.round(n / 1024)).join(", ")} KB`;
+});
+
 await test("Science lab, harvester ants: returning foragers held back, and beads, are experiments on one morning; the chart through the morning has a line for each setting and its numbers; over days they are refused", async () => {
   const s = await run(`location.hash = "#science"; await new Promise(r => setTimeout(r, 100));
     $("sk-harvester").click();

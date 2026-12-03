@@ -4,6 +4,7 @@
     ant-colony-lab.html  the claude.ai artifact (no document skeleton; Aunt Hillary speaks via the viewer's claude.ai account)
     index.html           the GitHub Pages site (full document; Aunt Hillary speaks via Gemini Nano or the visitor's own key)
     build/preview.html   a copy of the site page for the local test server
+    ant-colony-lab-canvas.html  the Gemini Canvas copy (the site page; Aunt Hillary speaks via Gemini on the visitor's Google account)
 Run tools/extract_topdown.py, tools/extract_harvester.py and tools/extract_extras.py first if the source sheets change.
 The page is src/index.src.html, with src/harvester.js, src/harvester-page.js and src/harvester-3d.js put into its script.
 """
@@ -29,21 +30,32 @@ for key, val in {
     src = src.replace(key, val)
 assert src.count('"%%EDITION%%"') == 1
 
-art = src.replace('"%%EDITION%%"', '"artifact"')
-for name in ("student-guide.html", "teacher-guide.html", "making-of.html", "prompts.html"):      # the artifact has no folder beside it
-    assert ('href="%s"' % name) in art, name
-    art = art.replace('href="%s' % name, 'href="https://toontalk.github.io/ant-colony-lab/%s' % name)    # also a link to a part, such as #playground
+def to_site(s):      # the artifact and the Canvas copy have no folder beside them, so their guide links go to the site
+    for name in ("student-guide.html", "teacher-guide.html", "making-of.html", "prompts.html"):
+        assert ('href="%s"' % name) in s, name
+        s = s.replace('href="%s' % name, 'href="https://toontalk.github.io/ant-colony-lab/%s' % name)    # also a link to a part, such as #playground
+    return s
+
+art = to_site(src.replace('"%%EDITION%%"', '"artifact"'))
 (root / "ant-colony-lab.html").write_text(art, encoding="utf-8", newline="\n")     # LF on every machine
 print("wrote ant-colony-lab.html", len(art) // 1024, "KB")
 
-site = src.replace('"%%EDITION%%"', '"site"')
-head, body = site.split("<style>", 1)       # title, meta and font links go in <head>
-page = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+def document(site):      # the site page as a whole document
+    head, body = site.split("<style>", 1)       # title, meta and font links go in <head>
+    return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
         '<meta name="description" content="A simulated ant colony to experiment on: red harvester ants that follow field studies, beside playground ants with made-up rules, a Science lab, and Aunt Hillary, the talking colony from Gödel, Escher, Bach.">\n'
         '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cellipse cx=%2216%22 cy=%2222%22 rx=%225%22 ry=%227%22 fill=%22%232a1a10%22/%3E%3Ccircle cx=%2216%22 cy=%2212%22 r=%223.4%22 fill=%22%23a8431c%22/%3E%3Ccircle cx=%2216%22 cy=%226.5%22 r=%223%22 fill=%22%23a8431c%22/%3E%3C/svg%3E">\n'
         + head.strip() + "\n<style>\n[hidden]{display:none!important}\n" + body.split("</style>", 1)[0]
         + "</style>\n</head>\n<body>\n" + body.split("</style>", 1)[1].strip() + "\n</body>\n</html>\n")
+
+page = document(src.replace('"%%EDITION%%"', '"site"'))
 (root / "index.html").write_text(page, encoding="utf-8", newline="\n")
 (b / "preview.html").write_text(page, encoding="utf-8", newline="\n")
 print("wrote index.html", len(page) // 1024, "KB")
+
+# The Gemini Canvas copy: the site page, with Gemini on the visitor's Google account and links to the site.
+# Paste it into a Canvas's code view. Not tracked by git, like the artifact.
+canvas = document(to_site(src.replace('"%%EDITION%%"', '"canvas"')))
+(root / "ant-colony-lab-canvas.html").write_text(canvas, encoding="utf-8", newline="\n")
+print("wrote ant-colony-lab-canvas.html", len(canvas) // 1024, "KB")
