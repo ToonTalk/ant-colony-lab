@@ -1147,13 +1147,87 @@ function hPanel() {
     input.oninput = show;
     input.onchange = () => hSet(f, Math.round(+input.value * 100) / 100);
   }
-  const all = $("h-facts"); all.textContent = "";
-  for (const f of Harvester.FACTS) {
-    const li = document.createElement("li");
-    li.innerHTML = `<b class="grade ${f.grade}">${gradeWords[f.grade]}</b> ${escHtml(f.says)} ${factSources(f)}`;
-    all.appendChild(li);
-  }
+  $("h-facts-open").textContent = `All ${Harvester.FACTS.length} facts and guesses, with their papers`;
 }
+
+// ---- the book of facts (Ken, 3 December 2026: "is there a way for the user to view this nicely from the app?") ----
+// Every entry of Harvester.FACTS by topic, with its grade and its papers; filters by grade, by what can be changed,
+// by paper and by a word. It lies over the page while the address ends in #facts, so a link can open it.
+const fb = { grade: "all", change: false, source: null, find: "" };
+let factsFrom = null, factsPushed = false;
+const fbWhere = f => f.lab && !f.lab.options && f.id !== "foragers" ? "You can change it under the picture, and in the Science lab." : "You can change it in the Science lab.";
+function fbMatch(f) {
+  if (fb.grade !== "all" && f.grade !== fb.grade) return false;
+  if (fb.change && !f.lab) return false;
+  if (fb.source && !(f.sources || []).includes(fb.source)) return false;
+  if (fb.find) {
+    const S = Harvester.SOURCES, hay = [f.says, f.lab ? f.lab.name : "", ...(f.sources || []).map(s => S[s].cite + " " + S[s].title)].join(" ").toLowerCase();
+    if (!fb.find.split(/\s+/).every(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+function fbRender() {
+  const F = Harvester.FACTS, S = Harvester.SOURCES, G = Harvester.FACT_GROUPS, cites = k => F.filter(f => (f.sources || []).includes(k)).length;
+  for (const b of document.querySelectorAll("#facts-book .fb-g")) {
+    b.setAttribute("aria-pressed", String(fb.grade === b.dataset.g));
+    b.querySelector("b").textContent = F.filter(f => b.dataset.g === "all" || f.grade === b.dataset.g).length;
+  }
+  $("fb-change").setAttribute("aria-pressed", String(fb.change)); $("fb-change").querySelector("b").textContent = F.filter(f => f.lab).length;
+  let html = "", shown = 0;
+  G.forEach((grp, i) => {
+    const from = F.findIndex(f => f.id === grp.from), to = i + 1 < G.length ? F.findIndex(f => f.id === G[i + 1].from) : F.length;
+    const facts = F.slice(from, to).filter(fbMatch);
+    if (grp.part && (shown || facts.length || i === 0)) html += `<p class="fb-part">${escHtml(grp.part)}</p>`;
+    if (!facts.length) return;
+    shown += facts.length;
+    html += `<section class="fb-group"><h3>${escHtml(grp.title)}<span>${facts.length}</span></h3><ul>` + facts.map(f =>
+      `<li class="fb-fact ${f.grade}" id="fact-${f.id}"><b class="grade ${f.grade}">${gradeWords[f.grade]}</b>${f.lab ? `<span class="fb-tag">· ${escHtml(f.lab.short)}</span>` : ""}` +
+      `<p>${escHtml(f.says)}</p>` + (f.sources ? `<p class="fb-src">${f.sources.map(s => citeLink(S[s])).join(" · ")}</p>` : "") +
+      (f.lab ? `<p class="fb-where">${fbWhere(f)}</p>` : "") + `</li>`).join("") + `</ul></section>`;
+  });
+  $("fb-list").innerHTML = shown ? html : `<p class="hint" style="margin-top:16px">No fact matches. <button class="chip" type="button" id="fb-all" title="Clear the search and the buttons">Show every fact</button></p>`;
+  $("fb-count").textContent = shown === F.length ? `All ${F.length} facts` : `${shown} of ${F.length} facts`;
+  $("fb-source").innerHTML = fb.source ? `from ${citeLink(S[fb.source])} only <button class="chip" type="button" id="fb-source-off" title="Show the facts from every paper again">every paper</button>` : "";
+  $("fb-papers").innerHTML = Object.keys(S).map(k => ({ k, s: S[k], n: cites(k) })).filter(p => p.n).sort((a, b) => a.s.cite.localeCompare(b.s.cite)).map(p =>
+    `<li><span>${citeLink(p.s)}. ${escHtml(p.s.title)}</span><button class="chip" type="button" data-src="${p.k}" aria-pressed="${fb.source === p.k}" title="Show only the facts from ${escHtml(p.s.cite)}">${p.n} ${p.n === 1 ? "fact" : "facts"}</button></li>`).join("");
+}
+function factsOpen() {
+  const b = $("facts-book");
+  if (b.style.display === "flex") return;
+  factsFrom = document.activeElement; fbRender();
+  b.style.display = "flex"; document.body.style.overflow = "hidden"; $("fb-body").scrollTop = 0;
+  $("fb-close").focus({ preventScroll: true });
+}
+function factsClose() {
+  const b = $("facts-book");
+  if (b.style.display !== "flex") return;
+  b.style.display = "none"; document.body.style.overflow = "";
+  const back = factsFrom; factsFrom = null;
+  if (back && back.focus && back !== document.body) back.focus({ preventScroll: true });
+}
+function factsShow() { if (location.hash === "#facts") return factsOpen(); factsPushed = true; location.hash = "#facts"; }
+function factsLeave() {
+  if (factsPushed) { factsPushed = false; history.back(); return; }
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  factsClose();
+}
+$("h-facts-open").onclick = factsShow;
+$("fb-close").onclick = factsLeave;
+$("fb-find").oninput = () => { fb.find = $("fb-find").value.trim().toLowerCase(); fbRender(); };
+$("facts-book").addEventListener("keydown", e => {
+  if (e.key === "Escape") { e.preventDefault(); factsLeave(); }
+  e.stopPropagation();                                   // keys here are for the book, not for an ant or the camera
+});
+$("facts-book").addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.g) fb.grade = t.dataset.g;
+  else if (t.id === "fb-change") fb.change = !fb.change;
+  else if (t.dataset.src) { fb.source = fb.source === t.dataset.src ? null : t.dataset.src; $("fb-body").scrollTop = 0; }
+  else if (t.id === "fb-source-off") fb.source = null;
+  else if (t.id === "fb-all") { fb.grade = "all"; fb.change = false; fb.source = null; fb.find = ""; $("fb-find").value = ""; }
+  else return;
+  fbRender();
+});
 
 // ---- the Science lab with harvester colonies ----
 // The settings are the entries of Harvester.FACTS marked `lab`, so each one carries its grade and its sources.

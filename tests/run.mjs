@@ -509,7 +509,9 @@ await test("harvester ants: Aunt Hillary is told what the colony is doing, and e
 await test("every setting shows where its number comes from, or says it is unchecked", async () => {
   const s = await run(`setEngine("harvester");
     const rows = [...document.querySelectorAll("#h-settings .fact")].map(el => ({ id: el.dataset.fact, grade: el.querySelector(".grade").textContent, link: el.querySelector("a.cite")?.href || "", range: !!el.querySelector("input[type=range]") }));
-    const all = [...document.querySelectorAll("#h-facts li")].map(li => ({ grade: li.querySelector(".grade").textContent, link: li.querySelector("a.cite")?.href || "" }));
+    factsShow(); await new Promise(r => setTimeout(r, 100));
+    const all = [...document.querySelectorAll("#fb-list .fb-fact")].map(li => ({ grade: li.querySelector(".grade").textContent, link: li.querySelector("a.cite")?.href || "" }));
+    factsLeave(); await new Promise(r => setTimeout(r, 100));
     // changing one changes the engine, and she is told
     const el = $("hs-seedDensity"), before = colony.world.looseSeeds(); const shown0 = $("ho-seedDensity").textContent; el.value = 50; el.dispatchEvent(new Event("input")); el.dispatchEvent(new Event("change"));
     const dense = { seeds: colony.world.looseSeeds(), before, shown0, shown: $("ho-seedDensity").textContent, engine: colony.world.p.seedDensity, told: events.at(-1).text };
@@ -518,10 +520,37 @@ await test("every setting shows where its number comes from, or says it is unche
     location.hash = "#science"; await new Promise(r => setTimeout(r, 100)); const said = $("s-grade").textContent; location.hash = "#colony"; await new Promise(r => setTimeout(r, 100));
     return { rows, all, dense, lab, said, facts: Harvester.FACTS.length };`);
   assert(s.rows.length >= 6 && s.rows.every(r => r.range && (/^https?:/.test(r.link) || /unchecked/.test(r.grade))), "harvester settings: " + JSON.stringify(s.rows));
-  assert(s.all.length === s.facts && s.all.every(r => /^https?:/.test(r.link) || /unchecked/.test(r.grade)), "the full list should show every fact with a source or unchecked");
+  assert(s.all.length === s.facts && s.all.every(r => /^https?:/.test(r.link) || /unchecked/.test(r.grade)), "the book of facts should show every fact with a source or unchecked");
   assert(s.dense.seeds > s.dense.before * 1.8 && s.dense.shown0 === "25" && s.dense.shown === "50" && /seeds on the ground \(per square meter\) is now 50\./.test(s.dense.told), JSON.stringify(s.dense));
   assert(s.lab.length === 10 && s.lab.every(p => p.ok) && /unchecked/.test(s.said), "the Science lab's settings: " + JSON.stringify(s.lab) + " / " + s.said);
   return `${s.rows.length} harvester settings and ${s.lab.length} Science lab settings`;
+});
+
+await test("the book of facts: every fact by topic, with buttons for each grade, for what can be changed and for a paper, and a search; Escape closes it", async () => {
+  const s = await run(`const wait = ms => new Promise(r => setTimeout(r, ms));
+    setEngine("harvester"); const label = $("h-facts-open").textContent;
+    $("h-facts-open").click(); await wait(150);
+    const F = Harvester.FACTS, ids = [...document.querySelectorAll("#fb-list .fb-fact")].map(li => li.id.slice(5));
+    const open = { hash: location.hash, shown: getComputedStyle($("facts-book")).display, count: $("fb-count").textContent, ids: ids.length, once: new Set(ids).size === F.length && F.every(f => ids.includes(f.id)), groups: document.querySelectorAll(".fb-group").length, parts: [...document.querySelectorAll(".fb-part")].map(p => p.textContent) };
+    const cards = () => [...document.querySelectorAll("#fb-list .fb-fact")];
+    const press = sel => { document.querySelector(sel).click(); return cards().length; };
+    const guesses = press('[data-g="unchecked"]'), allGuesses = cards().every(li => li.classList.contains("unchecked"));
+    const measured = press('[data-g="measured"]'); press('[data-g="all"]');
+    const change = press("#fb-change"), changeOk = cards().every(li => li.querySelector(".fb-where")); press("#fb-change");
+    $("fb-find").value = "toothpicks"; $("fb-find").dispatchEvent(new Event("input")); const found = cards().map(li => li.id.slice(5));
+    $("fb-find").value = "zzzz"; $("fb-find").dispatchEvent(new Event("input")); const none = $("fb-list").textContent; press("#fb-all");
+    const paper = press('#fb-papers [data-src="gordon1986"]'), paperSays = $("fb-source").textContent; press("#fb-source-off");
+    $("facts-book").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await wait(150);
+    const closed = { hash: location.hash, shown: getComputedStyle($("facts-book")).display, overflow: document.body.style.overflow, colony: !$("view-colony").hidden };
+    location.hash = "#facts"; await wait(150); const byLink = getComputedStyle($("facts-book")).display; location.hash = "#colony"; await wait(150);
+    return { label, open, guesses, allGuesses, measured, change, changeOk, found, none, paper, paperSays, closed, byLink, after: getComputedStyle($("facts-book")).display,
+      n: { all: F.length, u: F.filter(f => f.grade === "unchecked").length, m: F.filter(f => f.grade === "measured").length, lab: F.filter(f => f.lab).length, g86: F.filter(f => (f.sources || []).includes("gordon1986")).length } };`);
+  assert(s.label === `All ${s.n.all} facts and guesses, with their papers` && s.open.hash === "#facts" && s.open.shown === "flex" && s.open.count === `All ${s.n.all} facts` && s.open.once && s.open.groups === 14 && s.open.parts.join("|") === "What the field studies found|The numbers the page runs on|The papers", JSON.stringify({ label: s.label, ...s.open }));
+  assert(s.guesses === s.n.u && s.allGuesses && s.measured === s.n.m && s.change === s.n.lab && s.changeOk, "the buttons: " + JSON.stringify([s.guesses, s.measured, s.change, s.n]));
+  assert(s.found.includes("debrisCleared") && s.found.length < 10 && /No fact matches/.test(s.none), "the search: " + JSON.stringify(s.found));
+  assert(s.paper === s.n.g86 && /from Gordon 1986 only/.test(s.paperSays), "one paper: " + s.paper + " " + s.paperSays);
+  assert(s.closed.hash !== "#facts" && s.closed.shown === "none" && s.closed.overflow === "" && s.closed.colony && s.byLink === "flex" && s.after === "none", "closing, and a link: " + JSON.stringify({ ...s.closed, byLink: s.byLink, after: s.after }));
+  return `${s.n.all} facts in ${s.open.groups} groups; ${s.guesses} guesses, ${s.change} you can change, ${s.paper} from Gordon 1986`;
 });
 
 await test("Science lab, harvester ants: the form shows each setting's source; a morning repeats exactly; taking patrollers away stops it", async () => {

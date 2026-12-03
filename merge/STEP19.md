@@ -87,6 +87,18 @@ Ken: "since the graphs and stats about seeds differ exactly by 5x between seeds 
 - **Mind:** a table of results downloaded from the lab before today counts ants and seeds as drawn. It can be set beside a new one only after multiplying its counts by five (and its seeds per square meter and foragers too).
 - **Not checked:** the note's place on a real phone; the guides' figures were multiplied, not run again.
 
+## After: 3 December, a book of facts
+
+Ken, looking at `src/harvester.js` on GitHub: "lists facts and sources but is there away for the user to view this nicely from the app?" There was only a plain list of 167 lines in small grey type, inside a fold inside the panel under the picture.
+
+- **The book of facts.** A page over the whole app, opened by a button in that panel, by a link in the harvester ants' introduction, or by any link to `index.html#facts` (the guides, the README and the making-of now have one). Close, Escape or the browser's Back closes it, and the view underneath is as it was.
+- **What it shows.** Every fact as a card: its grade (a colored edge: green measured, amber worked out, dashed grey a guess), its words, its papers as links, and, for the 17 you can change, its short name and where to change it. The cards are in 14 groups under two parts, "What the field studies found" and "The numbers the page runs on" (`FACT_GROUPS` in the engine; each group runs from its first fact to the next group's, so two short runs of facts were moved to keep each group whole; nothing reads the order). Below them, every paper with its full title and how many facts cite it.
+- **Finding things.** Buttons for All, Measured, Worked out, Guesses, and You can change it, each with its count; a search over the words, the setting names and the papers; and a count beside each paper that shows only that paper's facts.
+- **Facts reworded for real counts.** Five facts still said what is drawn as if it were the count ("12 here stand for about 60"). Now: about 30 patrollers (6 drawn with one ant for five), about 60 nest maintenance workers (12 drawn), 200 pieces of debris (40 drawn), ten intruders (2 drawn), and "when each ant drawn stands for five" for meeting fewer ants.
+- **Also mended.** The harvester ants' introduction still said each ant stands for five unless you choose Every ant; the page has started with every ant since 2 December.
+- **Checks:** page 58 (one new, for the book: every fact once, the buttons, the search, a paper, Escape and a link; one changed to read the book instead of the list), engine 46.
+- **Looked at:** desktop and phone widths in headless Chrome, light and dark. **Not checked:** a real phone, a screen reader, and the book inside a claude.ai artifact.
+
 ## Not checked
 
 - **Nothing on a real phone or tablet.** Two fingers, the pinch and the bar were checked with made-up events in headless Chrome at a phone's width.
