@@ -1038,7 +1038,7 @@ function linkCites(html) {
 }
 const hFactLine = f => `- ${f.says} ${f.grade === "unchecked" ? "(unchecked: a guess on this page" + (f.sources ? "; see " + Harvester.cite(f) : "") + ")" : `(${f.grade}: ${Harvester.cite(f)})`}`;
 const hKnown = (facts = Harvester.FACTS) => facts.map(hFactLine).join("\n");
-// ---- for a small AI (Gemini Nano), which cannot read the whole table: the facts nearest to what was just said ----
+// ---- for a small AI (Gemini Nano, or Edge's own), which cannot read the whole table: the facts nearest to what was just said ----
 // Words are matched by their roots; a word found in few facts counts for more than one found in many; and a few
 // everyday words are counted as the table's own word for the same thing. The latest thing said counts in full, the
 // two things said before it for a third; a guess of this page's counts for less than a finding. Facts come back in the
@@ -1074,7 +1074,7 @@ let hSmall = null, hSmallSaid = false;      // hSmall: how many facts she was la
 function hSmallNote() {                      // said once, by the page, after she has answered through a small AI
   if (hSmallSaid || !hSmall || colony.kind !== "harvester") return;
   hSmallSaid = true;
-  addNote(`Gemini Nano is a small AI that runs inside your browser. It can't read all ${hSmall.of} facts about harvester ants at once, so each time you speak Aunt Hillary is given only those nearest to what you said: ${hSmall.given} of them this time. A larger AI (AI settings) gives her all of them.`);
+  addNote(`${builtInAI().model} is a small AI that runs inside your browser. It can't read all ${hSmall.of} facts about harvester ants at once, so each time you speak Aunt Hillary is given only those nearest to what you said: ${hSmall.given} of them this time. A larger AI (AI settings) gives her all of them.`);
 }
 // room: how many letters the instructions may run to (a small AI), or nothing for all of them. said: what was just said, latest first.
 function harvesterPrompt(room, said) {

@@ -120,7 +120,7 @@ This section is about the playground ants. The harvester ants have a pantry too,
 
 ## Aunt Hillary's AI
 
-- **Gemini Nano**, built into desktop Chrome. It is free and runs on your computer, and it is the default when Chrome offers it. It is a small AI: it cannot read all 167 facts about the harvester ants at once, so for each thing you say Aunt Hillary is given the 16 or fewer nearest to it, and the page says so. A larger AI is given them all and is the better guide to those ants.
+- **Gemini Nano**, built into desktop Chrome, or **Aion Instruct**, built into desktop Edge where its Prompt API is turned on. Both come through the same browser API, which doesn't say which model it is, so the page names the one that goes with the browser. It is free and runs on your computer, and it is the default when the browser offers it. Edge's has been seen to answer (Ken, 3 December 2026); how much it can read at once is asked of the model, as for Nano. It is a small AI: it cannot read all 167 facts about the harvester ants at once, so for each thing you say Aunt Hillary is given the 16 or fewer nearest to it, and the page says so. A larger AI is given them all and is the better guide to those ants.
 - **Your own key** for Claude, Gemini or ChatGPT, set in **AI settings**. Keys stay in your browser and are stored only if you tick "Remember".
   - With a Claude key her words appear as they arrive, and with voice on she starts speaking after the first sentence. Gemini and ChatGPT answers still arrive all at once.
   - Claude models offered: Haiku 5.5, Sonnet 5.5 (the default), Opus 5.5 and Fable 5.2. You can type any other model name.

@@ -3789,7 +3789,7 @@ Style: keep it short. 2 to 4 sentences in a single paragraph, unless the Anteate
 
 const AI_STORE = "antplay.ai", KEY_STORE = "antplay.keys";
 const PROVIDERS = {
-  nano: { name: "Gemini Nano", label: "Gemini Nano (built into Chrome, free, runs on your computer)", local: true },
+  nano: { get name() { return builtInAI().model; }, get label() { return `${builtInAI().model} (built into ${builtInAI().browser}, free, runs on your computer)`; }, local: true },
   claude: { name: "Claude", keyless: true },   // claude.ai artifact: the viewer's own account
   gemfree: { name: "Gemini", label: "Gemini on your Google account (no key)", canvas: true },   // the Gemini Canvas copy only
   anthropic: {
@@ -3822,6 +3822,15 @@ function saveAI() {
 }
 const withTimeout = (p, ms, code = "timeout") => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code }), ms))]);
 const nanoApi = () => (typeof window.LanguageModel?.create === "function" ? window.LanguageModel : null);
+// The same browser API, LanguageModel, has a different model behind it in each browser: Chrome's is Gemini Nano,
+// Edge's is Microsoft's Aion Instruct. The API does not say which, so the page goes by the browser's name (Ken, 3 December:
+// in Edge Aunt Hillary answered under the name Gemini Nano). How much each can read is asked of the model itself.
+function builtInAI() {
+  const brands = (navigator.userAgentData?.brands || []).map(b => b.brand).join(" ");
+  if (/Microsoft Edge/.test(brands) || /\bEdg\//.test(navigator.userAgent)) return { model: "Aion Instruct", browser: "Edge" };
+  if (/Google Chrome|Chromium/.test(brands) || /Chrome\//.test(navigator.userAgent)) return { model: "Gemini Nano", browser: "Chrome" };
+  return { model: "the browser's own AI", browser: "this browser" };
+}
 const NANO_OPTIONS = { expectedInputs: [{ type: "text", languages: ["en"] }], expectedOutputs: [{ type: "text", languages: ["en"] }] };
 
 async function setupAI() {
@@ -3852,7 +3861,7 @@ async function askNano(system, prompt, opts) {
   const downloading = nanoState !== "available";
   const make = more => LM.create({
     ...NANO_OPTIONS, ...more,
-    monitor(m) { m.addEventListener("downloadprogress", e => { if (downloading && e.loaded < 1) opts.onStatus?.(`Chrome is downloading Gemini Nano: ${Math.round(e.loaded * 100)}%`); }); },
+    monitor(m) { m.addEventListener("downloadprogress", e => { if (downloading && e.loaded < 1) opts.onStatus?.(`${builtInAI().browser} is downloading ${builtInAI().model}: ${Math.round(e.loaded * 100)}%`); }); },
   });
   let session;
   try {
@@ -3988,7 +3997,7 @@ async function askAI(system, prompt, opts = {}) {
     // if a long talk takes it over, a caller that can cut its instructions to size (opts.fit) is asked to, with
     // the facts nearest to what was said, and once more, shorter, if claude.ai still finds it too large.
     const bytes = t => new TextEncoder().encode(t).length, LIMIT = 240000;
-    const cut = room => { const was = typeof hSmall === "undefined" ? undefined : hSmall; const s = opts.fit(Math.max(4000, room)); if (was !== undefined) hSmall = was; return s; };   // not the small-AI note: that is about Gemini Nano
+    const cut = room => { const was = typeof hSmall === "undefined" ? undefined : hSmall; const s = opts.fit(Math.max(4000, room)); if (was !== undefined) hSmall = was; return s; };   // not the small-AI note: that is about the browser's built-in AI
     let instructions = system;
     if (opts.fit && bytes(system) + bytes(prompt) > LIMIT) instructions = cut(LIMIT - bytes(prompt) - 2000);
     const send = s => sampleFn([{ role: "user", content: `${s}\n\n---\n\n${prompt}` }],
@@ -4029,9 +4038,9 @@ async function askAI(system, prompt, opts = {}) {
 function aiError(e) {
   const name = PROVIDERS[ai.provider]?.name || "The AI";
   const T = {
-    no_nano: "Gemini Nano isn't available in this browser; it needs desktop Chrome with its built-in AI. Choose another AI in AI settings.",
-    nano_failed: "Gemini Nano couldn't answer" + (e?.message ? ": " + e.message : ".") + " Try again.",
-    nano_too_big: "That was more than Gemini Nano can read at once: it is a small AI that runs inside your browser. A larger AI has no such trouble; choose one in AI settings.",
+    no_nano: "No AI built into this browser is ready to use. Desktop Chrome has Gemini Nano, and desktop Edge has Aion Instruct where its Prompt API is turned on. Choose another AI in AI settings.",
+    nano_failed: builtInAI().model + " couldn't answer" + (e?.message ? ": " + e.message : ".") + " Try again.",
+    nano_too_big: "That was more than " + builtInAI().model + " can read at once: it is a small AI that runs inside your browser. A larger AI has no such trouble; choose one in AI settings.",
     no_key: "Aunt Hillary needs an AI to speak through. Choose one and add its key in AI settings.",
     canvas_refused: "Gemini didn't answer" + (e?.status ? ` (${e.status}${e.message ? ": " + e.message : ""})` : "") + ". With no key it answers only inside Gemini Canvas, in Chrome, for someone signed in to Google. In a private window, sign in to Google and open the Gemini link again; or choose another AI in AI settings and give it a key.",
     no_sample: "Aunt Hillary speaks through Claude on your claude.ai account, and that isn't available here (for example when you're signed out). Sign in to claude.ai, then press your browser's reload button.",
@@ -4554,7 +4563,7 @@ function buildSettings() {
     <p>Your question and the summary in the "What she feels" tab are sent to the AI you choose. Keys stay in this browser.</p>`;
   const drawKeyed = () => {
     const P = PROVIDERS[ai.provider], k = $("s-keyed");
-    if (P.local) { k.innerHTML = "<p>Runs inside Chrome on this computer. The first answer can take a while if Chrome needs to download the model.</p>"; return; }
+    if (P.local) { k.innerHTML = `<p>Runs inside ${builtInAI().browser} on this computer. The first answer can take a while if ${builtInAI().browser} needs to download the model.</p>`; return; }
     if (P.canvas) { k.innerHTML = "<p>Gemini Canvas passes the question to Gemini on the Google account this browser is signed in to, so no key is needed. It works in Chrome; Edge refuses it.</p>"; return; }
     k.innerHTML = `
       <label>${P.company} key <input type="password" id="s-key" autocomplete="off" spellcheck="false" placeholder="${P.hint}" value="${(ai.keys[ai.provider] || "").replace(/"/g, "&quot;")}"></label>
@@ -6360,7 +6369,7 @@ function linkCites(html) {
 }
 const hFactLine = f => `- ${f.says} ${f.grade === "unchecked" ? "(unchecked: a guess on this page" + (f.sources ? "; see " + Harvester.cite(f) : "") + ")" : `(${f.grade}: ${Harvester.cite(f)})`}`;
 const hKnown = (facts = Harvester.FACTS) => facts.map(hFactLine).join("\n");
-// ---- for a small AI (Gemini Nano), which cannot read the whole table: the facts nearest to what was just said ----
+// ---- for a small AI (Gemini Nano, or Edge's own), which cannot read the whole table: the facts nearest to what was just said ----
 // Words are matched by their roots; a word found in few facts counts for more than one found in many; and a few
 // everyday words are counted as the table's own word for the same thing. The latest thing said counts in full, the
 // two things said before it for a third; a guess of this page's counts for less than a finding. Facts come back in the
@@ -6396,7 +6405,7 @@ let hSmall = null, hSmallSaid = false;      // hSmall: how many facts she was la
 function hSmallNote() {                      // said once, by the page, after she has answered through a small AI
   if (hSmallSaid || !hSmall || colony.kind !== "harvester") return;
   hSmallSaid = true;
-  addNote(`Gemini Nano is a small AI that runs inside your browser. It can't read all ${hSmall.of} facts about harvester ants at once, so each time you speak Aunt Hillary is given only those nearest to what you said: ${hSmall.given} of them this time. A larger AI (AI settings) gives her all of them.`);
+  addNote(`${builtInAI().model} is a small AI that runs inside your browser. It can't read all ${hSmall.of} facts about harvester ants at once, so each time you speak Aunt Hillary is given only those nearest to what you said: ${hSmall.given} of them this time. A larger AI (AI settings) gives her all of them.`);
 }
 // room: how many letters the instructions may run to (a small AI), or nothing for all of them. said: what was just said, latest first.
 function harvesterPrompt(room, said) {

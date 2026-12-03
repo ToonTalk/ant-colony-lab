@@ -1243,6 +1243,26 @@ await test("a small AI (Gemini Nano) is given the facts nearest to what was said
   return `${s.first.facts.length} of ${s.all.facts} facts and ${s.first.letters} letters for a question about the queen, where all of them come to ${s.all.letters}`;
 });
 
+await test("the AI built into the browser is named for the browser: Gemini Nano in Chrome, Aion Instruct in Edge, where Aunt Hillary had answered under the name Gemini Nano", async () => {
+  const s = await run(`${HSTEP}
+    const look = () => { const was = ai.provider; ai.provider = "nano"; buildSettings();
+      const r = { label: PROVIDERS.nano.label, keyed: $("s-keyed").textContent, too: aiError({ code: "nano_too_big" }), failed: aiError({ code: "nano_failed" }) };
+      ai.provider = was; buildSettings(); return r; };
+    const chrome = look();
+    Object.defineProperty(navigator, "userAgentData", { configurable: true, get: () => ({ brands: [{ brand: "Chromium" }, { brand: "Microsoft Edge" }] }) });
+    const edge = look();
+    setEngine("harvester"); antTime(3600); hSmall = { given: 12, of: 167 }; hSmallSaid = false; hSmallNote();
+    const note = [...document.querySelectorAll("#g-log .msg.note")].map(n => n.textContent).at(-1) || "";
+    delete navigator.userAgentData; setEngine("classic");
+    return { chrome, edge, note, none: aiError({ code: "no_nano" }) };`);
+  const txt = o => JSON.stringify(o);
+  assert(/^Gemini Nano \(built into Chrome/.test(s.chrome.label) && /inside Chrome/.test(s.chrome.keyed), "in Chrome the built-in AI is Gemini Nano: " + txt(s.chrome));
+  assert(/^Aion Instruct \(built into Edge/.test(s.edge.label) && /inside Edge/.test(s.edge.keyed) && /^That was more than Aion Instruct/.test(s.edge.too) && /^Aion Instruct couldn't answer/.test(s.edge.failed), "in Edge it is Aion Instruct: " + txt(s.edge));
+  assert(!/Nano/.test(txt(s.edge)) && /^Aion Instruct is a small AI/.test(s.note), "nothing in Edge should say Gemini Nano: " + txt(s.edge) + " " + s.note);
+  assert(/Chrome has Gemini Nano/.test(s.none) && /Edge has Aion Instruct/.test(s.none), "with neither, the page should say which browser has which: " + s.none);
+  return `${s.chrome.label.split(" (")[0]} in Chrome, ${s.edge.label.split(" (")[0]} in Edge`;
+});
+
 await test("harvester ants: the paths keep their place when the picture changes size, even with the clock stopped, and can be saved as a picture", async () => {
   const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400); hSpeed = 30;
     const off = $("c-paths-save").disabled; $("c-paths").click(); const on = !$("c-paths-save").disabled;
