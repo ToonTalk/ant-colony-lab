@@ -1,6 +1,6 @@
 # Ant Colony Lab
 
-**Live:** https://toontalk.github.io/ant-colony-lab/ · **How it was made:** https://toontalk.github.io/ant-colony-lab/making-of.html · **Every prompt:** https://toontalk.github.io/ant-colony-lab/prompts.html · **Guides:** [for students](https://toontalk.github.io/ant-colony-lab/student-guide.html), in two parts (the Playground, for younger students or a short visit, and the harvester ants), and [for teachers](https://toontalk.github.io/ant-colony-lab/teacher-guide.html), in the same two parts, tying each harvester ant feature to the paper it comes from · **Ken Kahn's post about it:** https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing
+**Live:** https://toontalk.github.io/ant-colony-lab/ · **How it was made:** https://toontalk.github.io/ant-colony-lab/making-of.html · **Every prompt:** https://toontalk.github.io/ant-colony-lab/prompts.html · **Guides:** [for students](https://toontalk.github.io/ant-colony-lab/student-guide.html), in two parts (the Playground, for younger students or a short visit, and the harvester ants), and [for teachers](https://toontalk.github.io/ant-colony-lab/teacher-guide.html), in the same two parts, tying each harvester ant feature to the paper it comes from · **Ken Kahn's post about it:** https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing · **Also on claude.ai:** https://claude.ai/artifact/Tk8cSEmNec6Nosm5kiwjHo · **In Gemini Canvas:** https://share.gemini.google/Jc7JucQJsO6G
 
 Ant Colony Lab grew out of [Ant Playground](https://toontalk.github.io/ant-playground/), which stays as it was. This release adds red harvester ants that follow what field studies have found, a lab for running experiments on them, a way to go down among them in 3D, and two guides.
 
@@ -124,8 +124,8 @@ This section is about the playground ants. The harvester ants have a pantry too,
 - **Your own key** for Claude, Gemini or ChatGPT, set in **AI settings**. Keys stay in your browser and are stored only if you tick "Remember".
   - With a Claude key her words appear as they arrive, and with voice on she starts speaking after the first sentence. Gemini and ChatGPT answers still arrive all at once.
   - Claude models offered: Haiku 5.5, Sonnet 5.5 (the default), Opus 5.5 and Fable 5.2. You can type any other model name.
-- In the claude.ai artifact edition, she uses Claude through the viewer's own claude.ai account. The first time, claude.ai asks the viewer's permission.
-- In the Gemini Canvas copy, she uses Gemini on the visitor's own Google account, with no key. That works in Chrome for someone signed in to Google.
+- In the [claude.ai artifact edition](https://claude.ai/artifact/Tk8cSEmNec6Nosm5kiwjHo), she uses Claude through the viewer's own claude.ai account. The first time, claude.ai asks the viewer's permission.
+- In the [Gemini Canvas copy](https://share.gemini.google/Jc7JucQJsO6G), she uses Gemini on the visitor's own Google account, with no key. That works in Chrome for someone signed in to Google.
 
 ## How it's made
 
