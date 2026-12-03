@@ -211,37 +211,204 @@ function hLifeOver(g) {
 }
 
 // ---- paths, close up ----
-// The sheets that Paths and Meetings draw on are the size of the map. Twenty times closer one line on them is a band
-// of color as wide as an ant is long, and a morning of them is a blur. So while either is ticked each ant also keeps
-// the last stretch of its own path, in meters (about 1.2 m: 200 points, one each 6 mm), and close up those are drawn
-// as thin lines in place of the sheet. With Meetings a whole tail has the color of how many the ant has met lately,
-// where the sheet colors each piece as it was walked. The morning as a whole stays on the map.
-const H_TAIL = 200, H_TAIL_STEP = 0.006;
-function hTail(v, a) {
-  const t = v.tail || (v.tail = []), n = t.length;
-  if (n) { const d = Math.hypot(a.x - t[n - 2], a.y - t[n - 1]); if (d < H_TAIL_STEP) return; if (d > 0.3) t.length = 0; }     // a jump: the clock ran fast for a while
-  t.push(a.x, a.y); if (t.length > H_TAIL * 2) t.splice(0, 2);
+// The sheets that Paths and Meetings draw on are pictures of the whole ground: the map's own, and one twice as fine.
+// Closer than about 4.6 m across even the finer one is a blur. On 2 and 3 December 2026 the page drew, there, only the
+// last meter each ant had walked, and the lines vanished behind the ants (Ken: "the trails disappear after a while").
+// Now every ant keeps its whole path since the sheets were last clean, in meters, and close up the picture is drawn
+// from those:
+//   the record  a list of points for each ant (hHistAdd). A point is kept only where leaving it out would move the
+//               line by more than H_HIST_TOL, a millimeter, so a straight walk is two points however long it is.
+//               Measured, that is about 53 points for each meter walked, and a colony walks about 40 km an hour:
+//               two million points an hour. So when the points pass H_HIST_MAX, all but the last few meters of every
+//               ant's list is fitted again more loosely (hHistTidy), a few ants each frame. The looser fit is 2 mm
+//               (35 points a meter). It stays 2 mm, for the new walking only, while a pass leaves a tenth of the
+//               room free; when it does not, the whole record is fitted at 4 mm (23 a meter), and later at 8 (14)
+//               and 16 (8.5). In a morning run at ten times the clock's speed the fit went to 4 mm at 08:00, to 8
+//               at 08:48 and to 16 at 10:19, and that was enough until noon. Measured after all four: a place the ant really was is 3 mm from its line
+//               on average and 2 cm at worst, two ants' lengths. The last few meters each ant walked are still
+//               kept to a millimeter.
+//   the window  a picture of the paths round what the camera shows, twice as wide and as high, at the camera's own
+//               scale (hWin). Moving within it costs nothing. When the camera comes closer, goes back or nears its
+//               edge, another is drawn a few ants at a time (hWinWork) and takes its place when it is done; until then
+//               the old one is shown stretched, or the finer sheet if there is none.
+// Each new step is drawn straight onto the window as the ant takes it (hWinStep).
+// Not kept: the path of an ant that has since died (the record is the ant's own).
+const H_HIST_STEP = 0.004, H_HIST_TOL = 0.001, H_HIST_JUMP = 0.3, H_HIST_MAX = 4e6, H_HIST_ROOM = 0.9, H_HIST_LOOSER = [0.002, 0.004, 0.008, 0.016], H_HIST_KEEP = 400, H_HIST_MS = 2;
+const H_WIN_FROM = 2.6, H_WIN_AREA = 6e6, H_WIN_MS = 6, H_WIN_ZOOM = 0.11, H_WIN_EDGE = 0.15;
+let hHistN = 0, hHistLevel = 0, hThin = null, hWin = null, hWinNext = null, hWinStill = 0, hWinCam = "";
+const hPathsClose = () => hCam.life ? Math.max(0, Math.min(1, hCam.z - H_WIN_FROM)) : 0;      // 0 where the sheets serve, 1 well inside the window's range
+function hHistPush(h, x, y, c) {
+  if (h.n * 2 >= h.xy.length) { const xy = new Float32Array(h.xy.length * 2); xy.set(h.xy); h.xy = xy; const cc = new Uint8Array(h.c.length * 2); cc.set(h.c); h.c = cc; }
+  h.xy[h.n * 2] = x; h.xy[h.n * 2 + 1] = y; h.c[h.n] = c; h.n++; hHistN++;
 }
-// The sheet gives way to the tails as the picture comes closer: all sheet to 2.6 times the map (about 4.6 m across),
-// all tails from 3.6 times (about 3.3 m). The finer sheet (netFineNow) keeps the lines thin up to there.
-const hTailsShare = () => hCam.life ? Math.max(0, Math.min(1, hCam.z - 2.6)) : 0;
-function hTails(g, share) {
-  const c = colony, w = c.world, k = hK(), far = H_TAIL * H_TAIL_STEP * k;        // an ant out of the picture may have its tail in it
-  let top = 1; if (meetOn) for (const a of w.ants) if (w.isOut(a)) top = Math.max(top, w.meetRate(a));
-  g.save(); g.globalAlpha = share * 0.9; g.lineWidth = Math.max(1.5, Math.min(3, 0.0012 * k)); g.lineCap = g.lineJoin = "round";
-  for (const a of w.ants) {
-    const v = a.view, t = v && v.tail; if (!t || t.length < 2 || !w.isOut(a)) continue;
-    const x = hX(a.x), y = hY(a.y); if (x < -far || x > c.W + far || y < -far || y > c.H + far) continue;
-    g.strokeStyle = meetOn ? meetColor(Math.sqrt(w.meetRate(a) / top)) : antColor(a.id);
-    g.beginPath(); g.moveTo(hX(t[0]), hY(t[1]));
-    for (let i = 2; i < t.length; i += 2) g.lineTo(hX(t[i]), hY(t[i + 1]));
-    g.lineTo(x, y); g.stroke();
+const hHistOpen = h => h.n > 0 && h.xy[h.n * 2 - 2] === h.xy[h.n * 2 - 2];       // the last point kept is a place, not a break
+function hHistBreak(v) {          // the ant has gone in, or the clock ran fast for a while: its line stops here
+  const h = v.hist; v.wx = undefined; if (!h) return;
+  if (h.has) { hHistPush(h, h.px, h.py, h.pc); h.has = false; }
+  if (hHistOpen(h)) hHistPush(h, NaN, NaN, 0);
+  h.out = false;
+}
+// c: how many ants it has met lately, from 0 to 63 (for Meetings).
+// The fit: from the last point kept, each later place the ant has been allows a narrow fan of directions, those of
+// straight lines that pass within the tolerance of it. While the place it is at now lies in every fan so far (and is
+// farther off than the last), no point is needed. When it does not, the place before is kept and the fans begin again.
+const hTurn = t => t > Math.PI ? t - 2 * Math.PI : t < -Math.PI ? t + 2 * Math.PI : t;
+function hHistAdd(v, a, c) {
+  const h = v.hist || (v.hist = { id: a.id, n: 0, xy: new Float32Array(64), c: new Uint8Array(32), lev: -1, done: 0, has: false, px: 0, py: 0, pc: 0, base: 0, lo: 0, hi: 0, far: 0, out: false, ax: 0, ay: 0, ac: 0 });
+  if (h.out && Math.hypot(a.x - h.ax, a.y - h.ay) > H_HIST_JUMP) hHistBreak(v);
+  h.out = true; h.ax = a.x; h.ay = a.y; h.ac = c;
+  if (!hHistOpen(h)) { hHistPush(h, a.x, a.y, c); h.has = false; return; }
+  let qx = a.x - h.xy[h.n * 2 - 2], qy = a.y - h.xy[h.n * 2 - 1], d = Math.hypot(qx, qy);
+  if (h.has) {
+    const th = hTurn(Math.atan2(qy, qx) - h.base), half = Math.asin(Math.min(1, H_HIST_TOL / d));
+    if (d >= h.far && th >= h.lo && th <= h.hi) { h.lo = Math.max(h.lo, th - half); h.hi = Math.min(h.hi, th + half); h.px = a.x; h.py = a.y; h.pc = c; h.far = d; return; }
+    hHistPush(h, h.px, h.py, h.pc); h.has = false;                // it has turned: keep the place it turned at
+    qx = a.x - h.px; qy = a.y - h.py; d = Math.hypot(qx, qy);
   }
-  g.restore();
+  if (d < H_HIST_STEP) return;
+  const half = Math.asin(Math.min(1, H_HIST_TOL / d));
+  h.has = true; h.px = a.x; h.py = a.y; h.pc = c; h.base = Math.atan2(qy, qx); h.lo = -half; h.hi = half; h.far = d;
 }
-const H_TAILS_SAYS = "Each ant draws the last meter of its path here. The whole morning is on the map.";
+// the points of a list from `from` up to `upto`, fitted again more loosely, in place. Says how many points the list
+// has up to the end of that part afterward.
+function hHistCoarsen(h, from, upto, tol) {
+  if (upto <= from) return from;
+  const xy = h.xy, cc = h.c; let j = from, anchor = -1, pend = -1, base = 0, lo = 0, hi = 0, far = 0;
+  const keep = i => { xy[2 * j] = xy[2 * i]; xy[2 * j + 1] = xy[2 * i + 1]; cc[j] = cc[i]; j++; };
+  for (let i = from; i < upto; i++) {
+    const x = xy[2 * i], y = xy[2 * i + 1];
+    if (x !== x) { if (pend >= 0) keep(pend); keep(i); anchor = pend = -1; continue; }
+    if (anchor < 0) { keep(i); anchor = j - 1; pend = -1; continue; }
+    let qx = x - xy[2 * anchor], qy = y - xy[2 * anchor + 1], d = Math.hypot(qx, qy);
+    if (pend >= 0) {
+      const th = hTurn(Math.atan2(qy, qx) - base), half = Math.asin(Math.min(1, tol / d));
+      if (d >= far && th >= lo && th <= hi) { lo = Math.max(lo, th - half); hi = Math.min(hi, th + half); pend = i; far = d; continue; }
+      keep(pend); anchor = j - 1; qx = x - xy[2 * anchor]; qy = y - xy[2 * anchor + 1]; d = Math.hypot(qx, qy);
+    }
+    const half = Math.asin(Math.min(1, tol / Math.max(d, 1e-9)));
+    pend = i; base = Math.atan2(qy, qx); lo = -half; hi = half; far = d;
+  }
+  if (pend >= 0) keep(pend);
+  const done = j;
+  for (let i = upto; i < h.n; i++) keep(i);
+  h.n = j; return done;
+}
+// one ant's list in a pass. A list that has been through this fit before is fitted only from where that stopped.
+// level past the loosest fit (a very long day): every other point of the older half goes instead.
+function hHistThinOne(h, level) {
+  const tol = H_HIST_LOOSER[level];
+  if (tol) { h.done = hHistCoarsen(h, h.lev === level ? Math.max(0, h.done - 1) : 0, h.n - H_HIST_KEEP, tol); h.lev = level; return; }
+  const xy = h.xy, half = h.n >> 1; let j = 0, before = true;         // before: the point before this one was a break (or there was none)
+  for (let i = 0; i < h.n; i++) {
+    const brk = xy[2 * i] !== xy[2 * i], next = i + 1 >= h.n || xy[2 * i + 2] !== xy[2 * i + 2];
+    if (i >= half || !(i & 1) || brk || before || next) { xy[2 * j] = xy[2 * i]; xy[2 * j + 1] = xy[2 * i + 1]; h.c[j] = h.c[i]; j++; }
+    before = brk;
+  }
+  h.n = j; h.lev = -1; h.done = 0;
+}
+function hHistCount() { let all = 0; for (const a of hWorld().ants) if (a.view && a.view.hist) all += a.view.hist.n; return all; }
+function hHistThinStart() {
+  hThin = { level: hHistLevel, list: [], i: 0 };
+  for (const a of hWorld().ants) if (a.view && a.view.hist && a.view.hist.n) hThin.list.push(a.view.hist);
+}
+// Each frame while Paths or Meetings is on: is the record too long, and if a pass is under way, a little more of it.
+// A pass that leaves the record more than H_HIST_ROOM full has freed too little, so the next looser fit begins at once.
+// ms: how long to work for. The checks pass Infinity, to see whole passes, and a smaller `max`, to see them at all.
+function hHistTidy(ms, max = H_HIST_MAX) {
+  if (!hThin) { if (hHistN <= max) return; hHistThinStart(); }
+  const t0 = performance.now();
+  for (;;) {
+    const p = hThin;
+    while (p.i < p.list.length) { const h = p.list[p.i++], n = h.n; hHistThinOne(h, p.level); hHistN -= n - h.n; if (performance.now() - t0 > ms) return; }
+    hThin = null; hHistN = hHistCount();
+    if (hHistN <= H_HIST_ROOM * max || hHistLevel >= H_HIST_LOOSER.length) return;
+    hHistLevel++; hHistThinStart();
+  }
+}
+function hHistClear() {
+  for (const a of hWorld().ants) if (a.view) { a.view.hist = null; a.view.wx = undefined; }
+  hHistN = 0; hHistLevel = 0; hThin = null; hWin = hWinNext = null;
+}
+// one ant's path, drawn on a window. Pieces that lie wholly to one side of it are passed over.
+function hHistDraw(b, h) {
+  const g = b.g, xy = h.xy, k = b.k, ox = b.x0, oy = b.y0, R = b.cw + 4, B = b.ch + 4, meet = b.meet;
+  const n1 = h.n + (h.has ? 1 : 0), n = n1 + (h.out ? 1 : 0);        // then the place it has walked straight to, then where it is now
+  let cur = -1, open = false, pen = false, at = false, lx = 0, ly = 0, lo = 0;
+  if (!meet) { g.strokeStyle = antColor(h.id); g.beginPath(); open = true; }
+  for (let i = 0; i < n; i++) {
+    const x = i < h.n ? xy[2 * i] : i < n1 ? h.px : h.ax;
+    if (x !== x) { pen = false; at = false; continue; }
+    const y = i < h.n ? xy[2 * i + 1] : i < n1 ? h.py : h.ay, X = (x - ox) * k, Y = (oy - y) * k;
+    const o = (X < -4 ? 1 : X > R ? 2 : 0) | (Y < -4 ? 4 : Y > B ? 8 : 0);
+    if (pen && !(o & lo)) {
+      if (meet) { const c = i < h.n ? h.c[i] : i < n1 ? h.pc : h.ac; if (c !== cur) { if (open) g.stroke(); cur = c; g.strokeStyle = meetColor((c + 0.5) / 64); g.beginPath(); open = true; at = false; } }
+      if (!at) g.moveTo(lx, ly);
+      g.lineTo(X, Y); at = true;
+    } else at = false;
+    pen = true; lx = X; ly = Y; lo = o;
+  }
+  if (open) g.stroke();
+}
+// the window that would suit the camera as it is now
+function hWinPlan() {
+  const c = colony, k = hK(), s = Math.max(0.5, Math.min(DPR, Math.sqrt(H_WIN_AREA / (4 * c.W * c.H))));
+  return { z: hCam.z, k: k * s, s, x0: hCam.x - c.W / k, y0: hCam.y + c.H / k, mw: 2 * c.W / k, mh: 2 * c.H / k, cw: Math.round(2 * c.W * s), ch: Math.round(2 * c.H * s), meet: meetOn };
+}
+// does a window serve the camera as it is: the same colors, nearly the same closeness, and the picture inside it
+// with `edge` of a picture to spare on every side (the ground's own edge is as good as a spare)
+function hWinGood(b, edge) {
+  if (!b || b.meet !== meetOn || Math.abs(Math.log(hCam.z / b.z)) > H_WIN_ZOOM) return false;
+  const c = colony, k = hK(), vw = c.W / k, vh = c.H / k, l = hCam.x - vw / 2, t = hCam.y + vh / 2, ex = edge * vw, ey = edge * vh;
+  return hWinInside(b, l - ex, t + ey, l + vw + ex, t - vh - ey);
+}
+function hWinInside(b, l, t, r, bt) {
+  const w = colony.world, hw = w.w / 2, hh = w.h / 2, tiny = 1e-6;
+  return Math.max(l, -hw) >= b.x0 - tiny && Math.min(r, hw) <= b.x0 + b.mw + tiny && Math.min(t, hh) <= b.y0 + tiny && Math.max(bt, -hh) >= b.y0 - b.mh - tiny;
+}
+function hWinStart() {
+  const b = hWinPlan(); b.cv = document.createElement("canvas"); b.cv.width = b.cw; b.cv.height = b.ch; b.g = b.cv.getContext("2d");
+  b.g.lineWidth = Math.max(1.3, Math.min(3, 0.0012 * hK())) * b.s; b.g.lineCap = b.g.lineJoin = "round";
+  b.list = []; b.i = 0; for (const a of hWorld().ants) if (a.view && a.view.hist && a.view.hist.n) b.list.push(a.view.hist);
+  hWinNext = b;
+}
+function hWinWork(ms) {            // draw the next window for a few thousandths of a second; true when it has taken its place
+  const b = hWinNext; if (!b) return false;
+  const t0 = performance.now();
+  while (b.i < b.list.length) { hHistDraw(b, b.list[b.i++]); if (performance.now() - t0 > ms) return false; }
+  b.list = null; hWin = b; hWinNext = null; return true;
+}
+// each frame, close up: see whether another window is wanted, and get on with drawing it
+function hWinFrame(now) {
+  const cam = hCam.z + ":" + hCam.x + ":" + hCam.y; if (cam !== hWinCam) { hWinCam = cam; hWinStill = now; }
+  if (hWinNext && !hWinGood(hWinNext, 0)) hWinNext = null;            // the camera has left what was being drawn
+  if (!hWinNext) {
+    const serves = hWinGood(hWin, 0), sameZoom = hWin && hWin.meet === meetOn && Math.abs(Math.log(hCam.z / hWin.z)) <= H_WIN_ZOOM;
+    // none yet, or the camera has moved out of it: at once. Brought closer or taken back: when the wheel has stopped.
+    if (!serves ? (!hWin || sameZoom || now - hWinStill > 120) : !hWinGood(hWin, H_WIN_EDGE)) hWinStart();
+  }
+  hWinWork(H_WIN_MS);
+}
+function hWinPaint(g) {            // false if there is no window near enough to the camera to be worth showing
+  const b = hWin; if (!b || b.meet !== meetOn) return false;
+  const r = hCam.z / b.z; if (r > 2.5 || r < 0.4) return false;
+  const s = hK() / b.k; g.drawImage(b.cv, hX(b.x0), hY(b.y0), b.cw * s, b.ch * s); return true;
+}
+// a step an ant has just taken, onto the window and onto the one being drawn
+function hWinStep(v, a, c) {
+  if (!hWin && !hWinNext) { v.wx = a.x; v.wy = a.y; return; }
+  if (v.wx === undefined) { v.wx = a.x; v.wy = a.y; return; }
+  const d = Math.hypot(a.x - v.wx, a.y - v.wy);
+  if (d > H_HIST_JUMP) { v.wx = a.x; v.wy = a.y; return; }
+  if (d * Math.max(hWin ? hWin.k : 0, hWinNext ? hWinNext.k : 0) < 1) return;
+  for (let i = 0; i < 2; i++) {
+    const b = i ? hWinNext : hWin; if (!b) continue;
+    b.g.strokeStyle = b.meet ? meetColor((c + 0.5) / 64) : antColor(a.id);
+    b.g.beginPath(); b.g.moveTo((v.wx - b.x0) * b.k, (b.y0 - v.wy) * b.k); b.g.lineTo((a.x - b.x0) * b.k, (b.y0 - a.y) * b.k); b.g.stroke();
+  }
+  v.wx = a.x; v.wy = a.y;
+}
 function hLifeSays() {
-  const words = (meetOn || pathsOn) && hTailsShare() > 0.5 ? H_TAILS_SAYS : hAntLen() * hK() < 3 ? "Ants are specks from here. Come closer." : "";
+  const words = hAntLen() * hK() < 3 ? "Ants are specks from here. Come closer." : "";
   if ($("lf-says").textContent !== words) $("lf-says").textContent = words;
 }
 

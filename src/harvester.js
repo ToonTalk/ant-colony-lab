@@ -92,7 +92,7 @@ const Harvester = (() => {
     { id: "youngTime", value: 6, unit: "weeks", grade: M, says: "From egg to worker takes about six weeks.", sources: ["gordon1991", "johnson1998"] },
     { id: "youngCount", value: 2000, unit: "young", grade: M, says: "A large colony in midsummer has about 2,000 young.", sources: ["gordonKulig1996"] },
     { id: "youngMoved", value: true, unit: "", grade: M, says: "A new worker is pale for its first two or three days. When nests were dug up, the larger larvae and the pupae were packed into chambers apart from the queen, with new workers. On warm late mornings larvae and pupae are carried up to chambers under the edge of the mound, and down again.", sources: ["gordon2025"] },
-    { id: "seedsDown", value: true, unit: "", grade: M, says: "A forager drops its seed in the entrance chamber and goes out again. Other ants, coming up from below, pick the seeds up; sometimes one takes a seed from a forager's jaws. Chambers beside the entrance chamber often hold a pile of seeds to go down, and there are still seeds there when the morning's foraging ends. How many seeds wait there, for how long, and how many ants carry them down has not been measured, so in the picture of the nest that room has a dashed edge and a heap that is only for show. In another harvester ant, seeds an hour old were already partly in deeper chambers, and most were in the deep store within a day.", sources: ["gordon2025"] },
+    { id: "seedsDown", value: true, unit: "", grade: M, says: "A forager drops its seed in the entrance chamber and goes out again. Other ants, coming up from below, pick the seeds up; sometimes one takes a seed from a forager's jaws. Chambers beside the entrance chamber often hold a pile of seeds to go down, and there are still seeds there when the morning's foraging ends. How many seeds wait there, for how long, and how many ants carry them down has not been measured, so in the picture of the nest the heap grows by one with each seed brought in and shrinks by half each hour, which is a guess. In another harvester ant, seeds an hour old were already partly in deeper chambers, and most were in the deep store within a day.", sources: ["gordon2025"] },
     { id: "maintWhat", value: true, unit: "", grade: M, says: "A nest maintenance worker comes out of the entrance carrying soil or rubbish, puts it down on the mound and goes straight back in. Most of its work is inside the nest: repairing chambers and plastering their walls with moist soil.", sources: ["gordon1986", "wagner1998"] },
     { id: "maintBursts", value: 2, unit: "a day", grade: M, says: "Nest maintenance outside comes in two bursts a day: one before foraging begins, and one at the end of the morning as foraging falls away.", sources: ["das2025"] },
     { id: "rubbishWhat", value: true, unit: "", grade: M, says: "The rubbish is mostly seed husks. Nest maintenance workers put it on the midden, a refuse pile on the nest mound, which also holds dead ants and bits of rock and soil.", sources: ["das2025", "gordonMehdiabadi1999"] },
@@ -242,6 +242,7 @@ const Harvester = (() => {
     // pile and trail: Ken's decision
     { id: "pileTrail", value: true, unit: "", grade: U, set: true, says: "A scent trail forms only at a pile of seeds that you drop. That is a decision for this page, not a field result: in ordinary foraging these ants lay no trails to food." },
     { id: "trailHalfLife", value: 600, unit: "s", grade: U, set: true, says: "How fast a pile's scent trail fades by half." },
+    { id: "seedsDownHalf", value: 3600, unit: "s", grade: U, set: true, says: "Half of the seeds waiting beside the entrance chamber are taken below in this time. A guess, for the picture of the nest only: nothing the ants do depends on it, and the ants that carry seeds down are not on the page." },
     // pantry, eggs and hunger, carried over from the first engine and stretched to days
     { id: "eatPerAntPerDay", value: 8, unit: "seeds", grade: U, set: true, lab: { min: 0, max: 30, name: "Seeds eaten a day, for each ant shown", short: "Seeds eaten a day per ant", values: "4, 8, 16, 24" },
       says: "How much the colony eats. Not found yet: set so that a good morning's foraging more than feeds the colony. It waits for the brood fact sheet." },
@@ -291,6 +292,7 @@ const Harvester = (() => {
       this.seeds = []; this.bodies = []; this.spiders = []; this.events = []; this.trips = [];
       this.depTimes = []; this.retTimes = []; this.held = [];
       this.holdReturns = false; this._pileId = 0;
+      this.larder = 0; this.larderAt = 0;                  // seeds waiting to go down, as of when the last one came in (seedsWaiting)
       this.delivered = 0; this.tally = { born: 0, starved: 0, wished: 0, eaten: 0, promoted: 0, departures: 0, emptyTrips: 0, rested: 0, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0,
         trips: 0, tripTime: 0, peakOut: 0 };      // every trip finished and the seconds they took (`trips` keeps only the latest few thousand); the most foragers out at once
       this.changes = [];                                   // every change of task: { t, day, id, from, to, why }
@@ -434,6 +436,12 @@ const Harvester = (() => {
       const i = Math.floor((x + this.w / 2) / SCENT), j = Math.floor((y + this.h / 2) / SCENT);
       return i < 0 || j < 0 || i >= this.sw || j >= this.sh ? -1 : j * this.sw + i;
     }
+    // Seeds waiting beside the entrance chamber to be taken below. Each seed brought in adds one, and the heap halves
+    // every `seedsDownHalf` seconds. It is kept for the picture of the nest: no ant looks at it, it uses no random
+    // number, and the seed store is filled as it always was, at once. Worked out when asked for, so that a night
+    // skipped or a day run by the rate rule needs no steps of its own.
+    seedsWaiting() { return this.larder * Math.pow(0.5, (this.time - this.larderAt) / this.p.seedsDownHalf); }
+    _seedIn() { this.larder = this.seedsWaiting() + 1; this.larderAt = this.time; }
     scentAt(x, y) { const k = this._scentIndex(x, y); return k < 0 ? 0 : this.scent[k]; }
     _dab(x, y, q) { const k = this._scentIndex(x, y); if (k >= 0) { const v = Math.min(4, this.scent[k] + q); this.scentTotal += v - this.scent[k]; this.scent[k] = v; } }
     _fade(dt) {
@@ -929,7 +937,7 @@ const Harvester = (() => {
       if (this.trips.length > 4000) this.trips.splice(0, 1000);
       this.retTimes.push(this.time);
       if (a.carrying) {
-        a.carrying = false; this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1); this._husk();
+        a.carrying = false; this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1); this._seedIn(); this._husk();
         this._meet(a.lays, a); this._returned();
         a.lays = false; a.state = S.UNLOAD; a.t = p.unloadTime * (0.7 + 0.6 * this.rand());
       } else { this.tally.emptyTrips++; this._wait(a, true); }
@@ -1275,7 +1283,7 @@ const Harvester = (() => {
       a.state = S.CHAMBER; a.carrying = false; a.readyAt = now + p.unloadTime + (p.leaveDelay[0] + p.leaveDelay[1]) / 2 + p.tunnelTime;
       if (!a.willCarry) { this.tally.emptyTrips++; a.mem = null; return 0; }
       a.mem = { x: a.sx + this.gauss() * 0.2, y: a.sy + this.gauss() * 0.2 };      // it will go back to about where it found the seed
-      this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1); this._husk();
+      this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1); this._seedIn(); this._husk();
       return 1;
     }
     _sendPatroller(a) {

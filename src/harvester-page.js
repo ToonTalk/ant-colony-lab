@@ -340,7 +340,8 @@ let meetOn = false, pathsOn = false, netC = null, netG = null, netP = null, netP
 // Each line is drawn twice: on a sheet the size of the map, and on a finer one for Life size. Until 3 December 2026
 // there was only the first, and between the map and close up it was stretched: at 5 m across every line was a broad
 // soft smear (Ken's picture). The finer sheet has NET_FINE times as many dots each way, fewer on a very large page so
-// that it stays under NET_FINE_AREA dots. Closer than it can serve, each ant draws its own tail (hTails).
+// that it stays under NET_FINE_AREA dots. Closer than it can serve, the picture is drawn from each ant's own record
+// of where it has walked (hWin in src/harvester-life.js).
 let netC2 = null, netG2 = null, netP2 = null, netPG2 = null, netR = 2;
 const NET_FINE = 2, NET_FINE_AREA = 6e6, NET_FINE_FROM = 1.4, NET_FINE_LINE = 1.3;
 const netFineBy = (W, H) => Math.max(1, Math.min(NET_FINE, Math.sqrt(NET_FINE_AREA / Math.max(1, W * H))));
@@ -365,16 +366,18 @@ function netFrame() {
   for (const g of [netG2, netPG2]) { g.setTransform(rx, 0, 0, ry, 0, 0); g.lineWidth = NET_FINE_LINE / rx; g.lineCap = "round"; }
   for (const a of w.ants) {
     const v = a.view; if (!v) continue;
-    if (!w.isOut(a)) { v.nx = undefined; v.tail = null; continue; }
-    hTail(v, a);
+    if (!w.isOut(a)) { v.nx = undefined; hHistBreak(v); continue; }
+    const rate = Math.sqrt(w.meetRate(a) / top), mi = Math.min(63, Math.floor(rate * 64));
+    hHistAdd(v, a, mi); hWinStep(v, a, mi);
     const x = hX0(a.x), y = hY0(a.y);
     if (v.nx === undefined || Math.hypot(x - v.nx, y - v.ny) > 40) { v.nx = x; v.ny = y; continue; }
     if (Math.abs(x - v.nx) + Math.abs(y - v.ny) < 0.8) continue;
-    const met = meetColor(Math.sqrt(w.meetRate(a) / top)), own = antColor(a.id);
+    const met = meetColor(rate), own = antColor(a.id);
     netLine(netG, met, v.nx, v.ny, x, y); netLine(netG2, met, v.nx, v.ny, x, y);
     netLine(netPG, own, v.nx, v.ny, x, y); netLine(netPG2, own, v.nx, v.ny, x, y);
     v.nx = x; v.ny = y; if (!netInk) { netInk = true; netInkAt = performance.now(); }
   }
+  hHistTidy(H_HIST_MS);
 }
 // The sheets the paths are drawn on. A new colony or a new day gets clean sheets. When only the size of the picture
 // changes (full screen, a window made wider, a phone turned), what is drawn is kept and moved to its new place and
@@ -391,7 +394,7 @@ function netFit() {
   const R = netFineBy(c.W, c.H), fw = Math.round(c.W * R), fh = Math.round(c.H * R);
   if (!netOf || netOf.world !== w || netKey !== key) {
     netC.width = netP.width = c.W; netC.height = netP.height = c.H; netKey = key; netInk = false;
-    netC2.width = netP2.width = fw; netC2.height = netP2.height = fh; netR = R;
+    netC2.width = netP2.width = fw; netC2.height = netP2.height = fh; netR = R; hHistClear();
     for (const a of w.ants) if (a.view) a.view.nx = undefined;
   } else if (netOf.W !== c.W || netOf.H !== c.H || netOf.ppm !== c.ppm) {
     const k = c.ppm / netOf.ppm, ox = c.W / 2 - netOf.W / 2 * k, oy = c.H / 2 - netOf.H / 2 * k;      // the nest stays in the middle
@@ -403,7 +406,7 @@ function netFit() {
       const old = document.createElement("canvas"); old.width = cv.width; old.height = cv.height; old.getContext("2d").drawImage(cv, 0, 0);
       cv.width = fw; cv.height = fh; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(old, ox * fw / c.W, oy * fh / c.H, netOf.W * k * fw / c.W, netOf.H * k * fh / c.H);
     }
-    netR = R;
+    netR = R; hWin = hWinNext = null;                  // the window is drawn again, from the record
     for (const a of w.ants) if (a.view && a.view.nx !== undefined) { a.view.nx = ox + a.view.nx * k; a.view.ny = oy + a.view.ny * k; }
   } else return;
   netOf = { world: w, W: c.W, H: c.H, ppm: c.ppm };
@@ -415,14 +418,18 @@ function drawMeetings(g) {
   // is out, it used to lie over the dawn's shade as a gray ground with nothing on it (Ken, 2 December 2026).
   if (!netC.width || !netInk) return;
   const w = hWorld();
-  // On the map the lines come from the map's own sheet, and a little closer from the finer one. Much closer the whole
-  // morning would be a blur of color over everything, so there each ant draws the last meter of its own path (hTails).
-  const tails = hTailsShare();
-  g.fillStyle = `rgba(250, 246, 238, ${netPale() * (1 - 0.6 * tails)})`; g.fillRect(0, 0, colony.W, colony.H);
-  if (hCam.life) {
-    if (tails < 1) { g.globalAlpha = 1 - tails; g.drawImage(netSheet(), hX(hWorld().w / -2), hY(hWorld().h / 2), colony.W * hCam.z, colony.H * hCam.z); g.globalAlpha = 1; }
-    if (tails > 0) hTails(g, tails);
-  } else g.drawImage(meetOn ? netC : netP, 0, 0);
+  // On the map the lines come from the map's own sheet, and a little closer from the finer one. Much closer both
+  // would be a blur, so there the picture is a window drawn from each ant's own record of its path (hWin). Close up
+  // the ground is paled less, so that the gravel and the ants can still be seen.
+  const close = hPathsClose(), sheet = () => g.drawImage(netSheet(), hX(hWorld().w / -2), hY(hWorld().h / 2), colony.W * hCam.z, colony.H * hCam.z);
+  g.fillStyle = `rgba(250, 246, 238, ${netPale() * (1 - 0.6 * close)})`; g.fillRect(0, 0, colony.W, colony.H);
+  if (hCam.life && hCam.z >= H_WIN_FROM) {
+    hWinFrame(performance.now());
+    if (!hWinPaint(g)) { g.globalAlpha = 0.6; sheet(); g.globalAlpha = 1; }        // until the first window is drawn
+  } else {
+    hWin = hWinNext = null;
+    if (hCam.life) sheet(); else g.drawImage(meetOn ? netC : netP, 0, 0);
+  }
   if (!meetOn) return;
   g.lineWidth = 1.4;
   for (let i = w.meetings.length - 1; i >= 0; i--) {         // two ants touched antennae here in the last half minute
@@ -478,12 +485,12 @@ function pathsHeld() {
 }
 $("c-paths-save").onclick = savePaths;
 $("c-paths").onchange = e => {
-  const had = meetOn || pathsOn; pathsOn = e.target.checked; if (!had) netKey = ""; pathsSaveShown();
+  const had = meetOn || pathsOn; pathsOn = e.target.checked; if (!had) netKey = ""; if (!meetOn && !pathsOn) hHistClear(); pathsSaveShown();
   if (colony.kind !== "harvester") return;
   hSay(!pathsOn ? restTip() : pathsClock("Paths are drawn") || "Each line is where one ant has walked since you switched this on, each ant in its own color. Scientists drew ants in the entrance chamber this way. Tick Meetings to color the paths by how many ants each has met.");
 };
 $("c-meet").onchange = e => {
-  const had = meetOn || pathsOn; meetOn = e.target.checked; if (!had) netKey = ""; pathsSaveShown();
+  const had = meetOn || pathsOn; meetOn = e.target.checked; if (!had) netKey = ""; if (!meetOn && !pathsOn) hHistClear(); pathsSaveShown();
   if (colony.kind !== "harvester") return;
   hSay(!meetOn ? restTip() : pathsClock("Meetings are watched") || "Each line is one ant's path. Blue: it has met few ants lately. Red: many. A ring is two ants touching antennae. Most meetings are out of sight, in the entrance chamber: look Inside the nest.");
   if (nestOn) drawNest();
@@ -725,7 +732,9 @@ function drawNest() {
   };
   const queen = { x: cx - RW / 2 + RW * 0.6 + 12, y: dy, w: RW * 0.4 - 12, h: deepH };
   // beside the entrance chamber: the heap of rubbish and loose soil that the nest maintenance workers carry out (worked
-  // out by the engine), and on the other side the seeds waiting to be taken down (not worked out yet)
+  // out by the engine), and on the other side the seeds waiting to be taken down. That heap stood still until
+  // 3 December 2026, a little picture with a dashed edge, which was confusing (Ken): it now grows with each seed
+  // brought in and halves each hour (the engine's seedsWaiting; the hour is a guess, and no ant is shown carrying them)
   const side = { x: rx + rw + 14, y: ry + rh * 0.14, w: Math.min(sideW, W - 8 - (rx + rw + 14)), h: rh * 0.72 };
   const larder = { w: Math.min(sideL, rx - 14 - 8), h: rh * 0.5, y: ry + rh * 0.25 }; larder.x = rx - 14 - larder.w;
   const bx = cx - (narrow ? 0.56 : 0.4) * pxM, bw = Math.max(34, Math.min(110, pxM * 0.2)), brood = { x: bx - bw / 2, y: groundY(bx) + 9, w: bw, h: 18 };
@@ -737,6 +746,7 @@ function drawNest() {
   g.fillRect(cx - tw / 2 - 10, restY + restH / 2 - tw * 0.3, 12, tw * 0.6); g.fillRect(cx + tw / 2 - 2, restY + restH / 2 - tw * 0.3, 12, tw * 0.6);
   g.fillRect(rx + rw - 4, side.y + side.h / 2 - tw * 0.25, 20, tw * 0.5); g.fillRect(rx - 16, larder.y + larder.h / 2 - tw * 0.25, 20, tw * 0.5);
   g.beginPath(); g.roundRect(side.x, side.y, side.w, side.h, round(side)); g.fill();
+  g.beginPath(); g.roundRect(larder.x, larder.y, larder.w, larder.h, round(larder)); g.fill();
   for (const q of showDeep ? Object.values(rooms) : [rooms.rest, rooms.patrol]) { g.beginPath(); g.roundRect(q.x, q.y, q.w, q.h, round(q)); g.fill(); }
   if (showDeep) g.fillRect(queen.x - 14, dy + deepH / 2 - tw * 0.25, 16, tw * 0.5);
   g.strokeStyle = "rgba(214, 184, 128, .28)"; g.lineWidth = 1; g.beginPath(); g.roundRect(rx, ry, rw, rh, rh * 0.42); g.stroke();
@@ -753,7 +763,8 @@ function drawNest() {
     }
   };
   g.globalAlpha = 0.8;
-  ghost(larder); bits(larder, 0.12, 0.88, 14, "#d9a85b", 3.6, 2.3, 11);                                                    // seeds to go down
+  const toGoDown = Math.round(w.seedsWaiting());                                                                            // seeds to go down: a seed drawn for every ten
+  g.globalAlpha = 1; bits(larder, 0.1, 0.9, Math.min(80, Math.ceil(toGoDown / 10)), "#d9a85b", 3.6, 2.3, 11); g.globalAlpha = 0.8;
   ghost(brood); bits(brood, 0.1, 0.9, 7, "#efe6d2", 4.6, 2.4, 31);
   if (showDeep) ghost(queen);
   g.globalAlpha = 1;
@@ -900,12 +911,12 @@ function drawNest() {
   g.font = "600 10.5px JetBrains Mono, monospace"; g.textBaseline = "alphabetic"; g.shadowColor = "rgba(20, 12, 4, .8)"; g.shadowBlur = 3;
   words(narrow ? `out: ${outF} foragers, ${outP + outM} others` : `outside: ${outF} ${outF === 1 ? "forager" : "foragers"}, ${outP} ${outP === 1 ? "patroller" : "patrollers"}, ${outM} nest maintenance` + (colonyTime ? " (colony time: not shown)" : ""), W - 10, top + 15, "right");
   words(narrow ? "brood" : "brood warms here", brood.x - 6, brood.y + 13, "right", true);
-  words(narrow ? "ENTRANCE CHAMBER" : "ENTRANCE CHAMBER · about 7 cm long · ants to scale", rx + 4, ry - 7);
+  words(narrow ? "ENTRANCE CHAMBER" : "ENTRANCE CHAMBER · about 7 cm long, an ant 1 cm · to scale", rx + 4, ry - 7);
   const beside = narrow ? `rubbish ${w.rubbish} · soil ${w.soil + w.silt}` : `to go out: rubbish ${w.rubbish} · soil ${w.soil + w.silt}` + (w.silt ? " (silt from the rain)" : "");
   words(beside, Math.min(side.x + 2, W - 6 - g.measureText(beside).width), side.y - 6);
   const turned = hTurned(w), gone = turned.filter(c => c.from === "maint").length, under = `nest maintenance ${tidying}` + (gone ? ` · ${gone} went foraging today` : "");
   if (!narrow) words(under, Math.min(side.x + 2, W - 6 - g.measureText(under).width), side.y + side.h + 13, "left", true);
-  words(narrow ? "seeds" : "seeds to go down", larder.x + larder.w - 2, larder.y - 6, "right", true);
+  words(narrow ? `seeds ${toGoDown}` : `seeds to go down ${toGoDown}`, larder.x + larder.w - 2, larder.y - 6, "right");
   const tally = `waiting ${waiting} · putting down seeds ${busy}` + (meetOn && !colonyTime ? ` · meetings in the last minute ${metLately}` : ""), key = meetOn ? "line: two ants that have just met" : "glow: a waiting forager that has just met ants coming in";
   words(tally, rx + 4, ry + rh + 15);
   // the key sits beside the count, by the chamber it is about, with a sample of the glow
@@ -930,7 +941,7 @@ function drawNest() {
     g.fillStyle = "#1a1511"; g.textAlign = "center"; g.fillText(t, x, y + 4);
   }
   g.textAlign = "left";
-  const label = `Inside the nest. In the entrance chamber, ${waiting} foragers are waiting and ${busy} are putting down seeds. Just below it, ${deep} foragers and ${resting} patrollers are resting. Deeper, the seed store is ${Math.round(full * 100)}% full. Beside the entrance chamber, ${w.rubbish} loads of rubbish and ${w.soil + w.silt} of soil wait to go out, with ${tidying} nest maintenance workers. Out on the ground: ${outF} foragers, ${outP} patrollers and ${outM} nest maintenance workers.` +
+  const label = `Inside the nest. In the entrance chamber, ${waiting} foragers are waiting and ${busy} are putting down seeds. Just below it, ${deep} foragers and ${resting} patrollers are resting. Deeper, the seed store is ${Math.round(full * 100)}% full. Beside the entrance chamber, ${w.rubbish} loads of rubbish and ${w.soil + w.silt} of soil wait to go out, with ${tidying} nest maintenance workers, and about ${toGoDown} seeds wait to go down. Out on the ground: ${outF} foragers, ${outP} patrollers and ${outM} nest maintenance workers.` +
     (turned.length ? ` Became foragers today: ${gone} from nest maintenance and ${turned.length - gone} from patrolling.` : "");
   if (nestC.getAttribute("aria-label") !== label) nestC.setAttribute("aria-label", label);
 }

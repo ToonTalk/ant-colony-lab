@@ -666,10 +666,17 @@ await test("three views: the ground, one ant, and the nest cut open; the nest sh
     const back = { on: ant3d.on, pressed: pressed(), nest: vis("nest"), speed: hSpeed, talk: !gQ.disabled, antbar: vis("antbar") };
     $("v-ground").click();
     const out = { pressed: pressed(), nest: vis("nest"), bar: bar(), tip: $("tip").textContent === tipFor(tool) };
+    // the room of seeds to go down: its number is the engine's, on the picture and in its words, and it changes
+    $("v-nest").click(); const sp = hSpeed;
+    const heap = () => { const said = [], fill = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { said.push(String(t)); return fill.call(this, t, ...r); }; nestFrame(); CanvasRenderingContext2D.prototype.fillText = fill;
+      return { words: said.find(t => /^seeds/.test(t)) || "", chamber: said.find(t => /^ENTRANCE CHAMBER/.test(t)) || "", label: +(/about (\\d+) seeds wait to go down/.exec($("nest").getAttribute("aria-label")) || [])[1], engine: Math.round(w.seedsWaiting()), home: w.delivered }; };
+    let more = 0; while (w.delivered < 30 && more++ < 400) stepHarvester(30);
+    const heap1 = heap(); antTime(1200); const heap2 = heap();
+    hSpeed = sp; hShowSpeed(); $("v-ground").click();
     // the playground ants have a ground and an ant's view, and no nest to look into
     $("v-nest").click(); setEngine("classic");
     const classic = { pressed: pressed(), nest: vis("nest"), button: vis("v-nest"), be: vis("b-be"), bar: bar() };
-    return { ground, nest, inside, back, out, classic };`);
+    return { ground, nest, inside, back, out, heap1, heap2, classic };`);
   assert(s.ground.pressed === "tff" && !s.ground.nest && s.ground.bar && s.ground.onPicture && !s.ground.old, JSON.stringify(s.ground));
   assert(s.nest.pressed === "fft" && s.nest.nest && !s.nest.bar && /ant farm/.test(s.nest.tip) && s.nest.talk && s.nest.speed === 10, JSON.stringify(s.nest));
   assert(s.nest.said.length === 5 && s.nest.said.every((n, i) => n === s.nest.want[i]), "the nest should show what the colony counts: " + JSON.stringify([s.nest.said, s.nest.want]));
@@ -677,9 +684,12 @@ await test("three views: the ground, one ant, and the nest cut open; the nest sh
   assert(s.inside.on && s.inside.mine && s.inside.pressed === "ftf" && s.inside.nest && s.inside.antbar && /entrance chamber|tunnel|Deep in the nest/.test(s.inside.story) && /underground/.test(s.inside.hint) && s.inside.speed === 2 && s.inside.locked && s.inside.noDrop, JSON.stringify(s.inside));
   assert(!s.back.on && s.back.pressed === "fft" && s.back.nest && s.back.speed === 10 && s.back.talk && !s.back.antbar, JSON.stringify(s.back));
   assert(s.out.pressed === "tff" && !s.out.nest && s.out.bar && s.out.tip, JSON.stringify(s.out));
+  for (const h of [s.heap1, s.heap2]) assert(h.engine > 0 && h.label === h.engine && new RegExp("^seeds( to go down)? " + h.engine + "$").test(h.words), "the room of seeds to go down should show the engine's number: " + JSON.stringify(h));
+  assert(s.heap2.home > s.heap1.home && s.heap2.engine !== s.heap1.engine && s.heap2.engine < s.heap2.home, "and the number should change as seeds come in and go down: " + JSON.stringify([s.heap1, s.heap2]));
+  assert(/^ENTRANCE CHAMBER( · about 7 cm long, an ant 1 cm · to scale)?$/.test(s.heap1.chamber), "the entrance chamber should say its ants are to scale: " + s.heap1.chamber);
   assert(s.classic.pressed === "tff" && !s.classic.nest && !s.classic.button && s.classic.be && s.classic.bar, JSON.stringify(s.classic));
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
-  return `${s.nest.hits} ants in the picture: ${s.nest.said[0]} waiting, ${s.nest.said[1]} with seeds, ${s.nest.said[2]} resting just below`;
+  return `${s.nest.hits} ants in the picture: ${s.nest.said[0]} waiting, ${s.nest.said[1]} with seeds, ${s.nest.said[2]} resting just below; ${s.heap1.engine} seeds to go down of ${s.heap1.home} brought in, then ${s.heap2.engine} of ${s.heap2.home}`;
 });
 
 await test("harvester ants: nest maintenance workers carry soil out early and rubbish to the midden as the morning ends, and the page shows and says it", async () => {
@@ -1189,7 +1199,7 @@ await test("a small AI (Gemini Nano) is given the facts nearest to what was said
     return { all: { letters: all.length, facts: facts(all).length }, refused: calls.filter(c => c.refused).length,
       first: { letters: first.sys.length, facts: facts(first.sys), told: /facts in all, more than can be held in mind at once/.test(first.sys), rule: /doesn't come to mind just now/.test(first.sys), reminder: /copied exactly from that line/.test(first.prompt.slice(-400)) },
       second: { facts: facts(second.sys) }, n1, n2, lab: { whole: lab.whole, letters: lab.cut.length, trip: /A foraging trip lasts 13 minutes/.test(lab.cut), told: /nearest to what was just said/.test(lab.cut) }, classic };`);
-  assert(s.all.facts === 166 && s.all.letters / 3.9 > 9216, "with every fact her instructions should be more than the small AI can read: " + JSON.stringify(s.all));
+  assert(s.all.facts === 167 && s.all.letters / 3.9 > 9216, "with every fact her instructions should be more than the small AI can read: " + JSON.stringify(s.all));
   assert(s.refused === 0, "nothing too large should have been sent");
   assert(s.first.facts.length >= 6 && s.first.facts.length <= 16 && s.first.letters / 3.4 < 9216 - 1100, "she should be given a few facts that fit: " + JSON.stringify([s.first.facts.length, s.first.letters]));
   assert(s.first.facts.some(l => /A colony lives as long as its queen does/.test(l)) && s.first.facts.some(l => /A colony has one queen/.test(l)), "the facts about the queen should be among them: " + s.first.facts.map(l => l.slice(2, 40)).join(" | "));
@@ -1581,12 +1591,14 @@ await test("harvester ants: Life size shows the same ground with every ant as sm
     // on the mound a drop is refused, with a reason
     hLookAt(0, 0); const s2 = w.seeds.length; ev("pointerdown", colony.W / 2 + 30, colony.H / 2); ev("pointerup", colony.W / 2 + 30, colony.H / 2); const mound = { seeds: w.seeds.length - s2, tip: $("tip").textContent };
 
-    // Paths, close up: each ant draws the last stretch of its own path, in place of the map's sheet
+    // Paths, close up: every ant keeps its whole path, and the picture is drawn from those
     $("lf-nest").click(); $("c-paths").click(); hSpeed = 2;
-    for (let i = 0; i < 80; i++) { stepHarvester(0.5); hSync(); netFrame(); } render(); hLifeSays();
-    const walkers = w.ants.filter(a => w.isOut(a) && a.view && a.view.tail && a.view.tail.length >= 8), one = walkers[0], tl = one ? one.view.tail : [];
-    const tails = { n: walkers.length, share: hTailsShare(), at: one ? Math.hypot(tl.at(-2) - one.x, tl.at(-1) - one.y) : 9, most: Math.max(0, ...walkers.map(a => a.view.tail.length)), says: $("lf-says").textContent };
-    $("lf-all").click(); tails.far = hTailsShare(); tails.farSays = $("lf-says").textContent; $("c-paths").click(); $("lf-nest").click(); hLifeSays(); tails.off = $("lf-says").textContent;
+    stepHarvester(0.5); hSync(); netFrame(); const began = new Map(w.ants.filter(a => w.isOut(a)).map(a => [a.id, [a.x, a.y]]));
+    for (let i = 0; i < 80; i++) { stepHarvester(0.5); hSync(); netFrame(); } render(); hWinWork(Infinity); render(); hLifeSays();
+    const kept = w.ants.filter(a => began.has(a.id) && a.view && a.view.hist && a.view.hist.n > 1), firstOK = kept.filter(a => { const p = began.get(a.id), h = a.view.hist; return Math.hypot(h.xy[0] - p[0], h.xy[1] - p[1]) < 1e-5; });
+    const paths = { n: kept.length, first: firstOK.length, points: hHistN, z: hCam.z, win: !!hWin && [hWin.cw, hWin.ch], says: $("lf-says").textContent };
+    $("lf-all").click(); render(); paths.far = !!hWin; paths.farSays = $("lf-says").textContent; paths.farPoints = hHistN;
+    $("c-paths").click(); $("lf-nest").click(); hLifeSays(); paths.off = $("lf-says").textContent; paths.offPoints = hHistN; paths.offLists = w.ants.filter(a => a.view && a.view.hist).length;
 
     // if the pictures come slowly it offers the map, once
     $("tool-look").click(); paused = false; hSlow.askedLife = false; const offer = () => seen($("slow"));
@@ -1604,7 +1616,7 @@ await test("harvester ants: Life size shows the same ground with every ant as sm
     // the playground's ants have no such view
     $("e-classic").click(); await new Promise(r => setTimeout(r, 150)); setView("life");
     const classic = { button: seen($("v-life")), life: hCam.life, panel: seen($("lf")), look: seen($("tool-look")) };
-    return { before, life, wheel, drag, follow, closest, corner, whole, nest, mini, all, keys, seeds, rightDrag, pinch, mound, tails, slow, back0, heldCam, freed, inNest, back, classic };`);
+    return { before, life, wheel, drag, follow, closest, corner, whole, nest, mini, all, keys, seeds, rightDrag, pinch, mound, paths, slow, back0, heldCam, freed, inNest, back, classic };`);
   const j = JSON.stringify;
   assert(s.before.onMap && s.before.size === 0.4 && !s.before.panel && !s.before.look && s.before.button && s.before.body / s.before.real > 15, "on the map an ant is where the map puts it, many times life size: " + j(s.before));
   assert(s.life.on && s.life.pressed === "true/false" && s.life.at.join() === "0,0" && Math.abs(s.life.size - 0.4) < 1e-9 && Math.abs(s.life.body - s.life.real) < 1e-6 && Math.abs(s.life.body - s.before.body) < 1e-6, "coming in, an ant should look as large as it did and be true to the ground: " + j(s.life));
@@ -1623,7 +1635,7 @@ await test("harvester ants: Life size shows the same ground with every ant as sm
   assert(s.rightDrag.moved && s.rightDrag.seeds === 0 && s.rightDrag.tool === "crumb", "the right button should drag the ground and drop nothing: " + j(s.rightDrag));
   assert(Math.abs(s.pinch.by - 2) < 1e-6 && s.pinch.held && s.pinch.seeds === 0, "two fingers moving apart should bring the picture closer, keep the ground between them, and drop nothing: " + j(s.pinch));
   assert(s.mound.seeds === 0 && /nest mound/.test(s.mound.tip), "no seeds on the mound: " + j(s.mound));
-  assert(s.tails.n > 3 && s.tails.share === 1 && s.tails.at < 0.0061 && s.tails.most <= 400 && /^Each ant draws the last meter of its path here\./.test(s.tails.says) && s.tails.far === 0 && /specks/.test(s.tails.farSays) && s.tails.off === "", "Paths close up should be each ant's own last meter: " + j(s.tails));
+  assert(s.paths.n > 3 && s.paths.first === s.paths.n && s.paths.points > s.paths.n && s.paths.win && s.paths.says === "" && !s.paths.far && /specks/.test(s.paths.farSays) && s.paths.farPoints === s.paths.points && s.paths.off === "" && s.paths.offPoints === 0 && s.paths.offLists === 0, "Paths close up should be drawn from each ant's whole path, kept from its first step until Paths is unticked: " + j(s.paths));
   assert(!s.slow.quick && s.slow.shown && /^At life size this computer is drawing only about 10 pictures a second\. The map, where the ants are drawn about twenty times life size, is less work\.$/.test(s.slow.words) && s.slow.yes === "Go back to the map" && s.slow.no === "Stay at life size", "the offer when slow: " + j(s.slow));
   assert(!s.slow.again && s.slow.stayed && !s.slow.took.shown && !s.slow.took.life && s.slow.took.pressed === "true", "staying, and going back: " + j(s.slow));
   assert(s.back0.z === 1 && s.back0.size === 0.4 && s.back0.tool === "crumb" && s.back0.speed === 10 && !s.back0.panel && !s.back0.look && !s.back0.sizeOff && s.back0.onMap, "the map should come back as it was: " + j(s.back0));
@@ -1633,7 +1645,7 @@ await test("harvester ants: Life size shows the same ground with every ant as sm
   return `coming in, ${s.life.across}, an ant ${s.life.body.toFixed(1)} pixels long as on the map; closest ${Math.round(s.closest.body)} pixels; from far off ${s.whole.across}, an ant ${s.whole.body.toFixed(2)} of a pixel`;
 });
 
-await test("harvester ants: under Show, Labels stands where the playground has Trails and hides the names; between the map and close up the paths are drawn from a finer sheet, not the map's stretched", async () => {
+await test("harvester ants: under Show, Labels stands where the playground has Trails and hides the names; between the map and close up the paths are drawn from a finer sheet, and close up from each ant's whole path, which is kept", async () => {
   const s = await run(`
     const shown = id => $(id).offsetParent !== null;
     const classic = { trails: shown("c-trails"), labels: shown("c-labels") };
@@ -1662,13 +1674,30 @@ await test("harvester ants: under Show, Labels stands where the playground has T
     // which sheet the picture is drawn from, at each distance
     $("v-life").click();
     const drawn = [], di = CanvasRenderingContext2D.prototype.drawImage;
-    CanvasRenderingContext2D.prototype.drawImage = function (im, ...r) { if (this === $("world").getContext("2d") && (im === netP || im === netP2 || im === netC || im === netC2)) drawn.push((im === netP2 ? "fine" : im === netP ? "map" : "other") + ":" + Math.round(r[2] / colony.W * 100) / 100); return di.call(this, im, ...r); };
-    const at = z => { hLookAt(0, 0, z); drawn.length = 0; render(); hLifeSays(); return { z: hCam.z, fine: netFineNow(), tails: Math.round(hTailsShare() * 100) / 100, drew: drawn.join(), says: $("lf-says").textContent }; };
+    CanvasRenderingContext2D.prototype.drawImage = function (im, ...r) { if (this === $("world").getContext("2d")) { if (im === netP || im === netP2 || im === netC || im === netC2) drawn.push((im === netP2 ? "fine" : im === netP ? "map" : "other") + ":" + Math.round(r[2] / colony.W * 100) / 100); else if (hWin && im === hWin.cv) drawn.push("window"); } return di.call(this, im, ...r); };
+    // close up, the window is drawn once the camera has been still a moment: here, at once
+    const at = (z, x = 0, y = 0) => { hLookAt(x, y, z); render(); hWinStill = -1e9; render(); hWinWork(Infinity); drawn.length = 0; render(); hLifeSays(); return { z: hCam.z, fine: netFineNow(), win: hWin ? [+hWin.z.toFixed(2), +(hWin.x0 + hWin.mw / 2).toFixed(2)] : null, drew: drawn.join(), says: $("lf-says").textContent }; };
     const far = at(1), near = at(1.3), five = at(2.4), mixed = at(3.1), close = at(3.6), closer = at(4.6);
-    $("c-meet").click(); const meet = at(2.4), meetIs = netSheet() === netC2; $("c-meet").click();
+    // what the window holds: is there a line where each ant was when Paths was ticked, 200 seconds before
+    const winInk = (x, y) => { const b = hWin, X = Math.round((x - b.x0) * b.k), Y = Math.round((b.y0 - y) * b.k); if (X < 2 || Y < 2 || X > b.cw - 3 || Y > b.ch - 3) return null; const d = b.g.getImageData(X - 2, Y - 2, 5, 5).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) return true; return false; };
+    const lists = w.ants.filter(a => a.view && a.view.hist && a.view.hist.n > 1 && a.view.hist.xy[2] === a.view.hist.xy[2]).map(a => a.view.hist);
+    const meters = h => { let m = 0; for (let i = 1; i < h.n; i++) { const d = Math.hypot(h.xy[2 * i] - h.xy[2 * i - 2], h.xy[2 * i + 1] - h.xy[2 * i - 1]); if (d === d) m += d; } return m; };
+    const starts = lists.map(h => winInk(h.xy[0], h.xy[1])).filter(v => v !== null);
+    const record = { lists: lists.length, points: hHistN, counted: hHistCount(), longest: Math.max(...lists.map(meters)), starts: starts.length, inked: starts.filter(Boolean).length };
+    // steps taken while the window is up go onto it
+    const ink0 = ink(hWin.cv); paused = false; for (let i = 0; i < 40; i++) { stepHarvester(0.5); hSync(); netFrame(); } paused = true; hSync(); const grew = ink(hWin.cv) - ink0;
+    // near the window's edge another is drawn
+    const wide = colony.W / hK(), moved = at(4.6, wide * 0.45, 0);
+    // a record that is too long is fitted more loosely (here "too long" is what it holds now)
+    const ends = () => lists.map(h => [h.xy[0], h.xy[1], h.xy[2 * h.n - 2], h.xy[2 * h.n - 1]].join()).join(";"), ends0 = ends();
+    const thin = { before: hHistN, level0: hHistLevel };
+    hHistTidy(Infinity, hHistN - 1); thin.after = hHistN; thin.level = hHistLevel; thin.counted = hHistCount(); thin.same = ends() === ends0; thin.pass = !!hThin;
+    hHistTidy(Infinity); thin.idle = hHistN === thin.after && hHistLevel === thin.level;
+    const thinned = at(4.6); thinned.ink = ink(hWin.cv);
+    $("c-meet").click(); const meet = at(2.4), meetIs = netSheet() === netC2, meetClose = at(4.6); meetClose.meet = !!hWin && hWin.meet; $("c-meet").click();
     CanvasRenderingContext2D.prototype.drawImage = di;
-    $("c-paths").click(); $("v-ground").click();
-    return { classic, boxes, puts, names, sheets, far, near, five, mixed, close, closer, meet, meetIs };`);
+    $("c-paths").click(); const cleared = { points: hHistN, lists: w.ants.filter(a => a.view && a.view.hist).length, win: !!hWin }; $("v-ground").click();
+    return { classic, boxes, puts, names, sheets, far, near, five, mixed, close, closer, record, grew, wide, moved, thin, thinned, meet, meetIs, meetClose, cleared };`);
   const j = JSON.stringify;
   assert(s.classic.trails && !s.classic.labels && !s.boxes.trails && s.boxes.labels && s.boxes.ticked, "Trails for the playground's ants, Labels for the harvester ants: " + j([s.classic, s.boxes]));
   assert(/not a forager/.test(s.boxes.tip) && /An ant with no name is a forager\.$/.test(s.boxes.tip), "the tip should say who is named and who is not: " + s.boxes.tip);
@@ -1680,11 +1709,15 @@ await test("harvester ants: under Show, Labels stands where the playground has T
   assert(f.by === 2 && f.small === 2 && f.big > 1.3 && f.big < 1.4, "twice as fine, and less on a very large page: " + j([f.by, f.small, f.big]));
   assert(f.inkMap > 2000 && f.inkFine > f.inkMap * 1.6 && f.inkMeet > f.inkMap * 1.6 && f.onMap, "the same lines on both: " + j(f));
   assert(!s.far.fine && s.far.drew === "map:1" && !s.near.fine && s.near.drew === "map:1.3", "on the map and just inside it, the map's sheet: " + j([s.far, s.near]));
-  assert(s.five.fine && s.five.drew === "fine:2.4" && s.five.tails === 0, "at 5 m across the finer sheet alone, laid over the same ground: " + j(s.five));
-  assert(s.mixed.drew === "fine:3.1" && s.mixed.tails === 0.5 && s.close.drew === "" && s.close.tails === 1 && s.closer.drew === "" && s.closer.tails === 1, "then it gives way to each ant's own tail: " + j([s.mixed, s.close, s.closer]));
-  assert(/^Each ant draws the last meter of its path here\./.test(s.close.says) && /specks/.test(s.five.says), "and the panel says so as soon as it has: " + j([s.five.says, s.close.says]));
-  assert(s.meet.drew === "other:2.4" && s.meetIs, "Meetings has a finer sheet too: " + j(s.meet));
-  return `names shown: ${s.names.on}; a sheet of ${f.fine.join(" by ")} beside the map's ${f.map.join(" by ")}, ${f.inkFine} dots of path against ${f.inkMap}`;
+  assert(s.five.fine && s.five.drew === "fine:2.4" && !s.five.win && /specks/.test(s.five.says), "at 5 m across the finer sheet alone, laid over the same ground: " + j(s.five));
+  assert([s.mixed, s.close, s.closer].every(a => a.drew === "window" && a.win && Math.abs(a.win[0] - a.z) < 0.01 && a.win[1] === 0), "closer than that, a picture drawn for the place from the ants' own paths: " + j([s.mixed, s.close, s.closer]));
+  assert(s.record.lists > 5 && s.record.points === s.record.counted && s.record.longest > 1.5 && s.record.starts > 5 && s.record.inked === s.record.starts, "the picture should hold every path from its first step, not the last meter: " + j(s.record));
+  assert(s.grew > 0, "steps taken while the window is up should be drawn on it: " + s.grew);
+  assert(s.moved.drew === "window" && Math.abs(s.moved.win[1] - 0.45 * s.wide) < 0.02, "near the window's edge another is drawn round the new place: " + j([s.moved, s.wide]));
+  assert(s.thin.after < s.thin.before && s.thin.level > s.thin.level0 && s.thin.level <= 4 && s.thin.counted === s.thin.after && s.thin.same && !s.thin.pass && s.thin.idle && s.thinned.drew === "window" && s.thinned.ink > 2000, "a record that is too long is fitted more loosely, and each path keeps its first and last places: " + j([s.thin, s.thinned]));
+  assert(s.meet.drew === "other:2.4" && s.meetIs && s.meetClose.drew === "window" && s.meetClose.meet, "Meetings has a finer sheet too, and close up its own picture: " + j([s.meet, s.meetClose]));
+  assert(s.cleared.points === 0 && s.cleared.lists === 0 && !s.cleared.win, "with Paths and Meetings both unticked the record is let go: " + j(s.cleared));
+  return `names shown: ${s.names.on}; a sheet of ${f.fine.join(" by ")} beside the map's ${f.map.join(" by ")}, ${f.inkFine} dots of path against ${f.inkMap}; close up, ${s.record.points} points of path kept for ${s.record.lists} ants, the longest ${s.record.longest.toFixed(1)} m, and ${s.thin.after} after fitting more loosely`;
 });
 
 await page.close();

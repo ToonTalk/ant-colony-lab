@@ -1131,7 +1131,7 @@ const Harvester = (() => {
     { id: "youngTime", value: 6, unit: "weeks", grade: M, says: "From egg to worker takes about six weeks.", sources: ["gordon1991", "johnson1998"] },
     { id: "youngCount", value: 2000, unit: "young", grade: M, says: "A large colony in midsummer has about 2,000 young.", sources: ["gordonKulig1996"] },
     { id: "youngMoved", value: true, unit: "", grade: M, says: "A new worker is pale for its first two or three days. When nests were dug up, the larger larvae and the pupae were packed into chambers apart from the queen, with new workers. On warm late mornings larvae and pupae are carried up to chambers under the edge of the mound, and down again.", sources: ["gordon2025"] },
-    { id: "seedsDown", value: true, unit: "", grade: M, says: "A forager drops its seed in the entrance chamber and goes out again. Other ants, coming up from below, pick the seeds up; sometimes one takes a seed from a forager's jaws. Chambers beside the entrance chamber often hold a pile of seeds to go down, and there are still seeds there when the morning's foraging ends. How many seeds wait there, for how long, and how many ants carry them down has not been measured, so in the picture of the nest that room has a dashed edge and a heap that is only for show. In another harvester ant, seeds an hour old were already partly in deeper chambers, and most were in the deep store within a day.", sources: ["gordon2025"] },
+    { id: "seedsDown", value: true, unit: "", grade: M, says: "A forager drops its seed in the entrance chamber and goes out again. Other ants, coming up from below, pick the seeds up; sometimes one takes a seed from a forager's jaws. Chambers beside the entrance chamber often hold a pile of seeds to go down, and there are still seeds there when the morning's foraging ends. How many seeds wait there, for how long, and how many ants carry them down has not been measured, so in the picture of the nest the heap grows by one with each seed brought in and shrinks by half each hour, which is a guess. In another harvester ant, seeds an hour old were already partly in deeper chambers, and most were in the deep store within a day.", sources: ["gordon2025"] },
     { id: "maintWhat", value: true, unit: "", grade: M, says: "A nest maintenance worker comes out of the entrance carrying soil or rubbish, puts it down on the mound and goes straight back in. Most of its work is inside the nest: repairing chambers and plastering their walls with moist soil.", sources: ["gordon1986", "wagner1998"] },
     { id: "maintBursts", value: 2, unit: "a day", grade: M, says: "Nest maintenance outside comes in two bursts a day: one before foraging begins, and one at the end of the morning as foraging falls away.", sources: ["das2025"] },
     { id: "rubbishWhat", value: true, unit: "", grade: M, says: "The rubbish is mostly seed husks. Nest maintenance workers put it on the midden, a refuse pile on the nest mound, which also holds dead ants and bits of rock and soil.", sources: ["das2025", "gordonMehdiabadi1999"] },
@@ -1281,6 +1281,7 @@ const Harvester = (() => {
     // pile and trail: Ken's decision
     { id: "pileTrail", value: true, unit: "", grade: U, set: true, says: "A scent trail forms only at a pile of seeds that you drop. That is a decision for this page, not a field result: in ordinary foraging these ants lay no trails to food." },
     { id: "trailHalfLife", value: 600, unit: "s", grade: U, set: true, says: "How fast a pile's scent trail fades by half." },
+    { id: "seedsDownHalf", value: 3600, unit: "s", grade: U, set: true, says: "Half of the seeds waiting beside the entrance chamber are taken below in this time. A guess, for the picture of the nest only: nothing the ants do depends on it, and the ants that carry seeds down are not on the page." },
     // pantry, eggs and hunger, carried over from the first engine and stretched to days
     { id: "eatPerAntPerDay", value: 8, unit: "seeds", grade: U, set: true, lab: { min: 0, max: 30, name: "Seeds eaten a day, for each ant shown", short: "Seeds eaten a day per ant", values: "4, 8, 16, 24" },
       says: "How much the colony eats. Not found yet: set so that a good morning's foraging more than feeds the colony. It waits for the brood fact sheet." },
@@ -1330,6 +1331,7 @@ const Harvester = (() => {
       this.seeds = []; this.bodies = []; this.spiders = []; this.events = []; this.trips = [];
       this.depTimes = []; this.retTimes = []; this.held = [];
       this.holdReturns = false; this._pileId = 0;
+      this.larder = 0; this.larderAt = 0;                  // seeds waiting to go down, as of when the last one came in (seedsWaiting)
       this.delivered = 0; this.tally = { born: 0, starved: 0, wished: 0, eaten: 0, promoted: 0, departures: 0, emptyTrips: 0, rested: 0, maintToForager: 0, patrolToForager: 0, maintToPatrol: 0,
         trips: 0, tripTime: 0, peakOut: 0 };      // every trip finished and the seconds they took (`trips` keeps only the latest few thousand); the most foragers out at once
       this.changes = [];                                   // every change of task: { t, day, id, from, to, why }
@@ -1473,6 +1475,12 @@ const Harvester = (() => {
       const i = Math.floor((x + this.w / 2) / SCENT), j = Math.floor((y + this.h / 2) / SCENT);
       return i < 0 || j < 0 || i >= this.sw || j >= this.sh ? -1 : j * this.sw + i;
     }
+    // Seeds waiting beside the entrance chamber to be taken below. Each seed brought in adds one, and the heap halves
+    // every `seedsDownHalf` seconds. It is kept for the picture of the nest: no ant looks at it, it uses no random
+    // number, and the seed store is filled as it always was, at once. Worked out when asked for, so that a night
+    // skipped or a day run by the rate rule needs no steps of its own.
+    seedsWaiting() { return this.larder * Math.pow(0.5, (this.time - this.larderAt) / this.p.seedsDownHalf); }
+    _seedIn() { this.larder = this.seedsWaiting() + 1; this.larderAt = this.time; }
     scentAt(x, y) { const k = this._scentIndex(x, y); return k < 0 ? 0 : this.scent[k]; }
     _dab(x, y, q) { const k = this._scentIndex(x, y); if (k >= 0) { const v = Math.min(4, this.scent[k] + q); this.scentTotal += v - this.scent[k]; this.scent[k] = v; } }
     _fade(dt) {
@@ -1968,7 +1976,7 @@ const Harvester = (() => {
       if (this.trips.length > 4000) this.trips.splice(0, 1000);
       this.retTimes.push(this.time);
       if (a.carrying) {
-        a.carrying = false; this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1); this._husk();
+        a.carrying = false; this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1); this._seedIn(); this._husk();
         this._meet(a.lays, a); this._returned();
         a.lays = false; a.state = S.UNLOAD; a.t = p.unloadTime * (0.7 + 0.6 * this.rand());
       } else { this.tally.emptyTrips++; this._wait(a, true); }
@@ -2314,7 +2322,7 @@ const Harvester = (() => {
       a.state = S.CHAMBER; a.carrying = false; a.readyAt = now + p.unloadTime + (p.leaveDelay[0] + p.leaveDelay[1]) / 2 + p.tunnelTime;
       if (!a.willCarry) { this.tally.emptyTrips++; a.mem = null; return 0; }
       a.mem = { x: a.sx + this.gauss() * 0.2, y: a.sy + this.gauss() * 0.2 };      // it will go back to about where it found the seed
-      this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1); this._husk();
+      this.delivered++; d.seeds++; this.pantry = Math.min(this.pantryMax, this.pantry + 1); this._seedIn(); this._husk();
       return 1;
     }
     _sendPatroller(a) {
@@ -4457,7 +4465,7 @@ const HOVER = {
   "plea-x": "Put this message away",
   "slow-five": "Start a new colony in which each ant shown stands for five real ones: a fifth of the work for this computer",
   "slow-keep": "Go on showing every ant. The page will not ask again on this visit",
-  "nest": "The nest cut open, like an ant farm behind glass. The entrance chamber is the small room just under the mound, where foragers wait. The glow round one shows how stirred it is by meeting foragers that come in with seeds; those meetings are what send it out. The ants that work outside rest in the chambers just below. Who is in each room comes from the colony itself; where each ant stands, and how deep the store is drawn, is only for show. Rooms with a dashed edge were found in real nests, but this page does not work them out yet: seeds waiting to go down and rubbish waiting to go out, brood carried up under the edge of the mound to warm late in the morning, and the queen with the young.",
+  "nest": "The nest cut open, like an ant farm behind glass. The entrance chamber is the small room just under the mound, where foragers wait. The glow round one shows how stirred it is by meeting foragers that come in with seeds; those meetings are what send it out. The ants that work outside rest in the chambers just below. Who is in each room comes from the colony itself; where each ant stands, and how deep the store is drawn, is only for show. Beside the entrance chamber, rubbish waits to go out and seeds wait to go down (how fast the seeds go down is a guess). Rooms with a dashed edge were found in real nests, but this page does not work them out yet: brood carried up under the edge of the mound to warm late in the morning, and the queen with the young.",
   "a-new": "Go down beside an ant by the nest and steer it yourself",
   "a-steer": "Walk this ant yourself, with the keys or the buttons",
   "a-cancel": "Go back to the map without choosing an ant",
@@ -5519,7 +5527,8 @@ let meetOn = false, pathsOn = false, netC = null, netG = null, netP = null, netP
 // Each line is drawn twice: on a sheet the size of the map, and on a finer one for Life size. Until 3 December 2026
 // there was only the first, and between the map and close up it was stretched: at 5 m across every line was a broad
 // soft smear (Ken's picture). The finer sheet has NET_FINE times as many dots each way, fewer on a very large page so
-// that it stays under NET_FINE_AREA dots. Closer than it can serve, each ant draws its own tail (hTails).
+// that it stays under NET_FINE_AREA dots. Closer than it can serve, the picture is drawn from each ant's own record
+// of where it has walked (hWin in src/harvester-life.js).
 let netC2 = null, netG2 = null, netP2 = null, netPG2 = null, netR = 2;
 const NET_FINE = 2, NET_FINE_AREA = 6e6, NET_FINE_FROM = 1.4, NET_FINE_LINE = 1.3;
 const netFineBy = (W, H) => Math.max(1, Math.min(NET_FINE, Math.sqrt(NET_FINE_AREA / Math.max(1, W * H))));
@@ -5544,16 +5553,18 @@ function netFrame() {
   for (const g of [netG2, netPG2]) { g.setTransform(rx, 0, 0, ry, 0, 0); g.lineWidth = NET_FINE_LINE / rx; g.lineCap = "round"; }
   for (const a of w.ants) {
     const v = a.view; if (!v) continue;
-    if (!w.isOut(a)) { v.nx = undefined; v.tail = null; continue; }
-    hTail(v, a);
+    if (!w.isOut(a)) { v.nx = undefined; hHistBreak(v); continue; }
+    const rate = Math.sqrt(w.meetRate(a) / top), mi = Math.min(63, Math.floor(rate * 64));
+    hHistAdd(v, a, mi); hWinStep(v, a, mi);
     const x = hX0(a.x), y = hY0(a.y);
     if (v.nx === undefined || Math.hypot(x - v.nx, y - v.ny) > 40) { v.nx = x; v.ny = y; continue; }
     if (Math.abs(x - v.nx) + Math.abs(y - v.ny) < 0.8) continue;
-    const met = meetColor(Math.sqrt(w.meetRate(a) / top)), own = antColor(a.id);
+    const met = meetColor(rate), own = antColor(a.id);
     netLine(netG, met, v.nx, v.ny, x, y); netLine(netG2, met, v.nx, v.ny, x, y);
     netLine(netPG, own, v.nx, v.ny, x, y); netLine(netPG2, own, v.nx, v.ny, x, y);
     v.nx = x; v.ny = y; if (!netInk) { netInk = true; netInkAt = performance.now(); }
   }
+  hHistTidy(H_HIST_MS);
 }
 // The sheets the paths are drawn on. A new colony or a new day gets clean sheets. When only the size of the picture
 // changes (full screen, a window made wider, a phone turned), what is drawn is kept and moved to its new place and
@@ -5570,7 +5581,7 @@ function netFit() {
   const R = netFineBy(c.W, c.H), fw = Math.round(c.W * R), fh = Math.round(c.H * R);
   if (!netOf || netOf.world !== w || netKey !== key) {
     netC.width = netP.width = c.W; netC.height = netP.height = c.H; netKey = key; netInk = false;
-    netC2.width = netP2.width = fw; netC2.height = netP2.height = fh; netR = R;
+    netC2.width = netP2.width = fw; netC2.height = netP2.height = fh; netR = R; hHistClear();
     for (const a of w.ants) if (a.view) a.view.nx = undefined;
   } else if (netOf.W !== c.W || netOf.H !== c.H || netOf.ppm !== c.ppm) {
     const k = c.ppm / netOf.ppm, ox = c.W / 2 - netOf.W / 2 * k, oy = c.H / 2 - netOf.H / 2 * k;      // the nest stays in the middle
@@ -5582,7 +5593,7 @@ function netFit() {
       const old = document.createElement("canvas"); old.width = cv.width; old.height = cv.height; old.getContext("2d").drawImage(cv, 0, 0);
       cv.width = fw; cv.height = fh; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(old, ox * fw / c.W, oy * fh / c.H, netOf.W * k * fw / c.W, netOf.H * k * fh / c.H);
     }
-    netR = R;
+    netR = R; hWin = hWinNext = null;                  // the window is drawn again, from the record
     for (const a of w.ants) if (a.view && a.view.nx !== undefined) { a.view.nx = ox + a.view.nx * k; a.view.ny = oy + a.view.ny * k; }
   } else return;
   netOf = { world: w, W: c.W, H: c.H, ppm: c.ppm };
@@ -5594,14 +5605,18 @@ function drawMeetings(g) {
   // is out, it used to lie over the dawn's shade as a gray ground with nothing on it (Ken, 2 December 2026).
   if (!netC.width || !netInk) return;
   const w = hWorld();
-  // On the map the lines come from the map's own sheet, and a little closer from the finer one. Much closer the whole
-  // morning would be a blur of color over everything, so there each ant draws the last meter of its own path (hTails).
-  const tails = hTailsShare();
-  g.fillStyle = `rgba(250, 246, 238, ${netPale() * (1 - 0.6 * tails)})`; g.fillRect(0, 0, colony.W, colony.H);
-  if (hCam.life) {
-    if (tails < 1) { g.globalAlpha = 1 - tails; g.drawImage(netSheet(), hX(hWorld().w / -2), hY(hWorld().h / 2), colony.W * hCam.z, colony.H * hCam.z); g.globalAlpha = 1; }
-    if (tails > 0) hTails(g, tails);
-  } else g.drawImage(meetOn ? netC : netP, 0, 0);
+  // On the map the lines come from the map's own sheet, and a little closer from the finer one. Much closer both
+  // would be a blur, so there the picture is a window drawn from each ant's own record of its path (hWin). Close up
+  // the ground is paled less, so that the gravel and the ants can still be seen.
+  const close = hPathsClose(), sheet = () => g.drawImage(netSheet(), hX(hWorld().w / -2), hY(hWorld().h / 2), colony.W * hCam.z, colony.H * hCam.z);
+  g.fillStyle = `rgba(250, 246, 238, ${netPale() * (1 - 0.6 * close)})`; g.fillRect(0, 0, colony.W, colony.H);
+  if (hCam.life && hCam.z >= H_WIN_FROM) {
+    hWinFrame(performance.now());
+    if (!hWinPaint(g)) { g.globalAlpha = 0.6; sheet(); g.globalAlpha = 1; }        // until the first window is drawn
+  } else {
+    hWin = hWinNext = null;
+    if (hCam.life) sheet(); else g.drawImage(meetOn ? netC : netP, 0, 0);
+  }
   if (!meetOn) return;
   g.lineWidth = 1.4;
   for (let i = w.meetings.length - 1; i >= 0; i--) {         // two ants touched antennae here in the last half minute
@@ -5657,12 +5672,12 @@ function pathsHeld() {
 }
 $("c-paths-save").onclick = savePaths;
 $("c-paths").onchange = e => {
-  const had = meetOn || pathsOn; pathsOn = e.target.checked; if (!had) netKey = ""; pathsSaveShown();
+  const had = meetOn || pathsOn; pathsOn = e.target.checked; if (!had) netKey = ""; if (!meetOn && !pathsOn) hHistClear(); pathsSaveShown();
   if (colony.kind !== "harvester") return;
   hSay(!pathsOn ? restTip() : pathsClock("Paths are drawn") || "Each line is where one ant has walked since you switched this on, each ant in its own color. Scientists drew ants in the entrance chamber this way. Tick Meetings to color the paths by how many ants each has met.");
 };
 $("c-meet").onchange = e => {
-  const had = meetOn || pathsOn; meetOn = e.target.checked; if (!had) netKey = ""; pathsSaveShown();
+  const had = meetOn || pathsOn; meetOn = e.target.checked; if (!had) netKey = ""; if (!meetOn && !pathsOn) hHistClear(); pathsSaveShown();
   if (colony.kind !== "harvester") return;
   hSay(!meetOn ? restTip() : pathsClock("Meetings are watched") || "Each line is one ant's path. Blue: it has met few ants lately. Red: many. A ring is two ants touching antennae. Most meetings are out of sight, in the entrance chamber: look Inside the nest.");
   if (nestOn) drawNest();
@@ -5904,7 +5919,9 @@ function drawNest() {
   };
   const queen = { x: cx - RW / 2 + RW * 0.6 + 12, y: dy, w: RW * 0.4 - 12, h: deepH };
   // beside the entrance chamber: the heap of rubbish and loose soil that the nest maintenance workers carry out (worked
-  // out by the engine), and on the other side the seeds waiting to be taken down (not worked out yet)
+  // out by the engine), and on the other side the seeds waiting to be taken down. That heap stood still until
+  // 3 December 2026, a little picture with a dashed edge, which was confusing (Ken): it now grows with each seed
+  // brought in and halves each hour (the engine's seedsWaiting; the hour is a guess, and no ant is shown carrying them)
   const side = { x: rx + rw + 14, y: ry + rh * 0.14, w: Math.min(sideW, W - 8 - (rx + rw + 14)), h: rh * 0.72 };
   const larder = { w: Math.min(sideL, rx - 14 - 8), h: rh * 0.5, y: ry + rh * 0.25 }; larder.x = rx - 14 - larder.w;
   const bx = cx - (narrow ? 0.56 : 0.4) * pxM, bw = Math.max(34, Math.min(110, pxM * 0.2)), brood = { x: bx - bw / 2, y: groundY(bx) + 9, w: bw, h: 18 };
@@ -5916,6 +5933,7 @@ function drawNest() {
   g.fillRect(cx - tw / 2 - 10, restY + restH / 2 - tw * 0.3, 12, tw * 0.6); g.fillRect(cx + tw / 2 - 2, restY + restH / 2 - tw * 0.3, 12, tw * 0.6);
   g.fillRect(rx + rw - 4, side.y + side.h / 2 - tw * 0.25, 20, tw * 0.5); g.fillRect(rx - 16, larder.y + larder.h / 2 - tw * 0.25, 20, tw * 0.5);
   g.beginPath(); g.roundRect(side.x, side.y, side.w, side.h, round(side)); g.fill();
+  g.beginPath(); g.roundRect(larder.x, larder.y, larder.w, larder.h, round(larder)); g.fill();
   for (const q of showDeep ? Object.values(rooms) : [rooms.rest, rooms.patrol]) { g.beginPath(); g.roundRect(q.x, q.y, q.w, q.h, round(q)); g.fill(); }
   if (showDeep) g.fillRect(queen.x - 14, dy + deepH / 2 - tw * 0.25, 16, tw * 0.5);
   g.strokeStyle = "rgba(214, 184, 128, .28)"; g.lineWidth = 1; g.beginPath(); g.roundRect(rx, ry, rw, rh, rh * 0.42); g.stroke();
@@ -5932,7 +5950,8 @@ function drawNest() {
     }
   };
   g.globalAlpha = 0.8;
-  ghost(larder); bits(larder, 0.12, 0.88, 14, "#d9a85b", 3.6, 2.3, 11);                                                    // seeds to go down
+  const toGoDown = Math.round(w.seedsWaiting());                                                                            // seeds to go down: a seed drawn for every ten
+  g.globalAlpha = 1; bits(larder, 0.1, 0.9, Math.min(80, Math.ceil(toGoDown / 10)), "#d9a85b", 3.6, 2.3, 11); g.globalAlpha = 0.8;
   ghost(brood); bits(brood, 0.1, 0.9, 7, "#efe6d2", 4.6, 2.4, 31);
   if (showDeep) ghost(queen);
   g.globalAlpha = 1;
@@ -6079,12 +6098,12 @@ function drawNest() {
   g.font = "600 10.5px JetBrains Mono, monospace"; g.textBaseline = "alphabetic"; g.shadowColor = "rgba(20, 12, 4, .8)"; g.shadowBlur = 3;
   words(narrow ? `out: ${outF} foragers, ${outP + outM} others` : `outside: ${outF} ${outF === 1 ? "forager" : "foragers"}, ${outP} ${outP === 1 ? "patroller" : "patrollers"}, ${outM} nest maintenance` + (colonyTime ? " (colony time: not shown)" : ""), W - 10, top + 15, "right");
   words(narrow ? "brood" : "brood warms here", brood.x - 6, brood.y + 13, "right", true);
-  words(narrow ? "ENTRANCE CHAMBER" : "ENTRANCE CHAMBER · about 7 cm long · ants to scale", rx + 4, ry - 7);
+  words(narrow ? "ENTRANCE CHAMBER" : "ENTRANCE CHAMBER · about 7 cm long, an ant 1 cm · to scale", rx + 4, ry - 7);
   const beside = narrow ? `rubbish ${w.rubbish} · soil ${w.soil + w.silt}` : `to go out: rubbish ${w.rubbish} · soil ${w.soil + w.silt}` + (w.silt ? " (silt from the rain)" : "");
   words(beside, Math.min(side.x + 2, W - 6 - g.measureText(beside).width), side.y - 6);
   const turned = hTurned(w), gone = turned.filter(c => c.from === "maint").length, under = `nest maintenance ${tidying}` + (gone ? ` · ${gone} went foraging today` : "");
   if (!narrow) words(under, Math.min(side.x + 2, W - 6 - g.measureText(under).width), side.y + side.h + 13, "left", true);
-  words(narrow ? "seeds" : "seeds to go down", larder.x + larder.w - 2, larder.y - 6, "right", true);
+  words(narrow ? `seeds ${toGoDown}` : `seeds to go down ${toGoDown}`, larder.x + larder.w - 2, larder.y - 6, "right");
   const tally = `waiting ${waiting} · putting down seeds ${busy}` + (meetOn && !colonyTime ? ` · meetings in the last minute ${metLately}` : ""), key = meetOn ? "line: two ants that have just met" : "glow: a waiting forager that has just met ants coming in";
   words(tally, rx + 4, ry + rh + 15);
   // the key sits beside the count, by the chamber it is about, with a sample of the glow
@@ -6109,7 +6128,7 @@ function drawNest() {
     g.fillStyle = "#1a1511"; g.textAlign = "center"; g.fillText(t, x, y + 4);
   }
   g.textAlign = "left";
-  const label = `Inside the nest. In the entrance chamber, ${waiting} foragers are waiting and ${busy} are putting down seeds. Just below it, ${deep} foragers and ${resting} patrollers are resting. Deeper, the seed store is ${Math.round(full * 100)}% full. Beside the entrance chamber, ${w.rubbish} loads of rubbish and ${w.soil + w.silt} of soil wait to go out, with ${tidying} nest maintenance workers. Out on the ground: ${outF} foragers, ${outP} patrollers and ${outM} nest maintenance workers.` +
+  const label = `Inside the nest. In the entrance chamber, ${waiting} foragers are waiting and ${busy} are putting down seeds. Just below it, ${deep} foragers and ${resting} patrollers are resting. Deeper, the seed store is ${Math.round(full * 100)}% full. Beside the entrance chamber, ${w.rubbish} loads of rubbish and ${w.soil + w.silt} of soil wait to go out, with ${tidying} nest maintenance workers, and about ${toGoDown} seeds wait to go down. Out on the ground: ${outF} foragers, ${outP} patrollers and ${outM} nest maintenance workers.` +
     (turned.length ? ` Became foragers today: ${gone} from nest maintenance and ${turned.length - gone} from patrolling.` : "");
   if (nestC.getAttribute("aria-label") !== label) nestC.setAttribute("aria-label", label);
 }
@@ -6689,37 +6708,204 @@ function hLifeOver(g) {
 }
 
 // ---- paths, close up ----
-// The sheets that Paths and Meetings draw on are the size of the map. Twenty times closer one line on them is a band
-// of color as wide as an ant is long, and a morning of them is a blur. So while either is ticked each ant also keeps
-// the last stretch of its own path, in meters (about 1.2 m: 200 points, one each 6 mm), and close up those are drawn
-// as thin lines in place of the sheet. With Meetings a whole tail has the color of how many the ant has met lately,
-// where the sheet colors each piece as it was walked. The morning as a whole stays on the map.
-const H_TAIL = 200, H_TAIL_STEP = 0.006;
-function hTail(v, a) {
-  const t = v.tail || (v.tail = []), n = t.length;
-  if (n) { const d = Math.hypot(a.x - t[n - 2], a.y - t[n - 1]); if (d < H_TAIL_STEP) return; if (d > 0.3) t.length = 0; }     // a jump: the clock ran fast for a while
-  t.push(a.x, a.y); if (t.length > H_TAIL * 2) t.splice(0, 2);
+// The sheets that Paths and Meetings draw on are pictures of the whole ground: the map's own, and one twice as fine.
+// Closer than about 4.6 m across even the finer one is a blur. On 2 and 3 December 2026 the page drew, there, only the
+// last meter each ant had walked, and the lines vanished behind the ants (Ken: "the trails disappear after a while").
+// Now every ant keeps its whole path since the sheets were last clean, in meters, and close up the picture is drawn
+// from those:
+//   the record  a list of points for each ant (hHistAdd). A point is kept only where leaving it out would move the
+//               line by more than H_HIST_TOL, a millimeter, so a straight walk is two points however long it is.
+//               Measured, that is about 53 points for each meter walked, and a colony walks about 40 km an hour:
+//               two million points an hour. So when the points pass H_HIST_MAX, all but the last few meters of every
+//               ant's list is fitted again more loosely (hHistTidy), a few ants each frame. The looser fit is 2 mm
+//               (35 points a meter). It stays 2 mm, for the new walking only, while a pass leaves a tenth of the
+//               room free; when it does not, the whole record is fitted at 4 mm (23 a meter), and later at 8 (14)
+//               and 16 (8.5). In a morning run at ten times the clock's speed the fit went to 4 mm at 08:00, to 8
+//               at 08:48 and to 16 at 10:19, and that was enough until noon. Measured after all four: a place the ant really was is 3 mm from its line
+//               on average and 2 cm at worst, two ants' lengths. The last few meters each ant walked are still
+//               kept to a millimeter.
+//   the window  a picture of the paths round what the camera shows, twice as wide and as high, at the camera's own
+//               scale (hWin). Moving within it costs nothing. When the camera comes closer, goes back or nears its
+//               edge, another is drawn a few ants at a time (hWinWork) and takes its place when it is done; until then
+//               the old one is shown stretched, or the finer sheet if there is none.
+// Each new step is drawn straight onto the window as the ant takes it (hWinStep).
+// Not kept: the path of an ant that has since died (the record is the ant's own).
+const H_HIST_STEP = 0.004, H_HIST_TOL = 0.001, H_HIST_JUMP = 0.3, H_HIST_MAX = 4e6, H_HIST_ROOM = 0.9, H_HIST_LOOSER = [0.002, 0.004, 0.008, 0.016], H_HIST_KEEP = 400, H_HIST_MS = 2;
+const H_WIN_FROM = 2.6, H_WIN_AREA = 6e6, H_WIN_MS = 6, H_WIN_ZOOM = 0.11, H_WIN_EDGE = 0.15;
+let hHistN = 0, hHistLevel = 0, hThin = null, hWin = null, hWinNext = null, hWinStill = 0, hWinCam = "";
+const hPathsClose = () => hCam.life ? Math.max(0, Math.min(1, hCam.z - H_WIN_FROM)) : 0;      // 0 where the sheets serve, 1 well inside the window's range
+function hHistPush(h, x, y, c) {
+  if (h.n * 2 >= h.xy.length) { const xy = new Float32Array(h.xy.length * 2); xy.set(h.xy); h.xy = xy; const cc = new Uint8Array(h.c.length * 2); cc.set(h.c); h.c = cc; }
+  h.xy[h.n * 2] = x; h.xy[h.n * 2 + 1] = y; h.c[h.n] = c; h.n++; hHistN++;
 }
-// The sheet gives way to the tails as the picture comes closer: all sheet to 2.6 times the map (about 4.6 m across),
-// all tails from 3.6 times (about 3.3 m). The finer sheet (netFineNow) keeps the lines thin up to there.
-const hTailsShare = () => hCam.life ? Math.max(0, Math.min(1, hCam.z - 2.6)) : 0;
-function hTails(g, share) {
-  const c = colony, w = c.world, k = hK(), far = H_TAIL * H_TAIL_STEP * k;        // an ant out of the picture may have its tail in it
-  let top = 1; if (meetOn) for (const a of w.ants) if (w.isOut(a)) top = Math.max(top, w.meetRate(a));
-  g.save(); g.globalAlpha = share * 0.9; g.lineWidth = Math.max(1.5, Math.min(3, 0.0012 * k)); g.lineCap = g.lineJoin = "round";
-  for (const a of w.ants) {
-    const v = a.view, t = v && v.tail; if (!t || t.length < 2 || !w.isOut(a)) continue;
-    const x = hX(a.x), y = hY(a.y); if (x < -far || x > c.W + far || y < -far || y > c.H + far) continue;
-    g.strokeStyle = meetOn ? meetColor(Math.sqrt(w.meetRate(a) / top)) : antColor(a.id);
-    g.beginPath(); g.moveTo(hX(t[0]), hY(t[1]));
-    for (let i = 2; i < t.length; i += 2) g.lineTo(hX(t[i]), hY(t[i + 1]));
-    g.lineTo(x, y); g.stroke();
+const hHistOpen = h => h.n > 0 && h.xy[h.n * 2 - 2] === h.xy[h.n * 2 - 2];       // the last point kept is a place, not a break
+function hHistBreak(v) {          // the ant has gone in, or the clock ran fast for a while: its line stops here
+  const h = v.hist; v.wx = undefined; if (!h) return;
+  if (h.has) { hHistPush(h, h.px, h.py, h.pc); h.has = false; }
+  if (hHistOpen(h)) hHistPush(h, NaN, NaN, 0);
+  h.out = false;
+}
+// c: how many ants it has met lately, from 0 to 63 (for Meetings).
+// The fit: from the last point kept, each later place the ant has been allows a narrow fan of directions, those of
+// straight lines that pass within the tolerance of it. While the place it is at now lies in every fan so far (and is
+// farther off than the last), no point is needed. When it does not, the place before is kept and the fans begin again.
+const hTurn = t => t > Math.PI ? t - 2 * Math.PI : t < -Math.PI ? t + 2 * Math.PI : t;
+function hHistAdd(v, a, c) {
+  const h = v.hist || (v.hist = { id: a.id, n: 0, xy: new Float32Array(64), c: new Uint8Array(32), lev: -1, done: 0, has: false, px: 0, py: 0, pc: 0, base: 0, lo: 0, hi: 0, far: 0, out: false, ax: 0, ay: 0, ac: 0 });
+  if (h.out && Math.hypot(a.x - h.ax, a.y - h.ay) > H_HIST_JUMP) hHistBreak(v);
+  h.out = true; h.ax = a.x; h.ay = a.y; h.ac = c;
+  if (!hHistOpen(h)) { hHistPush(h, a.x, a.y, c); h.has = false; return; }
+  let qx = a.x - h.xy[h.n * 2 - 2], qy = a.y - h.xy[h.n * 2 - 1], d = Math.hypot(qx, qy);
+  if (h.has) {
+    const th = hTurn(Math.atan2(qy, qx) - h.base), half = Math.asin(Math.min(1, H_HIST_TOL / d));
+    if (d >= h.far && th >= h.lo && th <= h.hi) { h.lo = Math.max(h.lo, th - half); h.hi = Math.min(h.hi, th + half); h.px = a.x; h.py = a.y; h.pc = c; h.far = d; return; }
+    hHistPush(h, h.px, h.py, h.pc); h.has = false;                // it has turned: keep the place it turned at
+    qx = a.x - h.px; qy = a.y - h.py; d = Math.hypot(qx, qy);
   }
-  g.restore();
+  if (d < H_HIST_STEP) return;
+  const half = Math.asin(Math.min(1, H_HIST_TOL / d));
+  h.has = true; h.px = a.x; h.py = a.y; h.pc = c; h.base = Math.atan2(qy, qx); h.lo = -half; h.hi = half; h.far = d;
 }
-const H_TAILS_SAYS = "Each ant draws the last meter of its path here. The whole morning is on the map.";
+// the points of a list from `from` up to `upto`, fitted again more loosely, in place. Says how many points the list
+// has up to the end of that part afterward.
+function hHistCoarsen(h, from, upto, tol) {
+  if (upto <= from) return from;
+  const xy = h.xy, cc = h.c; let j = from, anchor = -1, pend = -1, base = 0, lo = 0, hi = 0, far = 0;
+  const keep = i => { xy[2 * j] = xy[2 * i]; xy[2 * j + 1] = xy[2 * i + 1]; cc[j] = cc[i]; j++; };
+  for (let i = from; i < upto; i++) {
+    const x = xy[2 * i], y = xy[2 * i + 1];
+    if (x !== x) { if (pend >= 0) keep(pend); keep(i); anchor = pend = -1; continue; }
+    if (anchor < 0) { keep(i); anchor = j - 1; pend = -1; continue; }
+    let qx = x - xy[2 * anchor], qy = y - xy[2 * anchor + 1], d = Math.hypot(qx, qy);
+    if (pend >= 0) {
+      const th = hTurn(Math.atan2(qy, qx) - base), half = Math.asin(Math.min(1, tol / d));
+      if (d >= far && th >= lo && th <= hi) { lo = Math.max(lo, th - half); hi = Math.min(hi, th + half); pend = i; far = d; continue; }
+      keep(pend); anchor = j - 1; qx = x - xy[2 * anchor]; qy = y - xy[2 * anchor + 1]; d = Math.hypot(qx, qy);
+    }
+    const half = Math.asin(Math.min(1, tol / Math.max(d, 1e-9)));
+    pend = i; base = Math.atan2(qy, qx); lo = -half; hi = half; far = d;
+  }
+  if (pend >= 0) keep(pend);
+  const done = j;
+  for (let i = upto; i < h.n; i++) keep(i);
+  h.n = j; return done;
+}
+// one ant's list in a pass. A list that has been through this fit before is fitted only from where that stopped.
+// level past the loosest fit (a very long day): every other point of the older half goes instead.
+function hHistThinOne(h, level) {
+  const tol = H_HIST_LOOSER[level];
+  if (tol) { h.done = hHistCoarsen(h, h.lev === level ? Math.max(0, h.done - 1) : 0, h.n - H_HIST_KEEP, tol); h.lev = level; return; }
+  const xy = h.xy, half = h.n >> 1; let j = 0, before = true;         // before: the point before this one was a break (or there was none)
+  for (let i = 0; i < h.n; i++) {
+    const brk = xy[2 * i] !== xy[2 * i], next = i + 1 >= h.n || xy[2 * i + 2] !== xy[2 * i + 2];
+    if (i >= half || !(i & 1) || brk || before || next) { xy[2 * j] = xy[2 * i]; xy[2 * j + 1] = xy[2 * i + 1]; h.c[j] = h.c[i]; j++; }
+    before = brk;
+  }
+  h.n = j; h.lev = -1; h.done = 0;
+}
+function hHistCount() { let all = 0; for (const a of hWorld().ants) if (a.view && a.view.hist) all += a.view.hist.n; return all; }
+function hHistThinStart() {
+  hThin = { level: hHistLevel, list: [], i: 0 };
+  for (const a of hWorld().ants) if (a.view && a.view.hist && a.view.hist.n) hThin.list.push(a.view.hist);
+}
+// Each frame while Paths or Meetings is on: is the record too long, and if a pass is under way, a little more of it.
+// A pass that leaves the record more than H_HIST_ROOM full has freed too little, so the next looser fit begins at once.
+// ms: how long to work for. The checks pass Infinity, to see whole passes, and a smaller `max`, to see them at all.
+function hHistTidy(ms, max = H_HIST_MAX) {
+  if (!hThin) { if (hHistN <= max) return; hHistThinStart(); }
+  const t0 = performance.now();
+  for (;;) {
+    const p = hThin;
+    while (p.i < p.list.length) { const h = p.list[p.i++], n = h.n; hHistThinOne(h, p.level); hHistN -= n - h.n; if (performance.now() - t0 > ms) return; }
+    hThin = null; hHistN = hHistCount();
+    if (hHistN <= H_HIST_ROOM * max || hHistLevel >= H_HIST_LOOSER.length) return;
+    hHistLevel++; hHistThinStart();
+  }
+}
+function hHistClear() {
+  for (const a of hWorld().ants) if (a.view) { a.view.hist = null; a.view.wx = undefined; }
+  hHistN = 0; hHistLevel = 0; hThin = null; hWin = hWinNext = null;
+}
+// one ant's path, drawn on a window. Pieces that lie wholly to one side of it are passed over.
+function hHistDraw(b, h) {
+  const g = b.g, xy = h.xy, k = b.k, ox = b.x0, oy = b.y0, R = b.cw + 4, B = b.ch + 4, meet = b.meet;
+  const n1 = h.n + (h.has ? 1 : 0), n = n1 + (h.out ? 1 : 0);        // then the place it has walked straight to, then where it is now
+  let cur = -1, open = false, pen = false, at = false, lx = 0, ly = 0, lo = 0;
+  if (!meet) { g.strokeStyle = antColor(h.id); g.beginPath(); open = true; }
+  for (let i = 0; i < n; i++) {
+    const x = i < h.n ? xy[2 * i] : i < n1 ? h.px : h.ax;
+    if (x !== x) { pen = false; at = false; continue; }
+    const y = i < h.n ? xy[2 * i + 1] : i < n1 ? h.py : h.ay, X = (x - ox) * k, Y = (oy - y) * k;
+    const o = (X < -4 ? 1 : X > R ? 2 : 0) | (Y < -4 ? 4 : Y > B ? 8 : 0);
+    if (pen && !(o & lo)) {
+      if (meet) { const c = i < h.n ? h.c[i] : i < n1 ? h.pc : h.ac; if (c !== cur) { if (open) g.stroke(); cur = c; g.strokeStyle = meetColor((c + 0.5) / 64); g.beginPath(); open = true; at = false; } }
+      if (!at) g.moveTo(lx, ly);
+      g.lineTo(X, Y); at = true;
+    } else at = false;
+    pen = true; lx = X; ly = Y; lo = o;
+  }
+  if (open) g.stroke();
+}
+// the window that would suit the camera as it is now
+function hWinPlan() {
+  const c = colony, k = hK(), s = Math.max(0.5, Math.min(DPR, Math.sqrt(H_WIN_AREA / (4 * c.W * c.H))));
+  return { z: hCam.z, k: k * s, s, x0: hCam.x - c.W / k, y0: hCam.y + c.H / k, mw: 2 * c.W / k, mh: 2 * c.H / k, cw: Math.round(2 * c.W * s), ch: Math.round(2 * c.H * s), meet: meetOn };
+}
+// does a window serve the camera as it is: the same colors, nearly the same closeness, and the picture inside it
+// with `edge` of a picture to spare on every side (the ground's own edge is as good as a spare)
+function hWinGood(b, edge) {
+  if (!b || b.meet !== meetOn || Math.abs(Math.log(hCam.z / b.z)) > H_WIN_ZOOM) return false;
+  const c = colony, k = hK(), vw = c.W / k, vh = c.H / k, l = hCam.x - vw / 2, t = hCam.y + vh / 2, ex = edge * vw, ey = edge * vh;
+  return hWinInside(b, l - ex, t + ey, l + vw + ex, t - vh - ey);
+}
+function hWinInside(b, l, t, r, bt) {
+  const w = colony.world, hw = w.w / 2, hh = w.h / 2, tiny = 1e-6;
+  return Math.max(l, -hw) >= b.x0 - tiny && Math.min(r, hw) <= b.x0 + b.mw + tiny && Math.min(t, hh) <= b.y0 + tiny && Math.max(bt, -hh) >= b.y0 - b.mh - tiny;
+}
+function hWinStart() {
+  const b = hWinPlan(); b.cv = document.createElement("canvas"); b.cv.width = b.cw; b.cv.height = b.ch; b.g = b.cv.getContext("2d");
+  b.g.lineWidth = Math.max(1.3, Math.min(3, 0.0012 * hK())) * b.s; b.g.lineCap = b.g.lineJoin = "round";
+  b.list = []; b.i = 0; for (const a of hWorld().ants) if (a.view && a.view.hist && a.view.hist.n) b.list.push(a.view.hist);
+  hWinNext = b;
+}
+function hWinWork(ms) {            // draw the next window for a few thousandths of a second; true when it has taken its place
+  const b = hWinNext; if (!b) return false;
+  const t0 = performance.now();
+  while (b.i < b.list.length) { hHistDraw(b, b.list[b.i++]); if (performance.now() - t0 > ms) return false; }
+  b.list = null; hWin = b; hWinNext = null; return true;
+}
+// each frame, close up: see whether another window is wanted, and get on with drawing it
+function hWinFrame(now) {
+  const cam = hCam.z + ":" + hCam.x + ":" + hCam.y; if (cam !== hWinCam) { hWinCam = cam; hWinStill = now; }
+  if (hWinNext && !hWinGood(hWinNext, 0)) hWinNext = null;            // the camera has left what was being drawn
+  if (!hWinNext) {
+    const serves = hWinGood(hWin, 0), sameZoom = hWin && hWin.meet === meetOn && Math.abs(Math.log(hCam.z / hWin.z)) <= H_WIN_ZOOM;
+    // none yet, or the camera has moved out of it: at once. Brought closer or taken back: when the wheel has stopped.
+    if (!serves ? (!hWin || sameZoom || now - hWinStill > 120) : !hWinGood(hWin, H_WIN_EDGE)) hWinStart();
+  }
+  hWinWork(H_WIN_MS);
+}
+function hWinPaint(g) {            // false if there is no window near enough to the camera to be worth showing
+  const b = hWin; if (!b || b.meet !== meetOn) return false;
+  const r = hCam.z / b.z; if (r > 2.5 || r < 0.4) return false;
+  const s = hK() / b.k; g.drawImage(b.cv, hX(b.x0), hY(b.y0), b.cw * s, b.ch * s); return true;
+}
+// a step an ant has just taken, onto the window and onto the one being drawn
+function hWinStep(v, a, c) {
+  if (!hWin && !hWinNext) { v.wx = a.x; v.wy = a.y; return; }
+  if (v.wx === undefined) { v.wx = a.x; v.wy = a.y; return; }
+  const d = Math.hypot(a.x - v.wx, a.y - v.wy);
+  if (d > H_HIST_JUMP) { v.wx = a.x; v.wy = a.y; return; }
+  if (d * Math.max(hWin ? hWin.k : 0, hWinNext ? hWinNext.k : 0) < 1) return;
+  for (let i = 0; i < 2; i++) {
+    const b = i ? hWinNext : hWin; if (!b) continue;
+    b.g.strokeStyle = b.meet ? meetColor((c + 0.5) / 64) : antColor(a.id);
+    b.g.beginPath(); b.g.moveTo((v.wx - b.x0) * b.k, (b.y0 - v.wy) * b.k); b.g.lineTo((a.x - b.x0) * b.k, (b.y0 - a.y) * b.k); b.g.stroke();
+  }
+  v.wx = a.x; v.wy = a.y;
+}
 function hLifeSays() {
-  const words = (meetOn || pathsOn) && hTailsShare() > 0.5 ? H_TAILS_SAYS : hAntLen() * hK() < 3 ? "Ants are specks from here. Come closer." : "";
+  const words = hAntLen() * hK() < 3 ? "Ants are specks from here. Come closer." : "";
   if ($("lf-says").textContent !== words) $("lf-says").textContent = words;
 }
 

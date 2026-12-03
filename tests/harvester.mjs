@@ -900,8 +900,26 @@ test("the sizes the life-size view is drawn by are in the table with where they 
   until(plain, 8.5); until(odd, 8.5);
   assert(odd.p.antLength === 0.03 && plain.tally.departures > 100 && plain.tally.departures === odd.tally.departures && plain.delivered === odd.delivered && plain.ants.every((a, i) => a.x === odd.ants[i].x && a.y === odd.ants[i].y), "a colony drawn with other sizes should be the same colony");
   const n = { m: FACTS.filter(q => q.grade === "measured").length, d: FACTS.filter(q => q.grade === "derived").length, u: FACTS.filter(q => q.grade === "unchecked").length };
-  assert(FACTS.length === 166 && n.m === 70 && n.d === 31 && n.u === 65, "the table: " + JSON.stringify(n));
+  assert(FACTS.length === 167 && n.m === 70 && n.d === 31 && n.u === 66, "the table: " + JSON.stringify(n));
   return `${FACTS.length} facts: ${n.m} measured, ${n.d} worked out, ${n.u} guesses; ${plain.tally.departures} departures by half past eight whatever the sizes`;
+});
+
+test("the heap of seeds to go down grows with each seed brought in and halves each hour after, and nothing the ants do depends on it", () => {
+  const f = FACTS.find(q => q.id === "seedsDownHalf");
+  assert(f && f.grade === "unchecked" && f.value === 3600 && /A guess/.test(f.says) && /grows by one with each seed brought in and shrinks by half each hour, which is a guess/.test(FACTS.find(q => q.id === "seedsDown").says), "the time is in the table as a guess, and the older fact says what the picture now does");
+  const w = new World(SEEDS[0]), slow = new World(SEEDS[0], { seedsDownHalf: 36000 });
+  assert(w.seedsWaiting() === 0, "nothing waits before the first seed");
+  const at = {};
+  for (const h of [7, 9, 11]) { until(w, h); until(slow, h); at[h] = { waiting: w.seedsWaiting(), home: w.delivered }; }
+  assert(at[7].waiting > 5 && at[7].waiting < at[7].home && at[9].waiting > at[7].waiting && at[9].waiting < at[9].home * 0.8, "it should grow through the morning, and always be fewer than have come in: " + JSON.stringify(at));
+  assert(slow.seedsWaiting() > w.seedsWaiting() * 1.3 && slow.delivered === w.delivered && slow.tally.departures === w.tally.departures && slow.pantry === w.pantry && slow.ants.every((a, i) => a.x === w.ants[i].x && a.y === w.ants[i].y), "a slower heap is a bigger heap over the same colony: " + JSON.stringify([slow.seedsWaiting(), w.seedsWaiting(), slow.delivered, w.delivered]));
+  // an hour with no seed coming in halves it: by early afternoon the heat has every forager in
+  until(w, 15); const quiet = w.delivered, a = w.seedsWaiting(); until(w, 16); const b = w.seedsWaiting();
+  assert(w.delivered === quiet && a > 1 && Math.abs(b / a - 0.5) < 1e-9, "with nothing coming in, an hour should halve it: " + JSON.stringify([quiet, w.delivered, a, b]));
+  // and a day run by the rate rule, with no ant walked, fills it too
+  const d = new World(SEEDS[1]); for (let i = 0; i < 24 * 60; i++) d.stepColony(60); const after = d.seedsWaiting();
+  assert(d.delivered > 100 && after >= 0 && after < d.delivered, "a day by the rate rule: " + JSON.stringify([d.delivered, after]));
+  return `${Math.round(at[7].waiting)} seeds waiting at seven of ${at[7].home} brought in, ${Math.round(at[9].waiting)} of ${at[9].home} at nine, ${Math.round(at[11].waiting)} of ${at[11].home} at eleven; ${a.toFixed(1)} at three in the afternoon and ${b.toFixed(1)} an hour later`;
 });
 
 const failed = results.filter(r => !r).length;
