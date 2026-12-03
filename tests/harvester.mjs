@@ -846,7 +846,7 @@ test("FACTS: every setting says where it comes from, or says it is unchecked", (
     assert(typeof f.says === "string" && f.says.length > 15, `${f.id} needs a sentence`);
     for (const s of f.sources || []) assert(SOURCES[s] && /^https?:\/\//.test(SOURCES[s].link) && /\d{4}/.test(SOURCES[s].cite), `${f.id}: source ${s}`);
     if (f.grade !== "unchecked") assert(f.sources && f.sources.length, `${f.id} is ${f.grade} but names no source`);
-    if (f.lab) assert(f.set && f.lab.name && f.lab.short && f.lab.values && (f.lab.options ? f.lab.options.includes(f.value) : f.lab.min < f.lab.max && f.value >= f.lab.min && f.value <= f.lab.max), `${f.id}: lab range`);
+    if (f.lab) assert(f.set && f.lab.name && f.lab.short && f.lab.values && (f.lab.options ? f.lab.options.includes(f.value) : f.lab.min < f.lab.max && f.value * (f.lab.times || 1) >= f.lab.min && f.value * (f.lab.times || 1) <= f.lab.max), `${f.id}: lab range`);
   }
   const w = new World(1);
   for (const f of FACTS) if (f.set) assert(w.p[f.id] === f.value, `${f.id}: the engine should take its default from the table`);

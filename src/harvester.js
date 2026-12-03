@@ -120,8 +120,8 @@ const Harvester = (() => {
     { id: "dryDays", value: true, unit: "", grade: M, says: "Colonies differ in what they do on dry days, year after year. Of 93 colonies, 38% cut foraging by at least a fifth on the driest days compared with the dampest, and 24% never or rarely did. On two dry days, colonies that had founded daughter colonies were mostly foraging at a low rate, and colonies that had founded none were more often not foraging at all.", sources: ["gordon2023", "gordonRestraint2013"] },
 
     // ---- settings the engine uses ----
-    { id: "foragers", value: 120, unit: "ants", grade: D, set: true, lab: { min: 20, max: 160, whole: true, name: "Foragers at the start, counted in fives (120 means 600 real foragers)", short: "Foragers", values: "30, 60, 120, 160" },
-      says: "Each forager on the screen stands for five real ones: about 120 stand in for about 600.", sources: ["schafer2006"] },
+    { id: "foragers", value: 120, unit: "ants", grade: D, set: true, lab: { times: 5, min: 100, max: 800, whole: true, name: "Foragers at the start", short: "Foragers", values: "150, 300, 600, 800" },
+      says: "About 600 foragers. The engine counts them in fives, as 120: with one ant drawn for five, 120 are drawn, and with every ant shown, all 600.", sources: ["schafer2006"] },
     { id: "standIn", value: 5, unit: "real ants per ant shown", grade: D, set: true, lab: { min: 1, max: 5, whole: true, name: "Real ants that each ant shown stands for (1 = every ant is shown)", short: "Real ants per ant shown", values: "5, 1" },
       says: "How many real ants one ant on the screen stands for. At 5, about 140 ants are shown; at 1, about 700, one for each of the ants that work outside. Every count on this page that was set for the smaller colony (foragers, patrollers, loads of soil, how many extra workers) is scaled up to match. When an ant shown comes into the nest, the others it stands for are taken to follow it in over the next little while, unseen, so that a waiting ant has its meetings one at a time, as in a real colony.", sources: ["schafer2006"] },
     { id: "leaveRule", value: "meetings", unit: "", grade: U, set: true, lab: { options: ["meetings", "rate"], name: "What sends a waiting forager out", short: "What sends a forager out", values: "meetings, rate" },
@@ -132,8 +132,8 @@ const Harvester = (() => {
       says: "Walking speed, about 3 cm a second. This is arithmetic, not a measurement: a 10.7 m round trip in the 44% of 13.1 minutes not spent searching.", sources: ["beverly2009"] },
     { id: "siteMean", value: 5.4, unit: "m", grade: M, set: true, says: "A trip ends 5.4 m from the nest on average (1.4 to 13 m). The ground shown is about 12 m across, so trips here are a little shorter.", sources: ["beverly2009"] },
     { id: "siteMin", value: 1.4, unit: "m", grade: M, set: true, says: "The nearest a followed trip ended to the nest.", sources: ["beverly2009"] },
-    { id: "seedDensity", value: 5, unit: "seeds per square meter", grade: D, set: true, lab: { min: 0.3, max: 10, name: "Seeds on the ground (per square meter)", short: "Seeds per square meter", values: "1.25, 2.5, 5, 10" },
-      says: "How thickly seeds lie. Fitted, not measured: set so that a search takes about as long as the measured 56% of a 13-minute trip.", sources: ["beverly2009"] },
+    { id: "seedDensity", value: 5, unit: "seeds per square meter", grade: D, set: true, lab: { times: 5, min: 2.5, max: 50, step: 0.5, name: "Seeds on the ground (per square meter)", short: "Seeds per square meter", values: "6.25, 12.5, 25, 50" },
+      says: "How thickly seeds lie: 25 to the square meter, drawn as 5, since a seed drawn stands for five. Fitted, not measured: set so that a search takes about as long as the measured 56% of a 13-minute trip.", sources: ["beverly2009"] },
     { id: "seedSense", value: 0.02, unit: "m", grade: U, set: true, says: "How close an ant must come to notice a seed." },
     { id: "searchRadius", value: 0.25, unit: "m", grade: U, set: true, says: "A forager starts its search within this distance of the place it was heading for." },
     { id: "searchTurn", value: 0.9, unit: "rad/√s", grade: U, set: true, says: "How much a searching forager twists and turns." },
@@ -244,7 +244,7 @@ const Harvester = (() => {
     { id: "trailHalfLife", value: 600, unit: "s", grade: U, set: true, says: "How fast a pile's scent trail fades by half." },
     { id: "seedsDownHalf", value: 3600, unit: "s", grade: U, set: true, says: "Half of the seeds waiting beside the entrance chamber are taken below in this time. A guess, for the picture of the nest only: nothing the ants do depends on it, and the ants that carry seeds down are not on the page." },
     // pantry, eggs and hunger, carried over from the first engine and stretched to days
-    { id: "eatPerAntPerDay", value: 8, unit: "seeds", grade: U, set: true, lab: { min: 0, max: 30, name: "Seeds eaten a day, for each ant shown", short: "Seeds eaten a day per ant", values: "4, 8, 16, 24" },
+    { id: "eatPerAntPerDay", value: 8, unit: "seeds", grade: U, set: true, lab: { min: 0, max: 30, name: "Seeds eaten a day, for each ant", short: "Seeds eaten a day per ant", values: "4, 8, 16, 24" },
       says: "How much the colony eats. Not found yet: set so that a good morning's foraging more than feeds the colony. It waits for the brood fact sheet." },
     { id: "storeDays", value: 300, unit: "days", grade: D, set: true, says: "The pantry holds about ten months of food, because the seed store lasts at least 9 to 12 months.", sources: ["gordon2025"] },
     { id: "pantryStart", value: 0.7, unit: "share", grade: U, set: true, says: "How full the pantry is at the start." },
@@ -727,7 +727,7 @@ const Harvester = (() => {
       if (p.holdFor > 0) {
         const t1 = p.holdAt + p.holdFor * 60;
         if (d.hold === 0 && c >= p.holdAt && c < t1) { d.hold = 1; this.holdReturns = true; this.note("Someone has begun collecting my foragers as they come home."); }
-        else if (d.hold === 1 && c >= t1) { d.hold = 2; this.holdReturns = false; d.boxed = this.held.length; this.note(`The collecting has stopped. ${d.boxed} of my foragers are in a box.`); }
+        else if (d.hold === 1 && c >= t1) { d.hold = 2; this.holdReturns = false; d.boxed = this.held.length; this.note(`The collecting has stopped. ${d.boxed * p.standIn} of my foragers are in a box.`); }
         else if (d.hold === 2 && c >= Math.max(p.holdBack, t1 + p.holdRest)) { d.hold = 3; this.releaseHeld(); this.note("The collected foragers have been put back by my nest."); }
       }
       if (p.beadGap > 0 && this.clockKind === "ant") while (d.beads < p.beadCount && c >= p.sunrise + p.beadAt + d.beads * p.beadGap) {
@@ -1489,8 +1489,9 @@ const Harvester = (() => {
     }
     piles() {
       const by = new Map();
-      for (const s of this.seeds) if (s.pile > 0) { const q = by.get(s.pile) || { n: 0, x: 0, y: 0 }; q.n++; q.x += s.x; q.y += s.y; by.set(s.pile, q); }
-      return [...by.values()].map(q => ({ n: q.n, x: q.x / q.n, y: q.y / q.n }));
+      for (const s of this.seeds) if (s.pile > 0) { const q = by.get(s.pile) || { n: 0, x: 0, y: 0, left: 0 }; q.n++; q.x += s.x; q.y += s.y; q.left += s.left || 1; by.set(s.pile, q); }
+      // n: seeds drawn. real: real seeds still in the pile (an ant takes as many at a time as it stands for)
+      return [...by.values()].map(q => ({ n: q.n, real: q.left * this.p.standIn, x: q.x / q.n, y: q.y / q.n }));
     }
     scatter(x, y, r = 1.2) {
       for (let j = 0; j < this.sh; j++) for (let i = 0; i < this.sw; i++)

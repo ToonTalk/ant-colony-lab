@@ -441,6 +441,7 @@ table.mini th { position: sticky; top: 0; background: var(--burrow); font-weight
           <span class="pill" id="pill-temp">ground <b id="h-temp"></b></span>
           <span class="pill" id="h-phase"></span>
           <button class="night-btn" id="h-night" type="button" style="display:none">Skip to sunrise</button>
+          <span class="pill" id="h-each" style="display:none"></span>
         </div>
         <div class="hud-row" id="hud-clock" role="group" aria-label="The clock">
           <button class="hud-btn" id="hb-pause" type="button">Pause</button>
@@ -1559,18 +1560,19 @@ function render() {
     drawSpider(g, spiderImg, pointer.x, pointer.y, 90, 0, spiderScale(), 0.4);
   }
   drawSnout(g);
-  document.getElementById("hud-carry").textContent = carrying;
-  document.getElementById("hud-ants").textContent = colony.ants.length;
+  const each = realEach();          // harvester ants are counted in real ants and real seeds
+  document.getElementById("hud-carry").textContent = carrying * each;
+  document.getElementById("hud-ants").textContent = colony.ants.length * each;
   showPopulation();
   const hu = hunger(), bar = document.getElementById("hud-pantry");
   bar.style.width = Math.round(hu.f * 100) + "%";
   bar.classList.toggle("low", hu.f < 0.15);
   document.getElementById("hud-hunger").textContent = hu.word;
-  $("hud-born").textContent = colony.tally.born;
-  $("hud-starved").textContent = colony.tally.starved;
-  $("hud-eat-you").textContent = colony.youEaten;
-  $("hud-eat-spider").textContent = colony.spiderEaten;
-  $("hud-wished").textContent = colony.tally.wished;
+  $("hud-born").textContent = colony.tally.born * each;
+  $("hud-starved").textContent = colony.tally.starved * each;
+  $("hud-eat-you").textContent = colony.youEaten * each;
+  $("hud-eat-spider").textContent = colony.spiderEaten * each;
+  $("hud-wished").textContent = colony.tally.wished * each;
   $("pill-wished").style.display = colony.tally.wished ? "" : "none";
   if (showDebug) {
     g.font = "10px JetBrains Mono, monospace"; g.lineWidth = 1.5;
@@ -1843,19 +1845,23 @@ let sliderHeld = false, sliderUntil = 0;
 $("n-ants").oninput = e => {
   const want = +e.target.value;
   colony.wantBorn = Math.max(0, want - colony.ants.length); colony.wantGone = Math.max(0, colony.ants.length - want);
-  $("o-ants").textContent = want; sliderUntil = performance.now() + 1500;
+  $("o-ants").textContent = want * realEach(); sliderUntil = performance.now() + 1500;
 };
 $("n-ants").addEventListener("pointerdown", () => { sliderHeld = true; });
 addEventListener("pointerup", () => { if (sliderHeld) { sliderHeld = false; sliderUntil = performance.now() + 1500; } });
 $("n-ants").addEventListener("change", () => {
-  const n = +$("n-ants").value, d = n - colony.ants.length;
+  const n = +$("n-ants").value, d = (n - colony.ants.length) * realEach();
   if (d) note(d > 0 ? `The Anteater called for ${d} more ants, and they're hatching from the nest.` : `The Anteater wished away ${-d} of my ants, and they died where they stood.`);
 });
+// Harvester ants are counted in real ants and real seeds everywhere on the page. When one ant is drawn for five, what
+// an ant drawn is, does or carries is counted five times. (Ken, 3 December 2026: the lab had each count twice, as
+// shown and "in real", exactly five times apart.) The playground's ants are counted as they are.
+function realEach() { return colony.kind === "harvester" ? colony.world.p.standIn : 1; }
 function showPopulation() {
   if (sliderHeld || performance.now() < sliderUntil || colony.wantBorn || colony.wantGone) return;
   const most = colony.kind === "harvester" ? colony.world.n(colony.world.p.maxAnts) : MAX_ANTS;      // a larger colony needs a longer slider
   if (+$("n-ants").max !== most) $("n-ants").max = most;
-  $("n-ants").value = colony.ants.length; $("o-ants").textContent = colony.ants.length;
+  $("n-ants").value = colony.ants.length; $("o-ants").textContent = colony.ants.length * realEach();
 }
 $("n-time").oninput = e => { timeMul = +e.target.value; $("o-time").textContent = timeMul.toFixed(2).replace(/0$/, "") + "×"; showClock(); };
 $("n-speed").oninput = e => { colony.speedMul = +e.target.value; $("o-speed").textContent = colony.speedMul.toFixed(2).replace(/0$/, "") + "×"; };
@@ -2847,6 +2853,7 @@ const HOVER = {
   "plea-hear": "Let Aunt Hillary say what she wants",
   "g-toggle": "Open or shut Aunt Hillary's panel, where you can talk with the colony as a whole",
   "plea-x": "Put this message away",
+  "h-each": "To save this computer work, one ant is drawn for every five. Every number here counts real ants and real seeds, so there are five times as many ants as you can see. Every ant can be shown: Colony size, under the picture.",
   "slow-five": "Start a new colony in which each ant shown stands for five real ones: a fifth of the work for this computer",
   "slow-keep": "Go on showing every ant. The page will not ask again on this visit",
   "nest": "The nest cut open, like an ant farm behind glass. The entrance chamber is the small room just under the mound, where foragers wait. The glow round one shows how stirred it is by meeting foragers that come in with seeds; those meetings are what send it out. The ants that work outside rest in the chambers just below. Who is in each room comes from the colony itself; where each ant stands, and how deep the store is drawn, is only for show. Beside the entrance chamber, rubbish waits to go out and seeds wait to go down (how fast the seeds go down is a guess). Rooms with a dashed edge were found in real nests, but this page does not work them out yet: brood carried up under the edge of the mound to warm late in the morning, and the queen with the young.",
@@ -2965,7 +2972,7 @@ let labBusy = false, labStop = false, lab = null;   // lab: the last experiment 
 
 // The lab sets the live colony aside and puts it back afterwards.
 function labSnapshot() { hCamHold(true); return colony; }
-function labRestore(s) { colony = s; hCamHold(false); $("hud-home").textContent = colony.delivered; }
+function labRestore(s) { colony = s; hCamHold(false); $("hud-home").textContent = colony.delivered * realEach(); }
 // a fresh colony for one run: nest in the middle, pantry 70% full, the food in a ring around the nest
 function labSetup(c, seed) {
   colony = makeColony("classic", seed);
@@ -3074,7 +3081,7 @@ function labForm() {
   $("s-mins-box").style.display = harv ? "none" : ""; $("s-hlen-box").style.display = harv ? "" : "none";
   $("s-intro").textContent = LAB_INTRO[labKind]; $("s-grade").innerHTML = LAB_GRADE[labKind];
   $("w-home-label").textContent = harv ? "Seeds" : "Crumbs";
-  $("s-units").textContent = harv ? "Ants and seeds are counted as shown: each stands for five real ones, unless every ant is shown. The two measures \u201ccounted in real\u201d allow for that, so use them to compare colonies shown at different sizes." : "";
+  $("s-units").textContent = harv ? "Every count is in real ants and real seeds. A run walks one ant for every five unless you set \u201cReal ants per ant shown\u201d to 1, and counts each ant walked as five, so its numbers come in fives." : "";
   labChoice(true);
 }
 // choosing the other kind of ants starts the lab afresh
@@ -3277,7 +3284,7 @@ function labMorning(id) {
   if (win) { chip(win.what === "hold" ? "Around the collecting" : "Around the beads", near, () => { labSpan = "near"; labChart(); }); chip("The whole morning", !near, () => { labSpan = "all"; labChart(); }); }
   if (b) bs.forEach((v, i) => chip(`${b.short}: ${v}`, i === labPick, () => { labPick = i; labChart(); }));
   const title = document.createElement("p"); title.className = "viz-title";
-  title.textContent = `${s.name}, in real ants` + (bin > 1 ? ` (averaged over each ${bin} minutes)` : "");
+  title.textContent = s.name + (bin > 1 ? ` (averaged over each ${bin} minutes)` : "");
   box.append(title, picks);
   if (!lines.length) { box.insertAdjacentHTML("beforeend", `<p class="hint">No colony was run with this setting.</p>`); return; }
   // what the experimenter did, for each line: a bar under the times while it lasted, and a tick when the foragers were put back
@@ -3450,13 +3457,13 @@ function watchDraw() {
     if (wcan.width !== px) wcan.width = wcan.height = px;
     wg.setTransform(px / LAB_W, 0, 0, px / LAB_H, 0, 0);
     if (harv) {
-      $("w-carry").textContent = drawColony(wg, watchGround, colony.tc, colony.tx, colony.ti, true);
+      $("w-carry").textContent = drawColony(wg, watchGround, colony.tc, colony.tx, colony.ti, true) * realEach();
       const dark = 1 - hLight(colony.world);
       if (dark > 0) { wg.fillStyle = `rgba(14, 18, 44, ${0.5 * dark})`; wg.fillRect(0, 0, LAB_W, LAB_H); }
     } else $("w-carry").textContent = drawColony(wg, watchGround, watchScent.tc, watchScent.tx, watchScent.ti, true);
   }
-  $("w-ants").textContent = colony.ants.length; $("w-home").textContent = colony.delivered;
-  $("w-pantry").textContent = Math.round(colony.pantry); $("w-starved").textContent = colony.tally.starved;
+  $("w-ants").textContent = colony.ants.length * realEach(); $("w-home").textContent = colony.delivered * realEach();
+  $("w-pantry").textContent = Math.round(colony.pantry); $("w-starved").textContent = colony.tally.starved * realEach();
   const secs = w.done / 30, day = harv ? `day ${colony.world.dayShown}` : "";
   if (!w.seeking) $("w-time").value = Math.floor(w.done / w.rate);
   $("w-clock").textContent = harv ? (w.seeking ? "Jumping…" : `${day}, ${colony.world.clockText()}`) : w.seeking ? "Jumping to " + clock(w.want / 30) + "…" : `${clock(secs)} of ${clock(w.total / 30)}`;

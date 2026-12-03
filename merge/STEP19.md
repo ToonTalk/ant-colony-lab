@@ -72,6 +72,21 @@ Ken, with four pictures: "with paths and life size the trails disappear after a 
 - **Checks:** page 57 (the Life size check and the Labels check rewritten for kept paths, the three-views check now reads the seeds room), engine 46 (one new, for the heap).
 - **Not checked:** a phone, where 4 million places may be too many; Save paths still saves the map's sheet; the path of an ant that has died is not kept.
 
+## After: 3 December, real counts everywhere
+
+Ken: "since the graphs and stats about seeds differ exactly by 5x between seeds brought home and counted in real seeds it seems we should only display and measure "real seeds". Or is there a good reason to have both? Same with ants and real ants". There was no good reason, and he said: "Yes, everywhere".
+
+- **The rule.** Every number the page shows or measures counts real ants, real seeds and real loads. With one ant drawn for five, what an ant drawn did is counted five times, so those numbers come in fives. One function on the page, `realEach()`, gives the 5 or the 1 (`world.p.standIn`).
+- **Where it changed.** The readouts over the picture (ants, seeds carried, seeds home, born, starved, eaten, wished); the Ants slider's number (the slider itself still moves in ants drawn); the names on the map ("25 foragers"); the nest picture's words and its label for screen readers; the seeds to go down; the notes in the story (seeds scattered, ants added, foragers in a box); what Aunt Hillary is told she feels; the lab's replay panel.
+- **A note that says so.** With one ant for five, a pill in the readouts and a line on the nest picture read "each ant drawn stands for 5" ("1 ant drawn for 5" on a narrow nest picture). With every ant shown there is no note.
+- **Settings.** Two are given in real numbers where the engine counts in fives, through a `times: 5` on the fact's `lab` entry: foragers at the start (100 to 800, 600 to begin with; engine 120) and seeds on the ground per square meter (2.5 to 50, 25 to begin with; engine 5, since a seed drawn stands for five). `hSet`, the settings panel and the lab's form multiply and divide. The engine's own numbers are unchanged, so nothing the ants do is different.
+- **The lab.** The two doubled measures ("counted in real seeds", "counted in real ants") are gone. The other six that count ants, seeds or loads are multiplied by the stand-in: seeds home, trips, most out at once, ants at the end, starved, rubbish, ants that changed task, foragers collected. Averages, minutes and the pantry were already real. The starters that named seeds or foragers give real values (seeds 6.25, 12.5, 25, 50; foragers 100, 200, 400, 600), and the rules text given to an AI helper says every number counts real ants and seeds.
+- **Left as it was.** The facts list still words some numbers as drawn ("12 here stand for about 60"); "meetings in the last minute" on the nest picture is as counted; the playground's ants, where an ant is an ant.
+- **Guides and README:** the numbers that were as drawn are now real (60 nest maintenance workers, 30 patrollers, 200 pieces of debris, about 2,270 seeds an hour, 65 to 150 foragers collected of 600), and say "drawn" where they mean ants on the picture. The figures are the old ones times five, not runs made again.
+- **Checks:** page 57, eleven rewritten for real counts and one extended (the note, the readouts and the slider at both scales); engine 46, one changed (a setting's range is tested in the numbers the form shows).
+- **Mind:** a table of results downloaded from the lab before today counts ants and seeds as drawn. It can be set beside a new one only after multiplying its counts by five (and its seeds per square meter and foragers too).
+- **Not checked:** the note's place on a real phone; the guides' figures were multiplied, not run again.
+
 ## Not checked
 
 - **Nothing on a real phone or tablet.** Two fingers, the pinch and the bar were checked with made-up events in headless Chrome at a phone's width.
