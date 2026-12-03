@@ -56,4 +56,4 @@ Sizes, before drawing a nest to scale. Added to `FACTS-tasks.md` under "Sizes, f
 - **A computer that is really slow.** The check feeds the offer slow pictures. In headless Chrome on Ken's machine the view drew 36 to 58 pictures a second, which says little about anyone else's.
 - **Be an ant entered from Life size**, beyond that it opens and comes back. **The Science lab's replay** begun from Life size, beyond the camera being held.
 - **The entrance quote**, which I did not read in full myself (above).
-- The page of prompts still ends at prompt 119.
+- The page of prompts still ended at prompt 119. (Brought up to prompt 135 on 3 December.)
