@@ -1,6 +1,6 @@
 # Ant Colony Lab
 
-**Live:** https://toontalk.github.io/ant-colony-lab/ · **How it was made:** https://toontalk.github.io/ant-colony-lab/making-of.html · **Every prompt:** https://toontalk.github.io/ant-colony-lab/prompts.html · **Guides:** [for students](https://toontalk.github.io/ant-colony-lab/student-guide.html) and [for teachers](https://toontalk.github.io/ant-colony-lab/teacher-guide.html), tying each feature to the paper it comes from · **Ken Kahn's post about it:** https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing
+**Live:** https://toontalk.github.io/ant-colony-lab/ · **How it was made:** https://toontalk.github.io/ant-colony-lab/making-of.html · **Every prompt:** https://toontalk.github.io/ant-colony-lab/prompts.html · **Guides:** [for students](https://toontalk.github.io/ant-colony-lab/student-guide.html), in two parts (the Playground, for younger students or a short visit, and the harvester ants), and [for teachers](https://toontalk.github.io/ant-colony-lab/teacher-guide.html), in the same two parts, tying each harvester ant feature to the paper it comes from · **Ken Kahn's post about it:** https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing
 
 Ant Colony Lab grew out of [Ant Playground](https://toontalk.github.io/ant-playground/), which stays as it was. This release adds red harvester ants that follow what field studies have found, a lab for running experiments on them, a way to go down among them in 3D, and two guides.
 

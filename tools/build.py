@@ -32,7 +32,7 @@ assert src.count('"%%EDITION%%"') == 1
 art = src.replace('"%%EDITION%%"', '"artifact"')
 for name in ("student-guide.html", "teacher-guide.html", "making-of.html", "prompts.html"):      # the artifact has no folder beside it
     assert ('href="%s"' % name) in art, name
-    art = art.replace('href="%s"' % name, 'href="https://toontalk.github.io/ant-colony-lab/%s"' % name)
+    art = art.replace('href="%s' % name, 'href="https://toontalk.github.io/ant-colony-lab/%s' % name)    # also a link to a part, such as #playground
 (root / "ant-colony-lab.html").write_text(art, encoding="utf-8", newline="\n")     # LF on every machine
 print("wrote ant-colony-lab.html", len(art) // 1024, "KB")
 

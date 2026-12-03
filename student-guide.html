@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ant Colony Lab: Student Guide</title>
-<meta name="description" content="A student's guide to the harvester ants in Ant Colony Lab: what you can try on the page, what scientists found about real ants, which paper says so, and how sure it is.">
+<meta name="description" content="A student's guide to Ant Colony Lab in two parts: the Playground, for younger students or a short visit, and the harvester ants, with what scientists found about real ants, which paper says so, and how sure it is.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='15.5' rx='4.2' ry='5.5' fill='%232a1a10'/%3E%3Ccircle cx='16' cy='8.6' r='2.8' fill='%23a8431c'/%3E%3Ccircle cx='16' cy='3.8' r='2.6' fill='%23a8431c'/%3E%3Cpath d='M2.5 20.5 16 24l13.5-3.5v8L16 32 2.5 28.5z' fill='%23f6f0e4' stroke='%232a1a10' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M16 24v8' stroke='%232a1a10' stroke-width='1.6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,6 +56,28 @@ nav.toc ol { columns: 2; column-gap: 28px; font-size: 16px; }
 @media (max-width: 560px) { nav.toc ol { columns: 1; } }
 .cta { display: inline-block; font-family: var(--display); font-weight: 700; text-decoration: none; background: var(--fg); color: var(--loam); padding: 9px 16px; border-radius: 10px; }
 footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin: 0 0 12px; }
+.part-card { display: block; text-decoration: none; color: var(--fg); background: var(--burrow); border: 1px solid var(--line); border-top: 5px solid var(--amber); border-radius: 14px; padding: 14px 18px 16px; }
+.part-card.two { border-top-color: var(--ant); }
+.part-card:hover, .part-card:focus-visible { border-color: var(--fg); outline: none; }
+.part-card .n, .part-head .n { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); display: block; }
+.part-card b { display: block; font-family: var(--display); font-size: 24px; line-height: 1.15; margin: 4px 0 6px; }
+.part-card span.who { display: block; font-size: 15.5px; color: var(--muted); line-height: 1.45; }
+.part-head { margin: 72px 0 8px; padding-top: 22px; border-top: 3px solid var(--fg); }
+.part-head h2 { font-size: clamp(30px, 5vw, 44px); margin: 4px 0 12px; }
+.part-head h2 em { font-style: normal; color: var(--ant); }
+.task { background: var(--burrow); border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 12px; padding: 12px 18px 4px; margin: 18px 0; }
+.task h3 { font-family: var(--display); font-size: 21px; margin: 0 0 6px; }
+.task h3 .k { display: inline-block; min-width: 30px; height: 30px; line-height: 30px; text-align: center; border-radius: 50%; background: var(--amber); color: var(--burrow); font-size: 16px; margin-right: 8px; vertical-align: 2px; }
+.task .think { border-top: 1px dashed var(--line); padding-top: 8px; }
+.task .think::before { content: "Think about it"; display: block; font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 2px; }
+.real { list-style: none; padding: 0; }
+.real li { margin: 10px 0; }
+.r { display: inline-block; font-family: var(--mono); font-size: 11px; line-height: 1.5; text-transform: uppercase; letter-spacing: .05em; padding: 0 7px; border-radius: 999px; border: 1.5px solid; margin-right: 4px; vertical-align: 1px; }
+.r.yes { color: var(--fg); border-color: var(--fg); }
+.r.no { color: var(--ant); border-color: var(--ant); border-style: dashed; }
+.r.slow { color: var(--amber-ink); border-color: var(--amber-ink); }
+.back-top { font-size: 15px; }
 </style>
 </head>
 <body>
@@ -65,16 +87,114 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <span><a href="teacher-guide.html">Teacher guide</a> · <a href="making-of.html">How it was made</a></span>
   </header>
 
-  <p class="kicker">Student guide · the harvester ants</p>
-  <h1>What the ants do, and <em>how we know</em></h1>
-  <p class="lede">Each part of this guide starts with something to try in Ant Colony Lab. Then it says what scientists found out about real ants, which paper says so, and how sure it is.</p>
+  <p class="kicker">Student guide</p>
+  <h1>Ants, and <em>how we know</em></h1>
+  <p class="lede">This guide has two parts. Pick the one that fits you.</p>
+  <div class="parts">
+    <a class="part-card" href="#playground"><span class="n">Part 1</span><b>The Playground</b><span class="who">For younger students, or for a short visit. Made-up ants that you can feed, scare, lead and talk to. Nine things to try.</span></a>
+    <a class="part-card two" href="#harvester"><span class="n">Part 2</span><b>The harvester ants</b><span class="who">For a longer project. Real red harvester ants: what scientists found, which paper says so, and how sure it is. Fourteen questions, and a lab for your own experiments.</span></a>
+  </div>
+
+  <section id="playground" aria-labelledby="pg-title">
+  <div class="part-head">
+    <span class="n">Part 1</span>
+    <h2 id="pg-title">The <em>Playground</em></h2>
+    <p class="lede">Ants you can feed, scare, lead and talk to. Their rules were made up to be simple, so you can see what each rule does.</p>
+  </div>
+
+  <h3>Getting started</h3>
+  <ul>
+    <li>Open <a href="index.html">Ant Colony Lab</a>. <b class="ctl">Playground ants</b> is already chosen.</li>
+    <li>The dark hole with sand around it is the nest. The golden heaps are crumbs.</li>
+    <li>The buttons along the bottom of the picture are your tools: <b class="ctl">Crumb</b>, <b class="ctl">Lead</b>, <b class="ctl">Scatter</b>, <b class="ctl">Anteater</b> and <b class="ctl">Spider</b>. Rest the pointer on any button and it says what it does.</li>
+    <li>You are the Anteater, an old friend of the colony. The whole colony can talk to you. Her name is Aunt Hillary.</li>
+  </ul>
+
+  <div class="task">
+    <h3><span class="k">1</span>Make a trail</h3>
+    <p>Choose <b class="ctl">Crumb</b> and tap the ground far from the nest. Wait and watch.</p>
+    <p class="think">How long before the first ant finds it? What does an ant carrying a crumb leave behind it? (Look for a golden glow.) Why do more and more ants go to the crumbs once one has found them?</p>
+  </div>
+
+  <div class="task">
+    <h3><span class="k">2</span>Break a trail</h3>
+    <p>Choose <b class="ctl">Scatter</b> and tap the middle of a busy trail.</p>
+    <p class="think">What do the ants there do? What happens to the golden glow? How long until the trail is back?</p>
+  </div>
+
+  <div class="task">
+    <h3><span class="k">3</span>Lead the way</h3>
+    <p>Choose <b class="ctl">Lead</b>. Hold down on the ground and drag slowly. The ants nearby follow you.</p>
+    <p class="think">Can you lead a group of ants to a heap of crumbs that nobody has found yet?</p>
+  </div>
+
+  <div class="task">
+    <h3><span class="k">4</span>Feed them, or don't</h3>
+    <p>Every crumb carried home goes into the <b class="ctl">pantry</b>, and every ant eats from it. When there is food to spare, new ants crawl out of the nest: watch <b class="ctl">born</b> go up. Then stop dropping crumbs. Move <b class="ctl">Time</b>, under the picture, to the right to make it happen sooner.</p>
+    <p class="think">What happens to the pantry? To the number of ants? What does Aunt Hillary say? If the colony dies, you can found a new one.</p>
+  </div>
+
+  <div class="task">
+    <h3><span class="k">5</span>Danger!</h3>
+    <p>Choose <b class="ctl">Spider</b> and tap near some ants. Then choose <b class="ctl">Anteater</b> and lick up a few ants yourself. The counts <b class="ctl">eaten by spiders</b> and <b class="ctl">eaten by you</b> keep score. (On a phone, press <b class="ctl">more</b> to see every count.)</p>
+    <p class="think">What do ants do when they see the spider? Does the colony keep going after it has lost some ants?</p>
+  </div>
+
+  <div class="task">
+    <h3><span class="k">6</span>Change the rules</h3>
+    <p>Under the picture, open <b class="ctl">The ants' rules</b>. Guess first, then try it.</p>
+    <ul>
+      <li>Untick <b class="ctl">Ants carrying food leave scent</b>. Can the colony still find food?</li>
+      <li>Make the scent last 60 seconds. Is that better or worse for the ants?</li>
+      <li>Let the ants smell food from 8 ant-lengths away. Do they still need trails?</li>
+    </ul>
+    <p><b class="ctl">Put the rules back</b> starts again.</p>
+  </div>
+
+  <div class="task">
+    <h3><span class="k">7</span>Talk to Aunt Hillary</h3>
+    <p>Press <b class="ctl">Talk with her</b> and ask her something, such as "How do your ants find food?" or "Are you real?". Then open <b class="ctl">What she feels</b>. That is everything she is told about the colony.</p>
+    <p class="think">Does she only say what she was told, or does she make things up?</p>
+    <p>She needs an AI to speak through. If she asks for one, a grown-up can set one up in <b class="ctl">AI settings</b>.</p>
+  </div>
+
+  <div class="task">
+    <h3><span class="k">8</span>Be an ant</h3>
+    <p>Press <b class="ctl">Be an ant</b> at the top of the picture, then tap an ant. Now you see the ground the way an ant does. Press <b class="ctl">Steer it yourself</b> and walk with W and the A and D keys, or the arrow keys, or the arrow buttons.</p>
+    <p class="think">Can you find a crumb, walk into it to pick it up, and carry it to the nest? You leave scent as you go. Do the other ants follow your trail?</p>
+  </div>
+
+  <div class="task">
+    <h3><span class="k">9</span>How is an ant drawn?</h3>
+    <p>At the top of the page, open the <b class="ctl">Sprite lab</b>. Every ant in the colony is the same set of pictures, turned to face where it walks. Turn the ant round and step through its legs.</p>
+    <p class="think">How many pictures does one step take?</p>
+  </div>
+
+  <h3>Real, or made up?</h3>
+  <ul class="real">
+    <li><span class="r yes">Real</span> Many kinds of ants lay a scent trail to food, and the others follow it. Common garden ants start laying a trail only once they have found food (<a class="cite" href="https://doi.org/10.1007/BF01240531" title="Trail laying behaviour during food recruitment in the ant Lasius niger. Insectes Sociaux 39: 59">Beckers et al. 1992</a>).</li>
+    <li><span class="r slow">Real, but much slower</span> On the page a trail fades by half in 11 seconds, so you can watch it change. A real garden ant trail made by many ants helped for most of a day: on a fresh one, 77 ants in 100 walked the right way, and on no trail only 31. After 20 to 24 hours it no longer helped (<a class="cite" href="https://doi.org/10.1007/s00265-008-0657-6" title="Combined use of pheromone trails and visual landmarks by the common garden ant Lasius niger. Behavioral Ecology and Sociobiology 63: 261">Evison et al. 2008</a>).</li>
+    <li><span class="r yes">Real</span> A giant anteater feeds at an ant nest for only a minute or so and then moves on. The ants bite it! (<a class="cite" href="https://animals.sandiegozoo.org/animals/giant-anteater" title="Giant anteater. San Diego Zoo Wildlife Alliance, Animals and Plants">San Diego Zoo</a>)</li>
+    <li><span class="r yes">Real</span> Not all ants use trails. The red harvester ants in Part 2 each search alone and carry home one seed (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3071749" title="Colony variation in the collective regulation of foraging by harvester ants. Behavioral Ecology">Gordon et al. 2011</a>).</li>
+    <li><span class="r no">Made up</span> The spider eats three ants and then leaves. That is a rule for the game.</li>
+    <li><span class="r no">Made up</span> A colony with no food starves in a few minutes. It was made quick so that you can see it happen.</li>
+    <li><span class="r no">Made up</span> Aunt Hillary. She comes from a book, <i>Gödel, Escher, Bach</i> by Douglas Hofstadter (1979). Real ant colonies do not talk. On this page an AI plays her.</li>
+  </ul>
+  <p>Want to know what real ants do, and how scientists found out? Go on to <a href="#harvester">Part 2, the harvester ants</a>.</p>
+  </section>
+
+  <div class="part-head" id="harvester">
+    <span class="n">Part 2</span>
+    <h2>The harvester ants: what they do, and <em>how we know</em></h2>
+    <p class="lede">Each part of this guide starts with something to try in Ant Colony Lab. Then it says what scientists found out about real ants, which paper says so, and how sure it is.</p>
+  </div>
 
   <h2 id="start"><span class="n">Start here</span>Before you begin</h2>
   <ul>
     <li>Open <a href="index.html">Ant Colony Lab</a> and press <b class="ctl">Harvester ants</b> above the colony.</li>
     <li>These are red harvester ants, <i>Pogonomyrmex barbatus</i>. Deborah Gordon and her colleagues have studied the same colonies near Rodeo, New Mexico since 1985.</li>
     <li>A name and a year, such as <a class="cite" href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" title="The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)">Gordon 2002</a>, is a paper or a talk. Click it to read it. The papers were written for other scientists.</li>
-    <li>The other button, <b class="ctl">Playground ants</b>, shows ants whose rules were made up to be simple. None of their numbers is a measurement of real ants. This guide is about the harvester ants.</li>
+    <li>The other button, <b class="ctl">Playground ants</b>, shows ants whose rules were made up to be simple. None of their numbers is a measurement of real ants. They are in <a href="#playground">Part 1</a>.</li>
   </ul>
   <p>The page puts one of three labels on every number it uses. This guide uses the same three, and two more of its own.</p>
   <ul class="key">
@@ -359,7 +479,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
         <li><span class="g m">Measured</span> All of it, in the laboratory. Nobody has filmed this for a whole colony in the entrance chamber of a nest in the field.</li>
         <li><span class="g d">Worked out</span> On the page, two ants outside count as touching when they come within 1.2 centimeters of each other.</li>
         <li><span class="g x">Differs</span> The scientists' picture is of the entrance chamber. The page's Paths picture is of the ground outside, because the page does not work out where each ant stands inside the chamber.</li>
-        <li><span class="g x">Differs</span> Each ant shown stands for five, so an ant here meets fewer others outside than a real one would. With <b class="ctl">Every ant</b> chosen, each ant is one ant.</li>
+        <li><span class="g x">Differs</span> With <b class="ctl">One ant for five</b>, each ant drawn stands for five, so it meets fewer others outside than a real one would. With every ant shown, as the page starts, each ant is one ant.</li>
         <li>The page gives the same kind of pattern: most meetings are in the entrance chamber, and a few ants have far more than the rest. That is a likeness in kind, not a match in numbers.</li>
       </ul>
     </details>

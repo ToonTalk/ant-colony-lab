@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ant Colony Lab: Teacher Guide</title>
-<meta name="description" content="A teacher's guide to the harvester ants in Ant Colony Lab: each feature of the page set beside the field research it follows, with sources, grades of certainty, lesson outlines, Science lab investigations and open questions.">
+<meta name="description" content="A teacher's guide to Ant Colony Lab in two parts: the Playground, for younger students or a single lesson, and the harvester ants, with each feature set beside the field research it follows, grades of certainty, lesson outlines, Science lab investigations and open questions.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='24.5' rx='5' ry='6.5' fill='%232a1a10'/%3E%3Ccircle cx='16' cy='15.8' r='3.3' fill='%23a8431c'/%3E%3Ccircle cx='16' cy='10' r='3.2' fill='%23a8431c'/%3E%3Cpath d='M16 1.5 29 6 16 10.5 3 6z' fill='%232a1a10'/%3E%3Cpath d='M27 6.5v6' stroke='%23b07a12' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -76,6 +76,16 @@ dl.plan dd ul, dl.plan dd ol { margin-bottom: 6px; }
 .refs li { margin: 9px 0; }
 .cta { display: inline-block; font-family: var(--display); font-weight: 700; text-decoration: none; background: var(--fg); color: var(--loam); padding: 9px 16px; border-radius: 10px; }
 footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin: 0 0 12px; }
+.part-card { display: block; text-decoration: none; color: var(--fg); background: var(--burrow); border: 1px solid var(--line); border-top: 5px solid var(--amber); border-radius: 14px; padding: 14px 18px 16px; }
+.part-card.two { border-top-color: var(--ant); }
+.part-card:hover, .part-card:focus-visible { border-color: var(--fg); outline: none; }
+.part-card .n, .part-head .n { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); display: block; }
+.part-card b { display: block; font-family: var(--display); font-size: 24px; line-height: 1.15; margin: 4px 0 6px; }
+.part-card span.who { display: block; font-size: 15.5px; color: var(--muted); line-height: 1.45; }
+.part-head { margin: 72px 0 8px; padding-top: 22px; border-top: 3px solid var(--fg); }
+.part-head h2 { font-size: clamp(30px, 5vw, 44px); margin: 4px 0 12px; }
+.part-head h2 em { font-style: normal; color: var(--ant); }
 </style>
 </head>
 <body>
@@ -85,11 +95,82 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <span><a href="student-guide.html">Student guide</a> · <a href="making-of.html">How it was made</a></span>
   </header>
 
-  <p class="kicker">Teacher guide · the harvester ants</p>
-  <h1>From the page to <em>the papers</em></h1>
-  <p class="lede">This guide sets each harvester ant feature of Ant Colony Lab beside the field research it follows: what was found, which paper says so, and what on the page is measured, worked out, or a guess. It then outlines seven lessons, the Science lab, and the questions that are still open.</p>
+  <p class="kicker">Teacher guide</p>
+  <h1>Teaching with <em>Ant Colony Lab</em></h1>
+  <p class="lede">Ant Colony Lab has two kinds of ants, and this guide has a part for each. The <a href="student-guide.html">student guide</a> is split the same way.</p>
+  <div class="parts">
+    <a class="part-card" href="#playground"><span class="n">Part 1</span><b>The Playground</b><span class="who">For younger students, or a class with one lesson to give it. Made-up ants with simple rules you can change: how a trail forms, what a rule does, and what in a model is real. One lesson, an experiment, and what to head off.</span></a>
+    <a class="part-card two" href="#harvester"><span class="n">Part 2</span><b>The harvester ants</b><span class="who">For a longer unit. Each harvester ant feature beside the field research it follows, with sources and grades of certainty, seven lessons, Science lab investigations and open questions.</span></a>
+  </div>
 
-  <nav class="toc" aria-label="Contents">
+  <section id="playground" aria-labelledby="pg-title">
+  <div class="part-head">
+    <span class="n">Part 1</span>
+    <h2 id="pg-title">The <em>Playground</em></h2>
+    <p class="lede">The Playground ants follow a few rules that were made up to be simple and easy to change. None of their numbers is a measurement of real ants. That is what they are for: students can see what each rule does, because they can change it.</p>
+  </div>
+
+  <h3>What it can teach</h3>
+  <ul>
+    <li><b>A colony can do what no ant plans.</b> An ant carrying a crumb leaves scent; ants that smell scent follow it. Nothing more is needed for a trail to form between the nest and a heap of crumbs, to grow busier while the crumbs last, and to fade when they are gone.</li>
+    <li><b>A rule can be tested by changing it.</b> Under the picture, <b class="ctl">The ants' rules</b> turns the scent off, makes it last longer or spread sideways, and changes how far an ant can smell food. The Science lab does the same over many colonies at once.</li>
+    <li><b>A model is not the thing.</b> Some of what the Playground does is true of real ants, some is true but much faster, and some is made up for the game. Sorting which is which is a lesson in itself.</li>
+  </ul>
+
+  <h3>What students do</h3>
+  <p>Part 1 of the <a href="student-guide.html#playground">student guide</a> gives nine things to try, each with a question to think about: make a trail, break a trail, lead the way, feed the colony or don't, danger (a spider and the Anteater), change the rules, talk to Aunt Hillary, be an ant, and how an ant is drawn. It ends with a short list, "Real, or made up?". Students who want more can go on to Part 2, the harvester ants.</p>
+
+  <section class="lesson" id="pl1">
+    <h3><span class="n">Playground lesson</span>How does a trail happen?</h3>
+    <dl class="plan">
+      <dt>Learning aim</dt>
+      <dd>Students can explain how a trail forms with no ant in charge, predict what changing one rule will do, and say one thing on the page that is real and one that is made up.</dd>
+      <dt>On the page</dt>
+      <dd><ol>
+        <li>Watch first. Drop a heap of crumbs far from the nest with <b class="ctl">Crumb</b> and say nothing. Ask what students see.</li>
+        <li>Break a trail with <b class="ctl">Scatter</b>, and watch it come back (tasks 1 and 2 in the student guide).</li>
+        <li>Guess, then change one rule: untick <b class="ctl">Ants carrying food leave scent</b> in <b class="ctl">The ants' rules</b>. Write the guesses down before anyone tries it (task 6).</li>
+        <li>Ask Aunt Hillary how her ants find food, then open <b class="ctl">What she feels</b> to see everything she is told (task 7). She needs an AI to speak through, set up once in <b class="ctl">AI settings</b>.</li>
+        <li>Finish with "Real, or made up?" from the student guide.</li>
+      </ol></dd>
+      <dt>What to ask</dt>
+      <dd><ul>
+        <li>Which ant decided where the trail goes?</li>
+        <li>Why does a busy trail get busier? What would stop it?</li>
+        <li>With the scent off, the colony still finds some food. How?</li>
+        <li>Does Aunt Hillary know anything her ants don't?</li>
+      </ul></dd>
+      <dt>What the research says</dt>
+      <dd>Common garden ants, <i>Lasius niger</i>, start laying a trail only once a forager has found food, and lay less as more ants are recruited (<a class="cite" href="https://doi.org/10.1007/BF01240531" title="Trail laying behaviour during food recruitment in the ant Lasius niger. Insectes Sociaux 39: 59">Beckers et al. 1992a</a>). Given two paths to the same food, a colony comes to use the shorter: the choice is made by the colony, as trail laying and following amplify small early differences in traffic on the two (<a class="cite" href="https://doi.org/10.1016/S0022-5193(05)80686-1" title="Trails and U-turns in the selection of a path by the ant Lasius niger. Journal of Theoretical Biology 159: 397">Beckers et al. 1992b</a>). A real trail lasts much longer than one on the page: on a fresh trail made by many ants, 77 foragers in 100 walked the right way, against 31 with no trail, and after 20 to 24 hours it no longer helped (<a class="cite" href="https://doi.org/10.1007/s00265-008-0657-6" title="Combined use of pheromone trails and visual landmarks by the common garden ant Lasius niger. Behavioral Ecology and Sociobiology 63: 261">Evison et al. 2008</a>). Not every ant uses trails. Red harvester ants each search alone for scattered seeds and carry home one (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3071749" title="Colony variation in the collective regulation of foraging by harvester ants. Behavioral Ecology">Gordon et al. 2011</a>). That is Part 2.</dd>
+      <dt>What on the page is made up</dt>
+      <dd>Every number. The scent fades by half in 11 seconds so that a class can watch it change; an ant smells food from 2 ant-lengths; the spider eats three ants and leaves; a colony with no food starves in minutes; the queen lays only when the pantry has food to spare. Aunt Hillary is a character from Douglas Hofstadter's <i>Gödel, Escher, Bach</i> (1979), played by an AI that is told a plain summary of the colony.</dd>
+      <dt>Misreadings to head off</dt>
+      <dd><ul>
+        <li>"The ant at the front is leading." No ant leads on the page: a trail is many ants, each following the scent where it is. In garden ants, too, the choice between two paths was explained by that kind of amplification (<a class="cite" href="https://doi.org/10.1016/S0022-5193(05)80686-1" title="Trails and U-turns in the selection of a path by the ant Lasius niger. Journal of Theoretical Biology 159: 397">Beckers et al. 1992b</a>).</li>
+        <li>"Real trails fade in seconds." The page is fast so that it can be watched. A garden ant trail made by many ants helped for most of a day (<a class="cite" href="https://doi.org/10.1007/s00265-008-0657-6" title="Combined use of pheromone trails and visual landmarks by the common garden ant Lasius niger. Behavioral Ecology and Sociobiology 63: 261">Evison et al. 2008</a>).</li>
+        <li>"All ants follow trails." Harvester ants foraging for scattered seeds do not (<a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3071749" title="Colony variation in the collective regulation of foraging by harvester ants. Behavioral Ecology">Gordon et al. 2011</a>).</li>
+        <li>"Aunt Hillary knows what the colony thinks." She is told a summary and nothing else; <b class="ctl">What she feels</b> shows it. Real colonies do not talk.</li>
+        <li>"Real colonies starve in minutes." That was made quick for the game.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <h3>An experiment in the Science lab</h3>
+  <p>In the <b class="ctl">Science lab</b>, with <b class="ctl">Playground ants</b> chosen, a class can change one thing and run many colonies at once: how long scent lasts, whether there is scent at all, how much it spreads, how far ants smell food, how many ants there are, how far away the food is, how many piles and how big, walking speed and appetite. It measures crumbs brought home, time to the first crumb, time to collect all the food, ants at the end, the most ants at once, ants that starved, the pantry at the end, and how long the colony survived. The form asks for a guess and a reason before it runs.</p>
+  <p>A good first question: <i>does scent help?</i> Change whether there is scent at all, and measure crumbs brought home. Then ask whether the answer depends on how far away the food is. Every row of the results can be watched again, step for step, and a shared batch number lets a class pool its runs.</p>
+
+  <h3>Going on to the harvester ants</h3>
+  <p>The two kinds of ants make a pair. The Playground ants find food by trails; the harvester ants have none, and their colony still sends out more foragers when there is more food. Asking how that can work is a good bridge into Part 2.</p>
+
+  </section>
+
+  <div class="part-head" id="harvester">
+    <span class="n">Part 2</span>
+    <h2>The harvester ants: from the page to <em>the papers</em></h2>
+    <p class="lede">This part sets each harvester ant feature of Ant Colony Lab beside the field research it follows: what was found, which paper says so, and what on the page is measured, worked out, or a guess. It then outlines seven lessons, the Science lab, and the questions that are still open.</p>
+  </div>
+
+  <nav class="toc" aria-label="Contents of Part 2">
     <ol>
       <li><a href="#what">What the app is, and what it is not</a></li>
       <li><a href="#grades">Grades of certainty</a></li>
@@ -106,7 +187,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
   <p><a href="index.html">Ant Colony Lab</a> is a single web page with two kinds of ants, chosen with two buttons above the colony.</p>
   <ul>
     <li><b class="ctl">Harvester ants</b> follow what field studies have found about the red harvester ant, <i>Pogonomyrmex barbatus</i>, in the colonies that Deborah Gordon and her colleagues have followed near Rodeo, New Mexico since 1985. They are the subject of this guide.</li>
-    <li><b class="ctl">Playground ants</b> have made-up rules, chosen to be simple and easy to change. None of their numbers is a measurement of real ants. They are useful as a contrast (they lay scent trails to food; harvester ants in ordinary foraging do not) and are not covered further here.</li>
+    <li><b class="ctl">Playground ants</b> have made-up rules, chosen to be simple and easy to change. None of their numbers is a measurement of real ants. They are useful as a contrast (they lay scent trails to food; harvester ants in ordinary foraging do not), and <a href="#playground">Part 1</a> of this guide is about them.</li>
   </ul>
   <p>Four views show the harvester colony: <b class="ctl">Ground</b> (the map from above), <b class="ctl">Life size</b> (the same ground with every ant at its true size, to be moved about and brought closer), <b class="ctl">Be an ant</b> (the same colony in 3D from beside one ant, at true size), and <b class="ctl">Inside the nest</b> (the nest cut open like an ant farm). The <b class="ctl">Science lab</b> tab runs batches of colonies out of sight and charts the results.</p>
   <h3>Background on the animal</h3>
@@ -147,7 +228,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
         <th scope="row">Patrollers come out first (Ground: each carries its name while Labels is ticked; a line of words narrates the morning)</th>
         <td>Nest mound patrollers come out soon after sunrise and stay within a few centimeters of the entrance for up to a few minutes. Trail patrollers follow: zigzag trips of 5 to 10 minutes round the mound, then trips of about 20 minutes along the foraging directions. A colony of five years or more has up to eight habitual directions and uses about three to five of them on a day, four on average, not the same ones each day; the patrollers settle which before the foragers go out (<a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1995.pdf" title="The development of an ant colony's foraging range. Animal Behaviour 49: 649">Gordon 1995</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/GordonKulig1996.pdf" title="Founding, foraging, and fighting: colony size and the spatial distribution of harvester ant nests. Ecology 77: 2393">Gordon &amp; Kulig 1996</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf" title="How patrollers set foraging direction in harvester ants. American Naturalist 170(6)">Greene &amp; Gordon 2007</a>). Foragers come out only when patrollers return safely. As foraging begins, patrollers are coming back about four a minute, and the return of 10 to 30 can release hundreds of foragers.</td>
         <td><a class="cite" href="https://web.stanford.edu/~dmgordon/old2/gordon2002.pdf" title="The regulation of foraging activity in red harvester ant colonies. American Naturalist 159(5)">Gordon 2002</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Greene_Gordon2007_AmNat.pdf" title="How patrollers set foraging direction in harvester ants. American Naturalist 170(6)">Greene &amp; Gordon 2007</a>; <a class="cite" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12413562" title="Nest entrance architecture and the regulation of foraging activity in desert harvester ants. Ecology and Evolution 15: e72122">Gordon 2025</a></td>
-        <td><span class="g m">Measured</span> the sequence. <span class="g d">Worked out</span> 2 mound and 4 trail patrollers stand for about 50; the split was not found. <span class="g u">Guess</span> a forager here answers only a returning trail patroller; sunrise is taken as 6 o'clock. <span class="g x">Differs</span> the page's colony has six directions and uses four each day, which four being settled by chance at sunrise; how patrollers settle it is not in the model.</td>
+        <td><span class="g m">Measured</span> the sequence. <span class="g d">Worked out</span> 30 patrollers for 600 foragers, 10 on the mound and 20 on the trails, as a real colony has about 50 for about 1,000; the split was not found. <span class="g u">Guess</span> a forager here answers only a returning trail patroller; sunrise is taken as 6 o'clock. <span class="g x">Differs</span> the page's colony has six directions and uses four each day, which four being settled by chance at sunrise; how patrollers settle it is not in the model.</td>
       </tr>
       <tr>
         <th scope="row">Taking the patrollers away (the Anteater tool, early in the morning; a setting in the Science lab)</th>
@@ -231,7 +312,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
         <th scope="row">Disturb the colony: Intruders</th>
         <td>Ten workers of another harvester ant, <i>Novomessor cockerelli</i>, let go on the mound as the patrollers first came out, circled about, were chased, and were always gone within the hour. More patrolling, less foraging. Nest maintenance workers turned to patrolling; foragers did not.</td>
         <td><a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1987.pdf" title="Group-level dynamics in harvester ants: young colonies and the role of patrolling. Animal Behaviour 35: 833">Gordon 1987</a>; <a class="cite" href="https://web.stanford.edu/~dmgordon/previous/Gordon1989DynamicsHQ.pdf" title="Dynamics of task switching in harvester ants. Animal Behaviour 38: 194">Gordon 1989</a></td>
-        <td><span class="g m">Measured</span> <span class="g d">Worked out</span> two intruders stand for ten. <span class="g u">Guess</span> what turns a nest maintenance worker into a patroller, how long an intruder stands being chased, and that a patroller back from an intruder is not a safe return.</td>
+        <td><span class="g m">Measured</span> <span class="g d">Worked out</span> ten intruders, as in the experiment (2 drawn with one ant for five). <span class="g u">Guess</span> what turns a nest maintenance worker into a patroller, how long an intruder stands being chased, and that a patroller back from an intruder is not a safe return.</td>
       </tr>
       <tr>
         <th scope="row">Disturb the colony: Rain</th>
@@ -297,7 +378,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
   </table>
 
   <h2 id="lessons"><span class="n">04</span>Seven lessons</h2>
-  <p>Each outline gives an aim, what to do on the page, questions to ask, what the research says, what on the page is a guess, and misreadings to head off. The misreadings come from the app's own notes on where it falls short. The <a href="student-guide.html">student guide</a> has matching "Try it" steps for each.</p>
+  <p>Each outline gives an aim, what to do on the page, questions to ask, what the research says, what on the page is a guess, and misreadings to head off. The misreadings come from the app's own notes on where it falls short. Part 2 of the <a href="student-guide.html#harvester">student guide</a> has matching "Try it" steps for each.</p>
 
   <section class="lesson" id="l1">
     <h3><span class="n">Lesson 1</span>Who starts the day?</h3>
@@ -324,7 +405,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
       <dd><ul>
         <li>"The patrollers tell the foragers to go." What was measured is a rate of returns, sensed by smell in brief touches. No ant gives an order.</li>
         <li>On the page, removing either kind of patroller always stops the day. In the field, removing trail patrollers stopped foraging in 4 of 5 colonies, not 5 of 5.</li>
-        <li>Six patrollers are shown. They stand for about 50.</li>
+        <li>The page has 30 patrollers for its 600 foragers (6 drawn with one ant for five). A real colony has about 50 for about 1,000.</li>
       </ul></dd>
     </dl>
   </section>
@@ -522,7 +603,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
       <dd><ul>
         <li>The paper's pictures are of the entrance chamber of a laboratory colony. The page's Paths picture is of the ground outside. Nobody has filmed a whole colony's meetings in a field nest.</li>
         <li>The page matches the paper in kind, not in numbers: in two and a half hours a colony here has about 3,000 meetings, about four in five of them in the entrance chamber; the middle forager has about 45 and the six busiest about 80 each.</li>
-        <li>Each ant shown stands for five, so an ant here meets fewer others outside than a real one would. With <b class="ctl">Every ant</b> chosen, each ant is one ant.</li>
+        <li>With <b class="ctl">One ant for five</b>, each ant drawn stands for five, so it meets fewer others outside than a real one would. With every ant shown, as the page starts, each ant is one ant.</li>
       </ul></dd>
     </dl>
   </section>
@@ -711,7 +792,13 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
   </ul>
 
   <h2 id="refs"><span class="n">08</span>References</h2>
-  <p>Every paper and talk cited in this guide, as listed in the app's own table of sources. The app's fact sheets name a few more papers that are not in that table and are not cited here.</p>
+  <p>For Part 1, the Playground: three papers on common garden ants, <i>Lasius niger</i>, which are not in the app's table of sources because the Playground uses none of their numbers.</p>
+  <ul class="refs">
+<li><a href="https://doi.org/10.1007/BF01240531">Beckers et al. 1992a</a>. Trail laying behaviour during food recruitment in the ant <i>Lasius niger</i>. Insectes Sociaux 39: 59.</li>
+<li><a href="https://doi.org/10.1016/S0022-5193(05)80686-1">Beckers et al. 1992b</a>. Trails and U-turns in the selection of a path by the ant <i>Lasius niger</i>. Journal of Theoretical Biology 159: 397.</li>
+<li><a href="https://doi.org/10.1007/s00265-008-0657-6">Evison et al. 2008</a>. Combined use of pheromone trails and visual landmarks by the common garden ant <i>Lasius niger</i>. Behavioral Ecology and Sociobiology 63: 261.</li>
+  </ul>
+  <p>For Part 2, every paper and talk cited, as listed in the app's own table of sources. The app's fact sheets name a few more papers that are not in that table and are not cited here.</p>
   <ul class="refs">
 <li><a href="https://web.stanford.edu/~dmgordon/previous/Beverly_etal2009.pdf">Beverly et al. 2009</a>. How site fidelity leads to individual differences in the foraging activity of harvester ants. Behavioral Ecology 20: 633.</li>
 <li><a href="https://doi.org/10.1007/s00040-025-01055-9">Das &amp; Gordon 2025</a>. The timing of rubbish removal in the red harvester ant <i>Pogonomyrmex barbatus</i>. Insectes Sociaux 73: 137.</li>
