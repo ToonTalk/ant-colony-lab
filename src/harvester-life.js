@@ -222,7 +222,9 @@ function hTail(v, a) {
   if (n) { const d = Math.hypot(a.x - t[n - 2], a.y - t[n - 1]); if (d < H_TAIL_STEP) return; if (d > 0.3) t.length = 0; }     // a jump: the clock ran fast for a while
   t.push(a.x, a.y); if (t.length > H_TAIL * 2) t.splice(0, 2);
 }
-const hTailsShare = () => hCam.life ? Math.max(0, Math.min(1, (hCam.z - 2) / 1.5)) : 0;      // the sheet gives way to the tails as the picture comes closer
+// The sheet gives way to the tails as the picture comes closer: all sheet to 2.6 times the map (about 4.6 m across),
+// all tails from 3.6 times (about 3.3 m). The finer sheet (netFineNow) keeps the lines thin up to there.
+const hTailsShare = () => hCam.life ? Math.max(0, Math.min(1, hCam.z - 2.6)) : 0;
 function hTails(g, share) {
   const c = colony, w = c.world, k = hK(), far = H_TAIL * H_TAIL_STEP * k;        // an ant out of the picture may have its tail in it
   let top = 1; if (meetOn) for (const a of w.ants) if (w.isOut(a)) top = Math.max(top, w.meetRate(a));
@@ -239,7 +241,7 @@ function hTails(g, share) {
 }
 const H_TAILS_SAYS = "Each ant draws the last meter of its path here. The whole morning is on the map.";
 function hLifeSays() {
-  const words = hAntLen() * hK() < 3 ? "Ants are specks from here. Come closer." : (meetOn || pathsOn) && hTailsShare() > 0.5 ? H_TAILS_SAYS : "";
+  const words = (meetOn || pathsOn) && hTailsShare() > 0.5 ? H_TAILS_SAYS : hAntLen() * hK() < 3 ? "Ants are specks from here. Come closer." : "";
   if ($("lf-says").textContent !== words) $("lf-says").textContent = words;
 }
 

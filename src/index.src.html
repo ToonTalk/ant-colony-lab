@@ -606,7 +606,8 @@ table.mini th { position: sticky; top: 0; background: var(--burrow); font-weight
       <div class="field">
         <span class="lbl">Show</span>
         <div class="checks">
-          <label><input type="checkbox" id="c-trails" checked> Trails</label>
+          <label class="classic-only"><input type="checkbox" id="c-trails" checked> Trails</label>
+          <label class="harvester-only"><input type="checkbox" id="c-labels" checked> Labels</label>
           <label><input type="checkbox" id="c-debug"> Headings</label>
           <label class="harvester-only"><input type="checkbox" id="c-paths"> Paths</label>
           <label class="harvester-only"><input type="checkbox" id="c-meet"> Meetings</label>
@@ -1549,7 +1550,7 @@ function render() {
   const g = wctx;
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   const hv = colony.kind === "harvester";
-  const carrying = hv ? drawColony(g, ground, colony.tc, colony.tx, colony.ti, showTrails) : drawColony(g, ground, trailCanvas, tctx, trailImg, showTrails);
+  const carrying = hv ? drawColony(g, ground, colony.tc, colony.tx, colony.ti, true) : drawColony(g, ground, trailCanvas, tctx, trailImg, showTrails);
   if (hv) renderHarvester(g);
   if (hv && hCam.life) hLifeOver(g);
   if (ant3d.choosing) a3Rings(g);
@@ -2867,6 +2868,7 @@ const HOVER = {
   "g-send": "Send your words to Aunt Hillary",
   "b-clear": "Sweep everything away and start again on new ground",
   "c-trails": "Show the scent that ants leave on the ground",
+  "c-labels": "Name each ant that is out and is not a forager: patrollers, nest maintenance workers, new foragers and intruders. An ant with no name is a forager.",
   "c-debug": "Show which way each ant is heading, in degrees",
   "c-paths": "Draw a trace of where every ant has walked since sunrise, each ant in its own color",
   "c-paths-save": "Save the picture of the paths as a PNG file. Tick Paths or Meetings first.",

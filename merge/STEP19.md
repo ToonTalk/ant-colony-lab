@@ -48,6 +48,17 @@ Sizes, before drawing a nest to scale. Added to `FACTS-tasks.md` under "Sizes, f
 - Playground engine identical.
 - **Two older checks were disturbed, and one of those was a real fault.** The new facts about sizes first said "how long", and for the question "how long does a foraging trip take" a small AI's short list was given an ant's length in place of the trip. The facts were reworded. The other, on nest maintenance workers carrying soil, failed once in a full run (no worker was carrying when it looked) and passed alone and in the full run after. Its cause was not found, and nothing in this step touches what it checks as far as I can see.
 
+## After: 3 December
+
+Ken, with five pictures: "Harvester mode shows TRAILS checked - it should be replaced by labels (of roles) since there are no trails for harvester ants but we sometimes want to know the roles of ants", and "It seems that PATHS and zoom don't work well together. the 5m view seems wrong".
+
+- **Labels in place of Trails.** For harvester ants the Show row has Labels where the playground has Trails. It is ticked to begin with and hides or shows the names the map already wrote: patrollers, nest maintenance workers, new foragers, intruders, and the midden. Foragers are still not named; the tip says an ant with no name is a forager.
+- **Trails was not quite empty for these ants.** It hid the scent of a pile of seeds that the user drops (`pileTrail`, a choice made for this page), and the student guide had an exercise that used the box. That scent is now always drawn, and the exercise no longer names the box.
+- **Paths between the map and close up.** The cause was the one found late in this step, in a place the fix had not reached: from the map in to 3.5 times closer the map's sheet was still stretched, and the tails were only fading in. Every line is now drawn on two sheets, the map's and one twice as fine (less fine on a very large page, to stay under 6 million dots). The picture uses the map's sheet to 1.4 times closer and the finer one from there. The tails take over between 2.6 and 3.6 times closer (4.6 m to 3.3 m across), and the panel says so as soon as they have. Looked at in pictures at 12, 9.2, 8, 6, 5, 4, 3.3 and 2.6 m across.
+- **Cost:** two more sheets while Paths or Meetings is ticked (about 9 MB each at 886 by 660), and 2.5 ms a frame to draw the lines with 511 ants out, measured in headless Chrome.
+- **Checks:** one new page check for both, and the size-change check now also looks at the finer sheet. Page 57. The engine file was not touched and its 45 checks were not rerun.
+- **Not checked:** a phone; a very large full-screen page, where the finer sheet is less than twice as fine and the lines at 4 to 5 m across will be a little soft; Save paths still saves the map's sheet.
+
 ## Not checked
 
 - **Nothing on a real phone or tablet.** Two fingers, the pinch and the bar were checked with made-up events in headless Chrome at a phone's width.

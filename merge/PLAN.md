@@ -154,7 +154,7 @@ So the answer is still not a view for each task, but the views matter differentl
 
 - Build: `python3 tools/build.py` (`python` on Ken's Windows machine). It puts `src/harvester.js`, `src/harvester-page.js`, `src/harvester-life.js` and `src/harvester-3d.js` into the page.
 - Engine tests: `node tests/harvester.mjs`. No page, more than ten minutes. 45 checks pass. Words after the command run only the checks whose names contain them. If it runs much longer, an ant has probably failed to come home and a day is not ending: see "the lost forager, again" in `STEP7.md`.
-- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the four "be an ant" checks need to be online, for three.js). 56 checks pass on this branch. Words after the command run only the checks whose names contain them. Run one suite at a time: a check that times the page fails when another suite has the processor.
+- Page tests: `node tests/run.mjs` (needs Chrome; `CHROME` can point at it; the four "be an ant" checks need to be online, for three.js). 57 checks pass on this branch. Words after the command run only the checks whose names contain them. Run one suite at a time: a check that times the page fails when another suite has the processor.
 - A real AI: `node tests/hillary-harvester.mjs` (needs the key in `ANT-PLAYGROUND-ANTHROPIC-KEY`; 14 requests).
 - Is the playground engine still the same? Save an earlier build as `baseline.html` beside `index.html` and run `node merge/compare.mjs`.
 - Prototype tests: `node merge/prototype/test.js`.

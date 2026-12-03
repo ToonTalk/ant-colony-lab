@@ -1209,12 +1209,12 @@ await test("harvester ants: the paths keep their place when the picture changes 
     const w = colony.world, tracked = () => w.ants.filter(a => w.isOut(a) && a.view && a.view.nx !== undefined);
     const ink = cv => { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0, sx = 0, sy = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) { n++; sx += (i >> 2) % cv.width; sy += Math.floor((i >> 2) / cv.width); } return { n, x: sx / n, y: sy / n }; };
     const off0 = Math.max(...tracked().map(a => Math.hypot(a.view.nx - hX(a.x), a.view.ny - hY(a.y))));
-    return { off, on, before: { W: colony.W, H: colony.H, ppm: colony.ppm, sheet: [netP.width, netP.height], ink: ink(netP), tracked: tracked().length, off0 } };`);
+    return { off, on, before: { W: colony.W, H: colony.H, ppm: colony.ppm, sheet: [netP.width, netP.height], ink: ink(netP), fine: ink(netP2), fineBy: netP2.width / colony.W, tracked: tracked().length, off0 } };`);
   await page.setSize(1500, 1150);
   const t = await run(`resize(); render();                   // the clock is stopped: nothing steps the ants
     const w = colony.world, tracked = w.ants.filter(a => w.isOut(a) && a.view && a.view.nx !== undefined);
     const ink = cv => { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0, sx = 0, sy = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) { n++; sx += (i >> 2) % cv.width; sy += Math.floor((i >> 2) / cv.width); } return { n, x: sx / n, y: sy / n }; };
-    const after = { W: colony.W, H: colony.H, ppm: colony.ppm, sheet: [netP.width, netP.height], ink: ink(netP), off: Math.max(...tracked.map(a => Math.hypot(a.view.nx - hX(a.x), a.view.ny - hY(a.y)))) };
+    const after = { W: colony.W, H: colony.H, ppm: colony.ppm, sheet: [netP.width, netP.height], ink: ink(netP), fine: ink(netP2), fineBy: netP2.width / colony.W, fineWant: netFineBy(colony.W, colony.H), off: Math.max(...tracked.map(a => Math.hypot(a.view.nx - hX(a.x), a.view.ny - hY(a.y)))) };
     // saving: catch the file the page hands over
     let got = null; const realClick = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () { got = { name: this.download, href: this.href }; };
@@ -1242,6 +1242,7 @@ await test("harvester ants: the paths keep their place when the picture changes 
   const want = { x: a.W / 2 + (b.ink.x - b.W / 2) * k, y: a.H / 2 + (b.ink.y - b.H / 2) * k };
   assert(Math.hypot(a.ink.x - want.x, a.ink.y - want.y) < 4, "and in its new place, round the nest: " + JSON.stringify([a.ink, want]));
   assert(a.off < 3, "each ant's line should go on from where the ant is now: " + a.off);
+  assert(Math.abs(a.fineBy - a.fineWant) < 0.01 && a.fine.n > b.fine.n * Math.pow(k * a.fineBy / b.fineBy, 2) * 0.6 && Math.hypot(a.fine.x / a.fineBy - want.x, a.fine.y / a.fineBy - want.y) < 4, "the finer sheet should be kept and moved the same way: " + JSON.stringify([b.fine, b.fineBy, a.fine, a.fineBy, want]));
   assert(t.got === "ant-colony-lab-paths.png" && t.png && /Saved as ant-colony-lab-paths\.png/.test(t.said), "the picture should be saved as a PNG: " + JSON.stringify([t.got, t.size, t.said]));
   assert(t.ticked.speed === 60 && /slowed to a minute each second/.test(t.ticked.tip) && /Press Play/.test(t.ticked.tip) && !t.ticked.ink, "ticked in colony time with the clock stopped: " + JSON.stringify(t.ticked));
   assert(/no paths to save yet/.test(t.noSave), "nothing drawn, nothing saved: " + t.noSave);
@@ -1630,6 +1631,60 @@ await test("harvester ants: Life size shows the same ground with every ant as sm
   assert(!s.inNest.panel && s.inNest.pressed === "true/false" && !s.back.life && s.back.size === 0.4 && s.back.onMap, "Inside the nest and back: " + j([s.inNest, s.back]));
   assert(!s.classic.button && !s.classic.life && !s.classic.panel && !s.classic.look, "the playground's ants have no life-size view: " + j(s.classic));
   return `coming in, ${s.life.across}, an ant ${s.life.body.toFixed(1)} pixels long as on the map; closest ${Math.round(s.closest.body)} pixels; from far off ${s.whole.across}, an ant ${s.whole.body.toFixed(2)} of a pixel`;
+});
+
+await test("harvester ants: under Show, Labels stands where the playground has Trails and hides the names; between the map and close up the paths are drawn from a finer sheet, not the map's stretched", async () => {
+  const s = await run(`
+    const shown = id => $(id).offsetParent !== null;
+    const classic = { trails: shown("c-trails"), labels: shown("c-labels") };
+    $("c-trails").click();                                    // scent hidden on the playground: the harvester ants' pile scent is drawn all the same
+    $("e-harvester").click(); await new Promise(r => setTimeout(r, 150));
+    const w = colony.world;
+    const boxes = { trails: shown("c-trails"), labels: shown("c-labels"), ticked: $("c-labels").checked, tip: $("c-labels").closest("label").title };
+    let puts = 0; const put = CanvasRenderingContext2D.prototype.putImageData;
+    CanvasRenderingContext2D.prototype.putImageData = function (...r) { if (this === colony.tx) puts++; return put.apply(this, r); };
+    render(); CanvasRenderingContext2D.prototype.putImageData = put;
+    // the names: read what the map writes while patrollers are out
+    hSpeed = 60; paused = false; let n = 0; while (!w.ants.some(a => w.isOut(a) && a.role !== "forager") && n++ < 6000) stepHarvester(2);
+    const written = () => { const said = [], fill = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...rest) { said.push(String(t)); return fill.call(this, t, ...rest); }; hSync(); render(); CanvasRenderingContext2D.prototype.fillText = fill; return said.filter(t => /patroller|maintenance|forager|intruder|midden/.test(t)); };
+    const names = { on: written().join(" | ") };
+    $("c-labels").click(); names.off = written().join(" | "); names.offTip = $("tip").textContent;
+    $("c-labels").click(); names.again = written().join(" | "); names.onTip = $("tip").textContent;
+
+    // the paths: half an hour of foraging, drawn on both sheets
+    while (w.phase() !== "foraging" && n++ < 12000) stepHarvester(2);
+    hSpeed = 10; hShowSpeed(); $("c-paths").click();
+    for (let i = 0; i < 400; i++) { stepHarvester(0.5); hSync(); netFrame(); }
+    paused = true; hSync(); render();
+    const ink = cv => { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) k++; return k; };
+    const sheets = { W: colony.W, H: colony.H, map: [netP.width, netP.height], fine: [netP2.width, netP2.height], meet: [netC2.width, netC2.height], by: netR, wanted: netFineBy(colony.W, colony.H), big: netFineBy(2560, 1300), small: netFineBy(390, 500),
+      inkMap: ink(netP), inkFine: ink(netP2), inkMeet: ink(netC2), onMap: netSheet() === netP };
+    // which sheet the picture is drawn from, at each distance
+    $("v-life").click();
+    const drawn = [], di = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (im, ...r) { if (this === $("world").getContext("2d") && (im === netP || im === netP2 || im === netC || im === netC2)) drawn.push((im === netP2 ? "fine" : im === netP ? "map" : "other") + ":" + Math.round(r[2] / colony.W * 100) / 100); return di.call(this, im, ...r); };
+    const at = z => { hLookAt(0, 0, z); drawn.length = 0; render(); hLifeSays(); return { z: hCam.z, fine: netFineNow(), tails: Math.round(hTailsShare() * 100) / 100, drew: drawn.join(), says: $("lf-says").textContent }; };
+    const far = at(1), near = at(1.3), five = at(2.4), mixed = at(3.1), close = at(3.6), closer = at(4.6);
+    $("c-meet").click(); const meet = at(2.4), meetIs = netSheet() === netC2; $("c-meet").click();
+    CanvasRenderingContext2D.prototype.drawImage = di;
+    $("c-paths").click(); $("v-ground").click();
+    return { classic, boxes, puts, names, sheets, far, near, five, mixed, close, closer, meet, meetIs };`);
+  const j = JSON.stringify;
+  assert(s.classic.trails && !s.classic.labels && !s.boxes.trails && s.boxes.labels && s.boxes.ticked, "Trails for the playground's ants, Labels for the harvester ants: " + j([s.classic, s.boxes]));
+  assert(/not a forager/.test(s.boxes.tip) && /An ant with no name is a forager\.$/.test(s.boxes.tip), "the tip should say who is named and who is not: " + s.boxes.tip);
+  assert(s.puts === 1, "the scent of a dropped pile is always drawn, whatever the playground's Trails box says: " + s.puts);
+  assert(/patroller/.test(s.names.on) && s.names.off === "" && s.names.again === s.names.on, "unticked, no ant carries a name: " + j(s.names));
+  assert(/^The names are hidden\./.test(s.names.offTip) && /^Each ant that is out and is not a forager carries its name/.test(s.names.onTip), "and the page says so: " + j([s.names.offTip, s.names.onTip]));
+  const f = s.sheets;
+  assert(f.map[0] === f.W && f.map[1] === f.H && f.by === f.wanted && f.fine[0] === Math.round(f.W * f.by) && f.fine[1] === Math.round(f.H * f.by) && f.meet.join() === f.fine.join(), "a finer sheet beside the map's: " + j(f));
+  assert(f.by === 2 && f.small === 2 && f.big > 1.3 && f.big < 1.4, "twice as fine, and less on a very large page: " + j([f.by, f.small, f.big]));
+  assert(f.inkMap > 2000 && f.inkFine > f.inkMap * 1.6 && f.inkMeet > f.inkMap * 1.6 && f.onMap, "the same lines on both: " + j(f));
+  assert(!s.far.fine && s.far.drew === "map:1" && !s.near.fine && s.near.drew === "map:1.3", "on the map and just inside it, the map's sheet: " + j([s.far, s.near]));
+  assert(s.five.fine && s.five.drew === "fine:2.4" && s.five.tails === 0, "at 5 m across the finer sheet alone, laid over the same ground: " + j(s.five));
+  assert(s.mixed.drew === "fine:3.1" && s.mixed.tails === 0.5 && s.close.drew === "" && s.close.tails === 1 && s.closer.drew === "" && s.closer.tails === 1, "then it gives way to each ant's own tail: " + j([s.mixed, s.close, s.closer]));
+  assert(/^Each ant draws the last meter of its path here\./.test(s.close.says) && /specks/.test(s.five.says), "and the panel says so as soon as it has: " + j([s.five.says, s.close.says]));
+  assert(s.meet.drew === "other:2.4" && s.meetIs, "Meetings has a finer sheet too: " + j(s.meet));
+  return `names shown: ${s.names.on}; a sheet of ${f.fine.join(" by ")} beside the map's ${f.map.join(" by ")}, ${f.inkFine} dots of path against ${f.inkMap}`;
 });
 
 await page.close();

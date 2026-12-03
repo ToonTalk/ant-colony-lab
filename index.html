@@ -616,7 +616,8 @@ table.mini th { position: sticky; top: 0; background: var(--burrow); font-weight
       <div class="field">
         <span class="lbl">Show</span>
         <div class="checks">
-          <label><input type="checkbox" id="c-trails" checked> Trails</label>
+          <label class="classic-only"><input type="checkbox" id="c-trails" checked> Trails</label>
+          <label class="harvester-only"><input type="checkbox" id="c-labels" checked> Labels</label>
           <label><input type="checkbox" id="c-debug"> Headings</label>
           <label class="harvester-only"><input type="checkbox" id="c-paths"> Paths</label>
           <label class="harvester-only"><input type="checkbox" id="c-meet"> Meetings</label>
@@ -3157,7 +3158,7 @@ function render() {
   const g = wctx;
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   const hv = colony.kind === "harvester";
-  const carrying = hv ? drawColony(g, ground, colony.tc, colony.tx, colony.ti, showTrails) : drawColony(g, ground, trailCanvas, tctx, trailImg, showTrails);
+  const carrying = hv ? drawColony(g, ground, colony.tc, colony.tx, colony.ti, true) : drawColony(g, ground, trailCanvas, tctx, trailImg, showTrails);
   if (hv) renderHarvester(g);
   if (hv && hCam.life) hLifeOver(g);
   if (ant3d.choosing) a3Rings(g);
@@ -4475,6 +4476,7 @@ const HOVER = {
   "g-send": "Send your words to Aunt Hillary",
   "b-clear": "Sweep everything away and start again on new ground",
   "c-trails": "Show the scent that ants leave on the ground",
+  "c-labels": "Name each ant that is out and is not a forager: patrollers, nest maintenance workers, new foragers and intruders. An ant with no name is a forager.",
   "c-debug": "Show which way each ant is heading, in degrees",
   "c-paths": "Draw a trace of where every ant has walked since sunrise, each ant in its own color",
   "c-paths-save": "Save the picture of the paths as a PNG file. Tick Paths or Meetings first.",
@@ -5514,6 +5516,16 @@ function showView() {
 // The engine keeps count only while Meetings is on or the view beside one ant is open, and counting changes nothing
 // the ants do. Both pictures are drawn while either is on, so one can be changed for the other.
 let meetOn = false, pathsOn = false, netC = null, netG = null, netP = null, netPG = null, netKey = "";
+// Each line is drawn twice: on a sheet the size of the map, and on a finer one for Life size. Until 3 December 2026
+// there was only the first, and between the map and close up it was stretched: at 5 m across every line was a broad
+// soft smear (Ken's picture). The finer sheet has NET_FINE times as many dots each way, fewer on a very large page so
+// that it stays under NET_FINE_AREA dots. Closer than it can serve, each ant draws its own tail (hTails).
+let netC2 = null, netG2 = null, netP2 = null, netPG2 = null, netR = 2;
+const NET_FINE = 2, NET_FINE_AREA = 6e6, NET_FINE_FROM = 1.4, NET_FINE_LINE = 1.3;
+const netFineBy = (W, H) => Math.max(1, Math.min(NET_FINE, Math.sqrt(NET_FINE_AREA / Math.max(1, W * H))));
+const netFineNow = () => hCam.life && hCam.z >= NET_FINE_FROM;                      // which sheet the picture is drawn from
+const netSheet = () => netFineNow() ? (meetOn ? netC2 : netP2) : (meetOn ? netC : netP);
+function netLine(g, color, x0, y0, x1, y1) { g.strokeStyle = color; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
 const antColor = id => `hsla(${(id * 137.508) % 360}, 85%, ${38 + (id * 7) % 18}%, 0.85)`;      // a color of its own for each ant
 const MEET_RAMP = [[28, 42, 140], [47, 143, 220], [242, 209, 46], [240, 138, 28], [212, 42, 26]];
 function meetColor(t, alpha = 0.85) {
@@ -5528,6 +5540,8 @@ function netFrame() {
   if (!antTime) return;
   let top = 1; for (const a of w.ants) if (w.isOut(a)) top = Math.max(top, w.meetRate(a));
   netG.lineWidth = netPG.lineWidth = 1.2; netG.lineCap = netPG.lineCap = "round";
+  const rx = netC2.width / c.W, ry = netC2.height / c.H;
+  for (const g of [netG2, netPG2]) { g.setTransform(rx, 0, 0, ry, 0, 0); g.lineWidth = NET_FINE_LINE / rx; g.lineCap = "round"; }
   for (const a of w.ants) {
     const v = a.view; if (!v) continue;
     if (!w.isOut(a)) { v.nx = undefined; v.tail = null; continue; }
@@ -5535,8 +5549,9 @@ function netFrame() {
     const x = hX0(a.x), y = hY0(a.y);
     if (v.nx === undefined || Math.hypot(x - v.nx, y - v.ny) > 40) { v.nx = x; v.ny = y; continue; }
     if (Math.abs(x - v.nx) + Math.abs(y - v.ny) < 0.8) continue;
-    netG.strokeStyle = meetColor(Math.sqrt(w.meetRate(a) / top)); netG.beginPath(); netG.moveTo(v.nx, v.ny); netG.lineTo(x, y); netG.stroke();
-    netPG.strokeStyle = antColor(a.id); netPG.beginPath(); netPG.moveTo(v.nx, v.ny); netPG.lineTo(x, y); netPG.stroke();
+    const met = meetColor(Math.sqrt(w.meetRate(a) / top)), own = antColor(a.id);
+    netLine(netG, met, v.nx, v.ny, x, y); netLine(netG2, met, v.nx, v.ny, x, y);
+    netLine(netPG, own, v.nx, v.ny, x, y); netLine(netPG2, own, v.nx, v.ny, x, y);
     v.nx = x; v.ny = y; if (!netInk) { netInk = true; netInkAt = performance.now(); }
   }
 }
@@ -5548,9 +5563,14 @@ const NET_PALE = 0.8, NET_FADE = 1500;                 // how pale the ground is
 const netPale = () => netInk ? NET_PALE * Math.min(1, (performance.now() - netInkAt) / NET_FADE) : 0;
 function netFit() {
   const c = colony, w = c.world, key = w.seed + ":" + w.day;
-  if (!netC) { netC = document.createElement("canvas"); netG = netC.getContext("2d"); netP = document.createElement("canvas"); netPG = netP.getContext("2d"); }
+  if (!netC) {
+    netC = document.createElement("canvas"); netG = netC.getContext("2d"); netP = document.createElement("canvas"); netPG = netP.getContext("2d");
+    netC2 = document.createElement("canvas"); netG2 = netC2.getContext("2d"); netP2 = document.createElement("canvas"); netPG2 = netP2.getContext("2d");
+  }
+  const R = netFineBy(c.W, c.H), fw = Math.round(c.W * R), fh = Math.round(c.H * R);
   if (!netOf || netOf.world !== w || netKey !== key) {
     netC.width = netP.width = c.W; netC.height = netP.height = c.H; netKey = key; netInk = false;
+    netC2.width = netP2.width = fw; netC2.height = netP2.height = fh; netR = R;
     for (const a of w.ants) if (a.view) a.view.nx = undefined;
   } else if (netOf.W !== c.W || netOf.H !== c.H || netOf.ppm !== c.ppm) {
     const k = c.ppm / netOf.ppm, ox = c.W / 2 - netOf.W / 2 * k, oy = c.H / 2 - netOf.H / 2 * k;      // the nest stays in the middle
@@ -5558,6 +5578,11 @@ function netFit() {
       const old = document.createElement("canvas"); old.width = cv.width; old.height = cv.height; old.getContext("2d").drawImage(cv, 0, 0);
       cv.width = c.W; cv.height = c.H; g.drawImage(old, ox, oy, old.width * k, old.height * k);
     }
+    for (const [cv, g] of [[netC2, netG2], [netP2, netPG2]]) {         // the finer sheets, the same way
+      const old = document.createElement("canvas"); old.width = cv.width; old.height = cv.height; old.getContext("2d").drawImage(cv, 0, 0);
+      cv.width = fw; cv.height = fh; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(old, ox * fw / c.W, oy * fh / c.H, netOf.W * k * fw / c.W, netOf.H * k * fh / c.H);
+    }
+    netR = R;
     for (const a of w.ants) if (a.view && a.view.nx !== undefined) { a.view.nx = ox + a.view.nx * k; a.view.ny = oy + a.view.ny * k; }
   } else return;
   netOf = { world: w, W: c.W, H: c.H, ppm: c.ppm };
@@ -5569,12 +5594,12 @@ function drawMeetings(g) {
   // is out, it used to lie over the dawn's shade as a gray ground with nothing on it (Ken, 2 December 2026).
   if (!netC.width || !netInk) return;
   const w = hWorld();
-  // The lines were drawn on the map. Brought a little closer they are broad and soft; brought much closer they are a
-  // blur of color over everything, so there each ant draws the last meter of its own path instead (hTails).
+  // On the map the lines come from the map's own sheet, and a little closer from the finer one. Much closer the whole
+  // morning would be a blur of color over everything, so there each ant draws the last meter of its own path (hTails).
   const tails = hTailsShare();
   g.fillStyle = `rgba(250, 246, 238, ${netPale() * (1 - 0.6 * tails)})`; g.fillRect(0, 0, colony.W, colony.H);
   if (hCam.life) {
-    if (tails < 1) { g.globalAlpha = 1 - tails; g.drawImage(meetOn ? netC : netP, hX(hWorld().w / -2), hY(hWorld().h / 2), colony.W * hCam.z, colony.H * hCam.z); g.globalAlpha = 1; }
+    if (tails < 1) { g.globalAlpha = 1 - tails; g.drawImage(netSheet(), hX(hWorld().w / -2), hY(hWorld().h / 2), colony.W * hCam.z, colony.H * hCam.z); g.globalAlpha = 1; }
     if (tails > 0) hTails(g, tails);
   } else g.drawImage(meetOn ? netC : netP, 0, 0);
   if (!meetOn) return;
@@ -5721,7 +5746,7 @@ function drawLitter(g) {
     g.fill();
   }
   hMiddenBox = null;
-  if (w.midden >= 12) {      // its name stands beyond it, away from the entrance, where no ant's name will be put over it
+  if (hNames && w.midden >= 12) {      // its name stands beyond it, away from the entrance, where no ant's name will be put over it
     const far = Math.hypot(w.middenXY.x, w.middenXY.y), x = hX(w.middenXY.x) + w.middenXY.x / far * 34, y = hY(w.middenXY.y) - w.middenXY.y / far * 26;
     g.font = "600 10px JetBrains Mono, monospace"; g.textAlign = "center"; g.textBaseline = "middle";
     g.fillStyle = "rgba(26, 21, 17, .7)"; g.beginPath(); g.roundRect(x - 23, y - 7, 46, 14, 7); g.fill();
@@ -5730,6 +5755,12 @@ function drawLitter(g) {
   }
 }
 let hMiddenBox = null;
+// Labels, under Show: the names of the ants that are not foragers, and of the midden. It stands where the playground
+// has Trails: for these ants that box only hid the scent of a dropped pile, and looked as if they followed trails
+// (Ken, 3 December 2026). The pile's scent is now always drawn.
+let hNames = true;
+const H_NAMES_SAYS = "Each ant that is out and is not a forager carries its name: patrollers, nest maintenance workers, new foragers and intruders. An ant with no name is a forager.";
+$("c-labels").onchange = e => { hNames = e.target.checked; if (colony.kind === "harvester") hSay(hNames ? H_NAMES_SAYS : "The names are hidden. Every ant is still doing its own task."); };
 // Ants of another species on the mound: the playground's ant, which is a slimmer ant than the harvester, darkened,
 // since no picture of them was made for this page.
 function drawIntruders(g, s, stride) {
@@ -5757,7 +5788,7 @@ function renderHarvester(g) {
   if (($("h-night").style.display === "none") === idle) $("h-night").style.display = idle ? "" : "none";
   const tip = `The ground's heat through the day is a guess: a smooth curve from ${w.p.tempDawn} °C at sunrise to ${w.p.tempPeak} °C at 2 in the afternoon. What is measured is that foraging stops when the ground passes about 50 °C.`;
   if ($("pill-temp").title !== tip) $("pill-temp").title = tip;
-  hLabels(g, w);
+  if (hNames) hLabels(g, w);
   hNarrate();
 }
 // Patrollers and nest maintenance workers look like any other ant, so each one that is out carries its name.
@@ -6669,7 +6700,9 @@ function hTail(v, a) {
   if (n) { const d = Math.hypot(a.x - t[n - 2], a.y - t[n - 1]); if (d < H_TAIL_STEP) return; if (d > 0.3) t.length = 0; }     // a jump: the clock ran fast for a while
   t.push(a.x, a.y); if (t.length > H_TAIL * 2) t.splice(0, 2);
 }
-const hTailsShare = () => hCam.life ? Math.max(0, Math.min(1, (hCam.z - 2) / 1.5)) : 0;      // the sheet gives way to the tails as the picture comes closer
+// The sheet gives way to the tails as the picture comes closer: all sheet to 2.6 times the map (about 4.6 m across),
+// all tails from 3.6 times (about 3.3 m). The finer sheet (netFineNow) keeps the lines thin up to there.
+const hTailsShare = () => hCam.life ? Math.max(0, Math.min(1, hCam.z - 2.6)) : 0;
 function hTails(g, share) {
   const c = colony, w = c.world, k = hK(), far = H_TAIL * H_TAIL_STEP * k;        // an ant out of the picture may have its tail in it
   let top = 1; if (meetOn) for (const a of w.ants) if (w.isOut(a)) top = Math.max(top, w.meetRate(a));
@@ -6686,7 +6719,7 @@ function hTails(g, share) {
 }
 const H_TAILS_SAYS = "Each ant draws the last meter of its path here. The whole morning is on the map.";
 function hLifeSays() {
-  const words = hAntLen() * hK() < 3 ? "Ants are specks from here. Come closer." : (meetOn || pathsOn) && hTailsShare() > 0.5 ? H_TAILS_SAYS : "";
+  const words = (meetOn || pathsOn) && hTailsShare() > 0.5 ? H_TAILS_SAYS : hAntLen() * hK() < 3 ? "Ants are specks from here. Come closer." : "";
   if ($("lf-says").textContent !== words) $("lf-says").textContent = words;
 }
 
