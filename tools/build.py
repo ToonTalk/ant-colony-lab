@@ -37,6 +37,12 @@ def to_site(s):      # the artifact and the Canvas copy have no folder beside th
     return s
 
 art = to_site(src.replace('"%%EDITION%%"', '"artifact"'))
+# claude.ai asks every artifact for a short description of itself (what it is, what you do in it, how it looks), after its title
+SEARCH = ("A simulated ant colony to experiment on: red harvester ants that follow field studies, beside playground ants with made-up rules. "
+          "Drop food, disturb the nest, follow one ant in 3D or at life size, run Science lab experiments with charts, "
+          "and talk with Aunt Hillary, the talking colony from Gödel, Escher, Bach. Ants on sandy ground seen from above; an ant farm or colony simulator.")
+assert art.count("</title>") == 1 and len(SEARCH) < 600
+art = art.replace("</title>", '</title>\n<meta name="claude:search" content="%s">' % SEARCH)
 (root / "ant-colony-lab.html").write_text(art, encoding="utf-8", newline="\n")     # LF on every machine
 print("wrote ant-colony-lab.html", len(art) // 1024, "KB")
 
