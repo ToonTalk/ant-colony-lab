@@ -13,7 +13,8 @@ const ant3d = {
 };
 // M: centimeters for one unit of the ant drawing. CX, CZ: where the middle of the playground ants' ground is put,
 // away from the harvester ants' mound. NEST_PX: the playground nest's hole on the map, in pixels.
-const A3 = { M: 0.23, MAXA: 760, MAXSEED: 3000, STEER_SPEED: 4, START_SPEED: 2, CX: -380, CZ: 300, NEST_PX: 15, TURN: 2.4 };
+// HI: the most ants drawn close up (src/harvester-model.js), HI_DIST: how near the camera, in centimeters, they must be.
+const A3 = { HI: 120, HI_DIST: 26, M: 0.23, MAXA: 760, MAXSEED: 3000, STEER_SPEED: 4, START_SPEED: 2, CX: -380, CZ: 300, NEST_PX: 15, TURN: 2.4 };
 // every ant needs a number to be known by: harvester ants have one, the playground's ants are given one here
 const a3Ids = new WeakMap(); let a3IdN = 0;
 const a3Key = a => a.id !== undefined ? a.id : (a3Ids.get(a) ?? (a3Ids.set(a, --a3IdN), a3IdN));
@@ -302,17 +303,28 @@ function a3Build() {
   const bodies = new T.InstancedMesh(new T.SphereGeometry(1, 14, 10), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.05 }), A3.MAXA * 7 + 4);
   const limbs = new T.InstancedMesh(new T.CylinderGeometry(1, 0.7, 1, 6, 1), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), A3.MAXA * 18 + 20);
   bodies.castShadow = limbs.castShadow = true; bodies.frustumCulled = limbs.frustumCulled = false; scene.add(bodies); scene.add(limbs);
+  // harvester ants near the camera: the close-up ant of src/harvester-model.js, in four batches of its own
+  const HM = a3HarvesterModel(T), hiMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.05, normalMap: HM.grooves, normalScale: new T.Vector2(0.5, 0.5) });
+  const hiHead = new T.InstancedMesh(HM.head, hiMat, A3.HI), hiTrunk = new T.InstancedMesh(HM.trunk, hiMat, A3.HI);
+  const hiGaster = new T.InstancedMesh(HM.gaster, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.05 }), A3.HI);   // shining
+  const legMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+  const hiLimbs = new T.InstancedMesh(HM.limb, legMat, A3.HI * 30), hiJoints = new T.InstancedMesh(HM.joint, legMat, A3.HI * 20);
+  // (a color store is made the size of the batch when first asked for, so before its count is set to nothing)
+  hiLimbs.setColorAt(0, C(0x5c2614)); hiJoints.setColorAt(0, C(0x5c2614));
+  for (const k of [hiHead, hiTrunk, hiGaster, hiLimbs, hiJoints]) { k.castShadow = true; k.frustumCulled = false; k.count = 0; scene.add(k); }
+  G.hi = { head: hiHead, trunk: hiTrunk, gaster: hiGaster, limbs: hiLimbs, joints: hiJoints, triangles: HM.triangles };
   const COL_EYE = C(0x060505), COL_SPIDER = C(0x1b1512), COL_LEG = C(0x3a1710);
   // What an ant looks like. Each rounded part is [forward of its middle, up, half its length, half its height, half its
   // width], in ant units (A3.M); the eyes are [forward, up, out to the side].
-  // The playground's ant is slim, with a dark gaster, like its sprite. The harvester ant follows its own sprites
-  // (tools/extract_harvester.py; proportions measured from the walking sheet): one red all over, a big wide head, a
-  // short thick thorax with two spines at the back, two knobs at the waist and a gaster nearly as round as a ball.
+  // The playground's ant is slim, with a dark gaster, like its sprite. The harvester ant has the sizes of the close-up
+  // ant of src/harvester-model.js (the middle of AntWiki's measurements of workers, 14 December 2026; before that they
+  // were measured from the walking sprite sheet, which agreed in shape): one rust-red all over, a head broader than
+  // long, the mesosoma with two spines at the back, two knobs at the waist and an oval gaster.
   // Ants of another species are the playground's slim ant, dark, as they are on the map.
   const LOOK_PLAY = { head: [1.47, 0, 0.56, 0.44, 0.5], thorax: [0.45, 0, 0.78, 0.34, 0.33], waist: [[-0.4, -0.05, 0.15, 0.24, 0.15]], gaster: [-1.32, -0.02, 0.82, 0.513, 0.54], eye: [1.66, 0.12, 0.4],
     body: C(0x7a2a14), tail: C(0x4a1a0f), leg: COL_LEG };
-  const LOOK_HARV = { head: [1.45, 0.03, 0.58, 0.5, 0.64], thorax: [0.24, 0, 0.69, 0.38, 0.43], waist: [[-0.55, -0.07, 0.14, 0.2, 0.17], [-0.82, -0.08, 0.14, 0.22, 0.21]], gaster: [-1.52, -0.02, 0.63, 0.6, 0.67], eye: [1.5, 0.15, 0.6],
-    spines: true, body: C(0x6c2713), tail: C(0x602210), leg: C(0x5c2614) };
+  const LOOK_HARV = { head: [1.33, 0.08, 0.49, 0.31, 0.52], thorax: [0.2, 0.04, 0.58, 0.3, 0.33], waist: [[-0.5, -0.03, 0.13, 0.15, 0.12], [-0.74, -0.06, 0.12, 0.13, 0.16]], gaster: [-1.55, -0.07, 0.75, 0.44, 0.57], eye: [1.36, 0.15, 0.49],
+    spines: [[-0.3, 0.5, 0.17], [-0.18, 0.16, 0.12]], body: C(0x6c2713), tail: C(0x6c2713), leg: C(0x5c2614) };
   const LOOK_ALIEN = { ...LOOK_PLAY, body: C(0x241c18), tail: C(0x15100d) };
   let LOOK = LOOK_PLAY;                                                         // set for each batch of ants drawn
   const HIP = [[0.78, 0.2], [0.45, 0.24], [0.12, 0.2]], FOOT = [[2.0, 1.45], [0.35, 2.15], [-1.75, 1.7]], STRIDE = 2.6, STEP = 1.3;
@@ -324,34 +336,76 @@ function a3Build() {
     tmpQ.setFromUnitVectors(Y_AXIS, vD.multiplyScalar(1 / len));
     tmpM.compose(tmpP.addVectors(a, b).multiplyScalar(0.5), tmpQ, tmpS.set(radius, len, radius)); limbs.setMatrixAt(nl, tmpM); limbs.setColorAt(nl, limbCol); nl++;
   };
+  let nh = 0, nhl = 0, nhj = 0, hiCut = 0;                                                 // close-up ants and their pieces this frame
+  const vW = new T.Vector3(), vW2 = new T.Vector3();
+  // the ant's own units (x forward, y up from its middle, z to its right) to the scene's centimeters
+  const toWorld = (v, p, x, by, z, fx, fz) => v.set(x + (fx * p[0] - fz * p[2]) * A3.M, by + p[1] * A3.M, z + (fz * p[0] + fx * p[2]) * A3.M);
+  const putHi = (mesh, n, x, y, z) => { tmpM.compose(tmpP.set(x, y, z), yawQ, tmpS.set(A3.M, A3.M, A3.M)); mesh.setMatrixAt(n, tmpM); };
+  const putHiLimb = (seg, x, by, z, fx, fz, col) => {
+    toWorld(vW, seg[0], x, by, z, fx, fz); toWorld(vW2, seg[1], x, by, z, fx, fz);
+    if (seg[3]) { const r = seg[2] * A3.M * 0.95; tmpM.compose(vW2, yawQ, tmpS.set(r, r, r)); hiJoints.setMatrixAt(nhj, tmpM); hiJoints.setColorAt(nhj, col); nhj++; }
+    vD.subVectors(vW2, vW); if (vD.lengthSq() < 1e-12) return;
+    vD.setLength(seg[2] * A3.M * 0.25); vW.sub(vD); vW2.add(vD);                   // each piece reaches a little past its joints, so they close
+    vD.subVectors(vW2, vW); const len = vD.length();
+    tmpQ.setFromUnitVectors(Y_AXIS, vD.multiplyScalar(1 / len));
+    tmpM.compose(vW, tmpQ, tmpS.set(seg[2] * A3.M, len, seg[2] * A3.M)); hiLimbs.setMatrixAt(nhl, tmpM); hiLimbs.setColorAt(nhl, col); nhl++;
+  };
+  // a harvester ant close up: head, trunk and gaster as shaped in src/harvester-model.js, legs and antennae in pieces
+  function drawAntHi(a, h, tNow, K, x, z, g, by, id, dip, own) {
+    const m = A3.M, fx = Math.cos(h), fz = -Math.sin(h), L = LOOK;
+    if (!own) putHi(hiHead, nh, x, by - dip, z); else { tmpM.makeScale(0, 0, 0); hiHead.setMatrixAt(nh, tmpM); }
+    putHi(hiTrunk, nh, x, by, z); putHi(hiGaster, nh, x, by, z); nh++;
+    const phase = K.walked(a) / (STRIDE * m);
+    for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
+      let c = phase + ((i + (side > 0 ? 0 : 1)) % 2) * 0.5; c -= Math.floor(c);
+      let along, lift = 0;
+      if (c < 0.5) along = STEP * (0.5 - c * 2); else { const s = (c - 0.5) * 2; along = STEP * (s - 0.5); lift = Math.sin(s * Math.PI) * 0.55; }
+      // side: -1 is the ant's left, as in drawAnt; the model's z runs to its right
+      const leg = harvLeg(i, -side, [HARV_BODY.hips[i][0], -0.2, -HARV_BODY.hips[i][1] * side], [FOOT[i][0] + along, (g - by) / m + 0.05 + lift, -FOOT[i][1] * side], lift);
+      for (const seg of leg) putHiLimb(seg, x, by, z, fx, fz, L.leg);
+    }
+    if (own) return;
+    for (const side of [-1, 1]) {
+      const busy = K.busy(a) ? 1 : 0.35, w = Math.sin(tNow * (busy > 0.5 ? 17 : 6) + id * 1.7 + side) * 0.5 + 0.5;
+      const tipY = (g + (0.25 + (1 - busy) * 0.55 + w * 0.45 * (busy > 0.5 ? 1 : 0.6)) * m - by) / m, dy = -dip / m;
+      const ant = harvAntenna(-side, [2.35, 0.5 + dy, -0.95 * side], [3.5 + 0.15 * w, tipY, -(1.15 + 0.35 * (1 - w)) * side], dy);
+      for (const seg of ant) putHiLimb(seg, x, by, z, fx, fz, L.leg);
+    }
+  }
   function drawAnt(a, h, tNow, K) {
     const m = A3.M, fx = Math.cos(h), fz = -Math.sin(h), lx = fz, lz = -fx;       // forward and left on the ground
     const x = K.x(a), z = K.z(a), g = a3Ground(x, z), by = g + 0.95 * m, id = a3Key(a), pick = K.pick(a);
     yawQ.setFromAxisAngle(Y_AXIS, h);
     const dip = (pick >= 0 ? 0.22 : 0) * m;
     const own = ant3d.eyes && id === ant3d.id;                                   // through its own eyes: no head in the way
+    const cam = G.camera.position;
+    const hi = LOOK === LOOK_HARV && nh < A3.HI && (id === ant3d.id || (x - cam.x) ** 2 + (by - cam.y) ** 2 + (z - cam.z) ** 2 < hiCut);
+    if (hi) drawAntHi(a, h, tNow, K, x, z, g, by, id, dip, own);
     const L = LOOK, part = (p, col, drop = 0) => putBody(x + fx * p[0] * m, by + p[1] * m - drop, z + fz * p[0] * m, p[2] * m, p[3] * m, p[4] * m, col);
     limbCol = L.leg;
+    if (!hi) {
     if (!own) part(L.head, L.body, dip);
     part(L.thorax, L.body); for (const w of L.waist) part(w, L.body);
     part(L.gaster, L.tail);
-    if (!own) for (const side of [-1, 1]) putBody(x + fx * L.eye[0] * m + lx * L.eye[2] * side * m, by + L.eye[1] * m - dip, z + fz * L.eye[0] * m + lz * L.eye[2] * side * m, 0.1 * m, 0.1 * m, 0.08 * m, COL_EYE);
-    if (L.spines) for (const side of [-1, 1]) {                                 // two short spines at the back of the thorax, pointing up and back
-      vA.set(x - fx * 0.68 * m + lx * 0.3 * side * m, by + 0.62 * m, z - fz * 0.68 * m + lz * 0.3 * side * m);
-      vB.set(x - fx * 0.3 * m + lx * 0.17 * side * m, by + 0.24 * m, z - fz * 0.3 * m + lz * 0.17 * side * m);
+    }
+    if (!own && !hi) for (const side of [-1, 1]) putBody(x + fx * L.eye[0] * m + lx * L.eye[2] * side * m, by + L.eye[1] * m - dip, z + fz * L.eye[0] * m + lz * L.eye[2] * side * m, 0.1 * m, 0.1 * m, 0.08 * m, COL_EYE);
+    if (L.spines && !hi) for (const side of [-1, 1]) {                                 // two spines at the back of the mesosoma, pointing up
+      const [[tx, ty, to], [bx, by0, bo]] = L.spines;
+      vA.set(x + fx * tx * m + lx * to * side * m, by + ty * m, z + fz * tx * m + lz * to * side * m);
+      vB.set(x + fx * bx * m + lx * bo * side * m, by + by0 * m, z + fz * bx * m + lz * bo * side * m);
       putLimb(vA, vB, 0.06 * m);
     }
     // the one seed or crumb it can carry, held in its jaws
     // (through its own eyes the load is held a little further out and lower than it is, or it would be under the chin and out of
     // the picture, and it is drawn at about half its size, or a seed a few millimeters from the eye would fill the picture)
     const low = own ? Math.tan(G.camera.fov * Math.PI / 360) * (ant3d.clear ?? 1) * 0.97 * 0.95 : 0;      // at the bottom edge of what shows of the picture: its top half is seen
-    const holdF = (own ? 3.1 : 2.85) * m, holdY = own ? g + Math.max(0.25, 1.25 - low) * m : by - 0.05 * m, held = own ? 0.55 : 1;       // and never sunk into the ground
+    const holdF = (own ? 3.1 : hi ? HARV_BODY.hold : 2.85) * m, holdY = own ? g + Math.max(0.25, 1.25 - low) * m : by - 0.05 * m, held = own ? 0.55 : 1;       // and never sunk into the ground
     if (own) ant3d.heldAt = a.carrying || a.load ? [x + fx * holdF, holdY, z + fz * holdF] : null;      // for the checks
     if (a.carrying) putSeed(x + fx * holdF, holdY - (own && K.item === "crumb" ? 0.15 * m : 0), z + fz * holdF, h + Math.PI / 2, 0.1, id, K.item, held);
     else if (a.load) putSeed(x + fx * holdF, holdY, z + fz * holdF, h + Math.PI / 2, 0.1, id, a.load, a.load === "stick" ? 1 : held);
     else if (pick >= 0) putSeed(x + fx * 2.6 * m, g + SEED_W * 0.85 + (0.8 * m - SEED_W * 0.85) * pick, z + fz * 2.6 * m, h + Math.PI / 2, 0.1, id, K.item);
     const phase = K.walked(a) / (STRIDE * m);
-    for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
+    for (let i = 0; i < 3 && !hi; i++) for (const side of [-1, 1]) {                // (close up, its legs are drawn in pieces)
       // legs move as two tripods: front-left, middle-right, back-left together, then the other three
       let c = phase + ((i + (side > 0 ? 0 : 1)) % 2) * 0.5; c -= Math.floor(c);
       let along, lift = 0;
@@ -377,6 +431,7 @@ function a3Build() {
         (ant3d.tips ||= [])[side > 0 ? 1 : 0] = [vB.x, vB.y, vB.z];             // for the checks: where its antennae end
         continue;
       }
+      if (hi) continue;                                                         // close up, drawn in pieces
       vA.set(x + fx * 1.82 * m + lx * 0.2 * side * m, by + 0.1 * m - dip, z + fz * 1.82 * m + lz * 0.2 * side * m);
       vK.set(x + fx * 2.35 * m + lx * 0.95 * side * m, by + 0.5 * m - dip, z + fz * 2.35 * m + lz * 0.95 * side * m);
       const tipF = (3.5 + 0.15 * w) * m, tipL = (1.15 + 0.35 * (1 - w)) * side * m;
@@ -400,8 +455,15 @@ function a3Build() {
   }
   const renderH = new Map();
   G.draw = (K, tNow, simDt) => {
-    nb = 0; nl = 0; ns = 0; ng = 0;
+    nb = 0; nl = 0; ns = 0; ng = 0; nh = 0; nhl = 0; nhj = 0;
     LOOK = K.item === "seed" ? LOOK_HARV : LOOK_PLAY;
+    // which ants are near enough to be drawn close up: within HI_DIST of the camera, and if more than HI are, the nearest
+    hiCut = A3.HI_DIST ** 2;
+    if (LOOK === LOOK_HARV) {
+      const cam = G.camera.position, d2 = [];
+      for (const a of K.ants()) if (K.out(a)) { const dx = K.x(a) - cam.x, dz = K.z(a) - cam.z, dy = a3Ground(K.x(a), K.z(a)) - cam.y; const d = dx * dx + dy * dy + dz * dz; if (d < hiCut) d2.push(d); }
+      if (d2.length > A3.HI - 1) { d2.sort((p, q) => p - q); hiCut = d2[A3.HI - 2]; }      // room is kept for the ant being followed
+    }
     K.food(putSeed);
     const k = simDt > 0 ? 1 - Math.exp(-simDt / 0.14) : 0, seen = new Set();
     let drawn = 0;
@@ -421,6 +483,10 @@ function a3Build() {
     }
     for (const sp of K.spiders()) drawSpider(sp);
     bodies.count = nb; limbs.count = nl; seeds.count = ns; grains.count = ng;
+    hiHead.count = hiTrunk.count = hiGaster.count = nh; hiLimbs.count = nhl; hiJoints.count = nhj;
+    for (const k of [hiHead, hiTrunk, hiGaster, hiLimbs, hiJoints]) k.instanceMatrix.needsUpdate = true;
+    for (const k of [hiLimbs, hiJoints]) if (k.instanceColor) k.instanceColor.needsUpdate = true;
+    G.hiDrawn = nh;
     bodies.instanceMatrix.needsUpdate = limbs.instanceMatrix.needsUpdate = seeds.instanceMatrix.needsUpdate = grains.instanceMatrix.needsUpdate = true;
     if (grains.instanceColor) grains.instanceColor.needsUpdate = true;
     if (bodies.instanceColor) bodies.instanceColor.needsUpdate = true;

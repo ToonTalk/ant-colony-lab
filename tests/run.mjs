@@ -989,6 +989,27 @@ await test("be an ant: choose one on the map, go down beside it in 3D, and Aunt 
   return `${s.view.look.drawn} ants drawn, ${s.view.look.colors} shades in the picture`;
 });
 
+await test("be an ant, harvester ants: the ants near the camera are drawn close up, from measured workers, and those far off stay simple", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400);
+    const me = colony.world.ants.find(a => a.state === Harvester.S.SEARCH && Math.hypot(a.x, a.y) < 3);
+    await a3Open(me.id); await ant3d.loading;
+    const G = ant3d.gl, frames = n => { for (let i = 0; i < n; i++) { hFrame(1 / 30); a3Frame(1 / 30); } };
+    frames(10);
+    const near = { drawn: G.hiDrawn, counts: [G.hi.head.count, G.hi.trunk.count, G.hi.gaster.count], limbs: G.hi.limbs.count, joints: G.hi.joints.count, triangles: G.hi.triangles, look: ant3d.look() };
+    Object.assign(ant3d.cam, { fDist: 400, fPitch: 1 }); frames(10);
+    const far = { drawn: G.hiDrawn, look: ant3d.look() };
+    $("a-eyes").click(); frames(6);
+    const eyes = { drawn: G.hiDrawn, look: ant3d.look() };
+    $("a-map").click(); setEngine("classic");
+    return { near, far, eyes, most: A3.HI };`);
+  assert(s.near.drawn >= 1 && s.near.drawn <= s.most && s.near.counts.every(n => n === s.near.drawn) && s.near.limbs >= 22 * s.near.drawn && s.near.joints >= 12 * s.near.drawn, "the ant followed, and any near it, should be drawn close up, legs and all: " + JSON.stringify(s.near));
+  assert(s.near.triangles > 3000 && s.near.triangles < 8000, "a close-up ant should cost thousands of triangles, not tens of thousands: " + s.near.triangles);
+  assert(s.far.drawn <= 2 && s.far.look.drawn > 50, "from far off only the ant followed should be drawn close up: " + JSON.stringify(s.far));
+  assert(s.eyes.drawn >= 1 && s.eyes.look.tips?.length === 2, "through its eyes its antennae should still be in the picture: " + JSON.stringify(s.eyes));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `${s.near.drawn} drawn close up at ${s.near.triangles} triangles each; ${s.far.drawn} from far off`;
+});
+
 await test("be an ant: steer a forager to a seed and home, then wait in the entrance chamber like any other", async () => {
   const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400); hSpeed = 10; hShowSpeed();
     const w = colony.world, S = Harvester.S, me = w.ants.find(a => a.state === S.SEARCH && Math.hypot(a.x, a.y) < 3);
