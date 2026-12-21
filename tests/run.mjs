@@ -1902,12 +1902,12 @@ await test("harvester ants: under Show, Labels stands where the playground has T
 // Consent-first error reports (21 December 2026): a block in src/index.src.html, on toontalk.github.io only, that asks
 // before it sends anything. tools/build.py keeps it for the site and leaves it out of the claude.ai artifact and the
 // Gemini Canvas copy, which come out byte for byte as before it came.
-await test("error reports: the site page alone has the block, in its head before the page's own scripts and with no address to send to; the claude.ai artifact and the Gemini Canvas copy have none of it", async () => {
+await test("error reports: the site page alone has the block, in its head before the page's own scripts and with only Ken's address to send to; the claude.ai artifact and the Gemini Canvas copy have none of it", async () => {
   const read = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
   const site = read("index.html"), begin = site.indexOf("<!-- error-reports: begin"), end = site.indexOf("<!-- error-reports: end -->");
   assert(begin > 0 && site.split("<!-- error-reports: begin").length === 2 && site.split("<!-- error-reports: end -->").length === 2 && end > begin, "the site page should have the block once");
   assert(end < site.indexOf("</head>") && site.indexOf("<script") > begin && site.indexOf("<script", site.indexOf("</script>")) > end, "the block should be in the head, and its script the first one on the page");
-  assert(/^  const SENTRY_DSN = '';/m.test(site), "the address for reports stays empty until Ken gives it, so nothing can be sent from a test");
+  assert(/^  const SENTRY_DSN = '(https:\/\/[0-9a-f]{32}@o61153\.ingest\.us\.sentry\.io\/\d+)?';/m.test(site), "the address for reports is Ken's ant-colony-lab project in Sentry (or none); no test sends to it: they use a stand-in, with Sentry blocked");
   const sizes = [...site.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => Buffer.byteLength(m[1]));
   assert(sizes.length >= 4 && sizes.every(n => n < 800 * 1024), "every script on the site page under 800 KB: " + sizes.map(n => Math.round(n / 1024) + " KB").join(", "));
   for (const f of ["ant-colony-lab.html", "ant-colony-lab-canvas.html"]) {

@@ -29,7 +29,7 @@
   const NAME = 'Ant Colony Lab';                 // its name in the notice
   // it has no version constant of its own, so the page's date (GitHub Pages sends Last-Modified)
   const version = () => { const d = new Date(document.lastModified); return isNaN(d) ? '' : 'page of ' + d.toISOString().slice(0, 10); };
-  const SENTRY_DSN = '';                         // Ken's ant-colony-lab project in Sentry (public; it only accepts reports)
+  const SENTRY_DSN = 'https://a29f012aff413e5a87d5fc247533545f@o61153.ingest.us.sentry.io/4512641576271872';                         // Ken's ant-colony-lab project in Sentry (public; it only accepts reports)
   const SENTRY_SDK = { src: 'https://browser.sentry-cdn.com/10.50.0/bundle.min.js',
                        integrity: 'sha384-9cVKNfUSoIRWDL3QQHe0fgJboGyb51IyiAv8x+KeuylA5GArkSaqyGFFm14hqajd' };
   const REPORT_KEY = 'ant-colony-lab-report';    // "never", once "Don't ask again" is pressed (its own keys are ant-colony-lab-...)
