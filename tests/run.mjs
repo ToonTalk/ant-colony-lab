@@ -1518,13 +1518,16 @@ await test("links to the guides, the making-of, the prompts and the source are t
   return `${s.classic.links.length} links in the footer`;
 });
 
-await test("the Gemini Canvas copy: Aunt Hillary asks Gemini with no key and no abort signal, moves past a model that is refused, and says why when all are; its links go to the site; the artifact's pictures are in scripts small enough for claude.ai", async () => {
+await test("the Gemini Canvas copy: Aunt Hillary asks Gemini with no key and no abort signal, moves past a model that is refused, and says why when all are, offering its own code for a Canvas of your own; its links go to the site; the artifact's pictures are in scripts small enough for claude.ai", async () => {
   const canvas = await openPage({ file: "ant-colony-lab-canvas.html" });
   let s;
   try {
+    // Canvas's frame has no built-in model, so there the AI settings box is drawn at once, before the end of the page
+    // (where the page's own code is gathered). The test page is given the same start.
+    await canvas.send("Page.addScriptToEvaluateOnNewDocument", { source: "Object.defineProperty(window, 'LanguageModel', { value: undefined, configurable: true });" });
     await canvas.fresh();
     s = await canvas.evaluate(`(async () => {
-      const out = { edition: EDITION, provider: ai.provider, sent: [] };
+      const out = { edition: EDITION, provider: ai.provider, sent: [], firstSettings: document.getElementById("g-settings").textContent.replace(/\\s+/g, " ") };
       const real = window.fetch;
       let refuseAll = false;
       window.fetch = async (url, init) => {         // Gemini, faked: the first model is refused, as in Canvas on some days
@@ -1534,19 +1537,51 @@ await test("the Gemini Canvas copy: Aunt Hillary asks Gemini with no key and no 
         return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Hello, Anteater. My foragers are resting." }] } }] }), { status: 200 });
       };
       out.answer = await new Promise(res => speak("How are you?", null, (t, partial) => { if (!partial) res(t); }));
+      out.own = { code: canvasOwn.code, why: canvasOwn.why, early: !!document.querySelector("#canvasOwn") };   // one refused model name is no reason for the card
       refuseAll = true; canvasModel = "";
       await new Promise(res => speak("And now?", null, () => res()));
       await new Promise(r => setTimeout(r, 200));
       out.error = [...document.querySelectorAll(".err .body")].map(e => e.textContent).at(-1) || "";
+      const card = () => (document.querySelector("#canvasOwn")?.innerText || "").replace(/\\s+/g, " ");
+      out.own.card = card();                               // the card opens by itself, the first time
+      document.querySelector("#canvasOwnClose").click();
+      await new Promise(res => speak("Once more?", null, () => res()));
+      await new Promise(r => setTimeout(r, 200));
+      out.own.again = card(); out.own.error2 = [...document.querySelectorAll(".err .body")].map(e => e.textContent).at(-1) || "";
+      showSettings(true);                                  // and AI settings has a button for it
+      out.own.settings = document.getElementById("g-settings").textContent.replace(/\\s+/g, " ");
+      document.getElementById("s-own").click();
+      out.own.byHand = card();
+      const k = document.getElementById("canvasOwnCopy").getBoundingClientRect();
+      out.own.at = { x: k.left + k.width / 2, y: k.top + k.height / 2 };
+      out.own.onTop = document.elementFromPoint(out.own.at.x, out.own.at.y)?.id === "canvasOwnCopy";
       out.relative = [...document.querySelectorAll("a[href]")].filter(a => /^(student-guide|teacher-guide|making-of|prompts)\\.html/.test(a.getAttribute("href"))).length;
       return out;
     })()`);
+    // The press on "Copy the code" is a real one: a copy is allowed only in a press, on a page that has the focus.
+    await canvas.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+    for (const type of ["mousePressed", "mouseReleased"]) await canvas.send("Input.dispatchMouseEvent", { type, x: s.own.at.x, y: s.own.at.y, button: "left", clickCount: 1 });
+    await new Promise(r => setTimeout(r, 400));
+    s.own.copied = await canvas.evaluate(`document.getElementById("canvasOwnSaid").textContent`);
   } finally { await canvas.close(); }
   assert(s.edition === "canvas" && s.provider === "gemfree", "the Canvas copy should speak through Gemini with no key: " + s.edition + " " + s.provider);
   assert(s.answer === "Hello, Anteater. My foragers are resting." && s.sent[0].model === "gemini-3-flash-preview" && s.sent[1].model !== s.sent[0].model, "after a refusal it should try the next model and show the answer: " + JSON.stringify(s.sent.slice(0, 2)) + " " + s.answer);
   assert(s.sent.every(x => x.keyless && !x.signal), "every call with an empty key and no signal: " + JSON.stringify(s.sent));
   assert(/403: Permission denied/.test(s.error) && /signed in to Google/.test(s.error), "when every model is refused, the page should quote Gemini and say why: " + s.error);
   assert(s.relative === 0, "the Canvas copy's links should go to the site: " + s.relative + " relative");
+  // A Canvas of your own: the copy hands over its own code (tools/canvas-own.mjs), for the reader Gemini refuses.
+  const built = fs.readFileSync(new URL("../ant-colony-lab-canvas.html", import.meta.url), "utf8");
+  assert(s.own.code === built, "the Canvas copy's own code should be its file, character for character: " + (s.own.why || s.own.code.length + " against " + built.length));
+  // A public Canvas link is a snapshot of the code, so the copy must not name its own link: the build takes it out.
+  assert(!/share\.gemini\.google/.test(built) && /Also on <a href="https:\/\/toontalk\.github\.io\/ant-colony-lab\/"[^>]*>the web<\/a>/.test(built), "the Canvas copy should hold no Canvas link, and its footer should point to the web version");
+  assert(!s.own.early, "one refused model name should not open the card");
+  assert(/press “Copy the code” at the top of this page and follow the steps beside it for a Canvas of your own, where it answers/.test(s.error) && !/Copy Canvas/.test(s.error), "the refusal should name the button: " + s.error);
+  assert(/A Canvas of your own/.test(s.own.card) && /choose Canvas, and ask for “a hello page”/.test(s.own.card) && /press Code, select all of it, and paste/.test(s.own.card) && /Press Preview: Ant Colony Lab, with Gemini answering/.test(s.own.card), "the card should open by itself with its four steps: " + s.own.card);
+  assert(s.own.again === "" && /Copy the code/.test(s.own.error2), "a second refusal should not open the card again: " + s.own.again.slice(0, 80));
+  assert(/If Gemini refuses you here, make a Canvas of your own, where it answers\./.test(s.firstSettings), "the AI settings box, as first drawn, should offer a Canvas of your own: " + s.firstSettings.slice(0, 300));
+  assert(/If Gemini refuses you here, make a Canvas of your own, where it answers\./.test(s.own.settings) && /A Canvas of your own/.test(s.own.byHand), "AI settings should have a button that opens the card: " + s.own.settings.slice(-200));
+  assert(s.own.onTop && /^Copied: [\d.]+ MB of code\. Now steps 2 to 4\.$/.test(s.own.copied), "a press on Copy the code should copy it: " + s.own.onTop + " " + s.own.copied);
+  for (const f of ["index.html", "ant-colony-lab.html"]) assert(!fs.readFileSync(new URL("../" + f, import.meta.url), "utf8").includes("canvasOwnCode"), f + " should not carry the Canvas copy's own code");
   const art = fs.readFileSync(new URL("../ant-colony-lab.html", import.meta.url), "utf8");
   const sizes = [...art.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => Buffer.byteLength(m[1]));
   assert(sizes.length >= 3 && sizes.every(n => n < 800 * 1024), "claude.ai's frame drops a script much over 800 KB; the artifact's are " + sizes.map(n => Math.round(n / 1024) + " KB").join(", "));
@@ -1576,7 +1611,7 @@ await test("the claude.ai artifact opened from its public link (sample withheld)
   const site = await page.evaluate(`({ text: document.getElementById("g-settings").textContent, withheld: sampleWithheld() })`);
   assert(link.edition === "artifact" && link.open && /public link/.test(link.text) && /press Duplicate at the top right/.test(link.text), "the note should be in the open AI settings: " + JSON.stringify(link));
   assert(!link.links.some(h => /^mailto:/.test(h)), "the note should ask for no email: " + link.links);
-  for (const h of ["https://toontalk.github.io/ant-colony-lab/", "https://share.gemini.google/IONnniMkn0Bm"]) assert(link.links.includes(h), "the note should link " + h + ": " + link.links);
+  for (const h of ["https://toontalk.github.io/ant-colony-lab/", "https://share.gemini.google/z0Kg7f1Pju0l"]) assert(link.links.includes(h), "the note should link " + h + ": " + link.links);
   assert(!/Sign in/.test(link.text), "a link visitor should not be told to sign in: " + link.text);
   assert(link.answer === null && /public link/.test(link.error) && link.errLinks === 2, "asking should give the same note, with its links: " + link.error);
   assert(!named.open && !/public link/.test(named.text) && named.answer === "Hello, Anteater.", "with sample the page should be as before: " + JSON.stringify(named));

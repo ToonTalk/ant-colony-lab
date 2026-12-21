@@ -298,7 +298,8 @@ a.cite { color: inherit; text-decoration: underline; text-underline-offset: 2px;
 .g-settings select, .g-settings input[type="text"], .g-settings input[type="password"] { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--burrow); color: var(--fg); min-width: 0; }
 .g-settings .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .g-settings p { margin: 0; color: var(--muted); }
-.g-settings a { color: var(--ant); }
+.g-settings a, .g-settings .linkish { color: var(--ant); }
+.g-settings .linkish { font-size: inherit; }
 .notebook { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 28px; background: var(--burrow); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
 .field { display: grid; gap: 4px; min-width: 0; }
 .field label, .lbl { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
@@ -955,7 +956,7 @@ table.mini th { position: sticky; top: 0; background: var(--burrow); font-weight
   </section>
   <footer class="foot hint">
     <a href="student-guide.html" target="_blank" rel="noopener">Student guide</a> · <a href="teacher-guide.html" target="_blank" rel="noopener">Teacher guide</a> · <a href="making-of.html" target="_blank" rel="noopener">How it was made</a> · <a href="prompts.html" target="_blank" rel="noopener">Every prompt</a> · <a href="https://github.com/ToonTalk/ant-colony-lab#readme" target="_blank" rel="noopener">Source code and README</a> · <a href="https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing" target="_blank" rel="noopener">Ken Kahn's post about it</a>
-    <br>Also on <a href="https://claude.ai/artifact/Tk8cSEmNec6Nosm5kiwjHo" target="_blank" rel="noopener">claude.ai</a>, where Aunt Hillary speaks through Claude on your claude.ai account, and in <a href="https://share.gemini.google/IONnniMkn0Bm" target="_blank" rel="noopener">Gemini Canvas</a>, where she speaks through Gemini on your Google account, with no key
+    <br>Also on <a href="https://claude.ai/artifact/Tk8cSEmNec6Nosm5kiwjHo" target="_blank" rel="noopener">claude.ai</a>, where Aunt Hillary speaks through Claude on your claude.ai account, and in <a href="https://share.gemini.google/z0Kg7f1Pju0l" target="_blank" rel="noopener">Gemini Canvas</a>, where she speaks through Gemini on your Google account, with no key
   </footer>
 </div>
 
@@ -2228,7 +2229,7 @@ const sampleWithheld = () => EDITION === "artifact" && sampleAnswered && !sample
 function withheldNote() {
   const a = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
   return `<p>You opened this from its public link, where claude.ai does not let Claude play Aunt Hillary or the lab guide. If you are signed in to Claude, press Duplicate at the top right: that makes a copy of your own, where Claude plays them with no key.</p>`
-    + `<p>To talk with her right now, use ${a("https://toontalk.github.io/ant-colony-lab/", "the web version")} (with your own key, or the AI built into desktop Chrome or Edge) or ${a("https://share.gemini.google/IONnniMkn0Bm", "the Gemini Canvas copy")} (no key, in Chrome, for anyone signed in to Google).</p>`;
+    + `<p>To talk with her right now, use ${a("https://toontalk.github.io/ant-colony-lab/", "the web version")} (with your own key, or the AI built into desktop Chrome or Edge) or ${a("https://share.gemini.google/z0Kg7f1Pju0l", "the Gemini Canvas copy")} (no key, in Chrome, for anyone signed in to Google).</p>`;
 }
 
 // Gemini Nano is small: it can read 9,216 of its tokens at once (Chrome 158), instructions, talk and answer together.
@@ -2370,6 +2371,19 @@ async function askCanvas(system, prompt, opts) {
   }
   throw last || { code: "canvas_refused" };
 }
+// For some Google accounts Gemini refuses a shared Canvas link, and answers in a Canvas the reader made. Gemini's page
+// has no button that makes one, so the Canvas copy can hand over its own code, with the steps: tools/canvas-own.mjs
+// adds that to the Canvas file alone, as window.canvasOwn. Its card opens by itself after a refusal (once: true, the
+// first time only) and from AI settings. window.canvasOwn is made at the very end of the page, after this script has
+// run, so what is drawn at the start (the AI settings box) goes by EDITION and only a press looks for it.
+let ownOffered = false;
+function offerOwnCanvas(once) {
+  const own = window.canvasOwn;
+  if (!own) return false;
+  if (once) { if (ownOffered) return true; ownOffered = true; }
+  try { own.offer(document); } catch { return false; }
+  return true;
+}
 
 async function askAI(system, prompt, opts = {}) {
   if (ai.provider === "nano") return askNano(system, prompt, opts);
@@ -2426,7 +2440,7 @@ function aiError(e) {
     nano_failed: builtInAI().model + " couldn't answer" + (e?.message ? ": " + e.message : ".") + " Try again.",
     nano_too_big: "That was more than " + builtInAI().model + " can read at once: it is a small AI that runs inside your browser. A larger AI has no such trouble; choose one in AI settings.",
     no_key: "Aunt Hillary needs an AI to speak through. Choose one and add its key in AI settings.",
-    canvas_refused: "Gemini didn't answer" + (e?.status ? ` (${e.status}${e.message ? ": " + e.message : ""})` : "") + ". With no key it answers only inside Gemini Canvas, in Chrome, for someone signed in to Google. In a private window, sign in to Google and open the Gemini link again. If you are signed in, Gemini is refusing this shared link for your account: press Copy Canvas at the bottom of the Gemini page for a copy of your own, where it answers (on a link you made yourself, open the Canvas from your own chat). Or choose another AI in AI settings and give it a key.",
+    canvas_refused: "Gemini didn't answer" + (e?.status ? ` (${e.status}${e.message ? ": " + e.message : ""})` : "") + ". With no key it answers only inside Gemini Canvas, in Chrome, for someone signed in to Google. In a private window, sign in to Google and open the Gemini link again. If you are signed in, Gemini is refusing this shared link for your account: " + (e?.code === "canvas_refused" && offerOwnCanvas(true) ? "press “Copy the code” at the top of this page and follow the steps beside it for a Canvas of your own, where it answers" : "in a Canvas of your own, made from this page’s code, it answers") + " (on a link you made yourself, open the Canvas from your own chat). Or choose another AI in AI settings and give it a key.",
     no_sample: "Aunt Hillary speaks through Claude on your claude.ai account, and that isn't available here (for example when you're signed out). Sign in to claude.ai, then press your browser's reload button.",
     signedout: "Your claude.ai session has ended. Sign in to claude.ai again, then press your browser's reload button.",
     declined: "Aunt Hillary needs your permission to ask Claude. You can allow it from this page's permissions menu.",
@@ -2955,7 +2969,12 @@ function buildSettings() {
   const drawKeyed = () => {
     const P = PROVIDERS[ai.provider], k = $("s-keyed");
     if (P.local) { k.innerHTML = `<p>Runs inside ${builtInAI().browser} on this computer. The first answer can take a while if ${builtInAI().browser} needs to download the model.</p>`; return; }
-    if (P.canvas) { k.innerHTML = "<p>Gemini Canvas passes the question to Gemini on the Google account this browser is signed in to, so no key is needed. It works in Chrome; Edge refuses it.</p>"; return; }
+    if (P.canvas) {
+      k.innerHTML = "<p>Gemini Canvas passes the question to Gemini on the Google account this browser is signed in to, so no key is needed. It works in Chrome; Edge refuses it.</p>"
+        + (EDITION === "canvas" ? '<p>If Gemini refuses you here, <button type="button" class="linkish" id="s-own">make a Canvas of your own</button>, where it answers.</p>' : "");
+      if ($("s-own")) $("s-own").onclick = () => offerOwnCanvas();
+      return;
+    }
     k.innerHTML = `
       <label>${P.company} key <input type="password" id="s-key" autocomplete="off" spellcheck="false" placeholder="${P.hint}" value="${(ai.keys[ai.provider] || "").replace(/"/g, "&quot;")}"></label>
       <p><a href="${P.keyUrl}" target="_blank" rel="noopener">Get a key</a></p>

@@ -4,11 +4,12 @@
     ant-colony-lab.html  the claude.ai artifact (no document skeleton; Aunt Hillary speaks via the viewer's claude.ai account)
     index.html           the GitHub Pages site (full document; Aunt Hillary speaks via Gemini Nano or the visitor's own key)
     build/preview.html   a copy of the site page for the local test server
-    ant-colony-lab-canvas.html  the Gemini Canvas copy (the site page; Aunt Hillary speaks via Gemini on the visitor's Google account)
+    ant-colony-lab-canvas.html  the Gemini Canvas copy (the site page; Aunt Hillary speaks via Gemini on the visitor's Google account;
+                                it can hand over its own code for a Canvas of the reader's own: tools/canvas-own.mjs, which needs node)
 Run tools/extract_topdown.py, tools/extract_harvester.py and tools/extract_extras.py first if the source sheets change.
 The page is src/index.src.html, with src/harvester.js, src/harvester-page.js and src/harvester-3d.js put into its script.
 """
-import base64, pathlib
+import base64, pathlib, re, subprocess
 
 root = pathlib.Path(__file__).resolve().parent.parent
 b = root / "build"
@@ -64,5 +65,20 @@ print("wrote index.html", len(page) // 1024, "KB")
 # The Gemini Canvas copy: the site page, with Gemini on the visitor's Google account and links to the site.
 # Paste it into a Canvas's code view. Not tracked by git, like the artifact.
 canvas = document(to_site(src.replace('"%%EDITION%%"', '"canvas"')))
+# A public Canvas link is a snapshot of the code, so a copy that named its own link could never be found at it (the
+# link is made after the code). The Canvas copy's footer therefore says where else the lab is, and the artifact's
+# note, which is never shown here, loses the link too. This keeps the file the same whatever the link is.
+ALSO = re.compile(r'<br>Also on <a href="(https://claude\.ai/artifact/\w+)" target="_blank" rel="noopener">claude\.ai</a>, where Aunt Hillary speaks through Claude on your claude\.ai account, '
+                  r'and in <a href="https://share\.gemini\.google/\w+" target="_blank" rel="noopener">Gemini Canvas</a>, where she speaks through Gemini on your Google account, with no key')
+assert len(ALSO.findall(canvas)) == 1, "the footer's line about the other homes"
+canvas = ALSO.sub(lambda m: '<br>Also on <a href="https://toontalk.github.io/ant-colony-lab/" target="_blank" rel="noopener">the web</a>, where Aunt Hillary speaks through the AI built into '
+                            'desktop Chrome or Edge, or with your own key, and on <a href="%s" target="_blank" rel="noopener">claude.ai</a>, where she speaks through Claude on your claude.ai account' % m.group(1), canvas)
+OWN = re.compile(r'https://share\.gemini\.google/\w+')
+assert len(OWN.findall(canvas)) == 1, "one link left, in the artifact's note"
+canvas = OWN.sub("https://gemini.google.com/", canvas)
 (root / "ant-colony-lab-canvas.html").write_text(canvas, encoding="utf-8", newline="\n")
+# For some Google accounts Gemini refuses a shared Canvas link and answers in a Canvas the reader made, so the copy is
+# given its own code to hand over ("Copy the code", with the steps). It is the last step: the code must be the file.
+subprocess.run(["node", str(root / "tools" / "canvas-own.mjs"), str(root / "ant-colony-lab-canvas.html"), "Ant Colony Lab"], check=True)
+canvas = (root / "ant-colony-lab-canvas.html").read_text(encoding="utf-8")
 print("wrote ant-colony-lab-canvas.html", len(canvas) // 1024, "KB")
