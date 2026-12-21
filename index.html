@@ -3859,10 +3859,9 @@ async function setupAI() {
 // 2026, and claude.ai's Share panel says so). Nothing else can reach an AI from inside the artifact, so the page says why
 // and where she does talk. The owner, people it is shared with, the site and the Canvas copy never see this.
 const sampleWithheld = () => EDITION === "artifact" && sampleAnswered && !sampleFn && typeof window.claude?.use === "function";
-const KEN_EMAIL = "toontalk@gmail.com";
 function withheldNote() {
   const a = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
-  return `<p>You opened this from its public link. claude.ai lets Claude play Aunt Hillary and the lab guide with no key only for people the page is shared with by name. Ken Kahn will share it with you: email him at ${a("mailto:" + KEN_EMAIL, KEN_EMAIL)}.</p>`
+  return `<p>You opened this from its public link, where claude.ai does not let Claude play Aunt Hillary or the lab guide. If you are signed in to Claude, press Duplicate at the top right: that makes a copy of your own, where Claude plays them with no key.</p>`
     + `<p>To talk with her right now, use ${a("https://toontalk.github.io/ant-colony-lab/", "the web version")} (with your own key, or the AI built into desktop Chrome or Edge) or ${a("https://share.gemini.google/IONnniMkn0Bm", "the Gemini Canvas copy")} (no key, in Chrome, for anyone signed in to Google).</p>`;
 }
 
@@ -4061,7 +4060,7 @@ function aiError(e) {
     nano_failed: builtInAI().model + " couldn't answer" + (e?.message ? ": " + e.message : ".") + " Try again.",
     nano_too_big: "That was more than " + builtInAI().model + " can read at once: it is a small AI that runs inside your browser. A larger AI has no such trouble; choose one in AI settings.",
     no_key: "Aunt Hillary needs an AI to speak through. Choose one and add its key in AI settings.",
-    canvas_refused: "Gemini didn't answer" + (e?.status ? ` (${e.status}${e.message ? ": " + e.message : ""})` : "") + ". With no key it answers only inside Gemini Canvas, in Chrome, for someone signed in to Google. In a private window, sign in to Google and open the Gemini link again; or choose another AI in AI settings and give it a key.",
+    canvas_refused: "Gemini didn't answer" + (e?.status ? ` (${e.status}${e.message ? ": " + e.message : ""})` : "") + ". With no key it answers only inside Gemini Canvas, in Chrome, for someone signed in to Google. In a private window, sign in to Google and open the Gemini link again. If you are signed in, Gemini is refusing this shared link for your account: press Copy Canvas at the bottom of the Gemini page for a copy of your own, where it answers (on a link you made yourself, open the Canvas from your own chat). Or choose another AI in AI settings and give it a key.",
     no_sample: "Aunt Hillary speaks through Claude on your claude.ai account, and that isn't available here (for example when you're signed out). Sign in to claude.ai, then press your browser's reload button.",
     signedout: "Your claude.ai session has ended. Sign in to claude.ai again, then press your browser's reload button.",
     declined: "Aunt Hillary needs your permission to ask Claude. You can allow it from this page's permissions menu.",

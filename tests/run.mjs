@@ -1553,7 +1553,7 @@ await test("the Gemini Canvas copy: Aunt Hillary asks Gemini with no key and no 
   return `${s.sent.length} calls, ${s.sent.map(x => x.model).join(", ")}; the artifact's scripts ${sizes.map(n => Math.round(n / 1024)).join(", ")} KB`;
 });
 
-await test("the claude.ai artifact opened from its public link (sample withheld) says why Aunt Hillary can't talk, how to be added and where she can; with sample, and on the site, nothing of that", async () => {
+await test("the claude.ai artifact opened from its public link (sample withheld) says why Aunt Hillary can't talk, how to get a copy of your own and where she can; with sample, and on the site, nothing of that", async () => {
   const look = `(async () => {
     const box = document.getElementById("g-settings");
     const out = { edition: EDITION, open: box.style.display !== "none", text: box.textContent, links: [...box.querySelectorAll("a")].map(a => a.href) };
@@ -1574,13 +1574,14 @@ await test("the claude.ai artifact opened from its public link (sample withheld)
   const link = await visit(`window.claude = { use: async c => null };`);
   const named = await visit(`window.claude = { use: async c => c === "sample" ? async () => ({ text: "Hello, Anteater." }) : null };`);
   const site = await page.evaluate(`({ text: document.getElementById("g-settings").textContent, withheld: sampleWithheld() })`);
-  assert(link.edition === "artifact" && link.open && /public link/.test(link.text) && /shared with by name/.test(link.text), "the note should be in the open AI settings: " + JSON.stringify(link));
-  for (const h of ["mailto:toontalk@gmail.com", "https://toontalk.github.io/ant-colony-lab/", "https://share.gemini.google/IONnniMkn0Bm"]) assert(link.links.includes(h), "the note should link " + h + ": " + link.links);
+  assert(link.edition === "artifact" && link.open && /public link/.test(link.text) && /press Duplicate at the top right/.test(link.text), "the note should be in the open AI settings: " + JSON.stringify(link));
+  assert(!link.links.some(h => /^mailto:/.test(h)), "the note should ask for no email: " + link.links);
+  for (const h of ["https://toontalk.github.io/ant-colony-lab/", "https://share.gemini.google/IONnniMkn0Bm"]) assert(link.links.includes(h), "the note should link " + h + ": " + link.links);
   assert(!/Sign in/.test(link.text), "a link visitor should not be told to sign in: " + link.text);
-  assert(link.answer === null && /public link/.test(link.error) && link.errLinks === 3, "asking should give the same note, with its links: " + link.error);
+  assert(link.answer === null && /public link/.test(link.error) && link.errLinks === 2, "asking should give the same note, with its links: " + link.error);
   assert(!named.open && !/public link/.test(named.text) && named.answer === "Hello, Anteater.", "with sample the page should be as before: " + JSON.stringify(named));
   assert(!site.withheld && !/public link/.test(site.text), "the site should say nothing of it: " + site.text);
-  return "note, 3 links, and the same on asking";
+  return "note, 2 links, and the same on asking";
 });
 
 await test("Science lab, harvester ants: returning foragers held back, and beads, are experiments on one morning; the chart through the morning has a line for each setting and its numbers; over days they are refused", async () => {
