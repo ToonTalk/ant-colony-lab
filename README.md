@@ -158,7 +158,7 @@ python tools/build.py             # -> index.html (this site), ant-colony-lab.ht
 ## Tests
 
 ```
-node tests/run.mjs                # 57 checks on the built page in headless Chrome; no AI is called
+node tests/run.mjs                # 64 checks on the built page in headless Chrome; no AI is called
 node tests/harvester.mjs          # 46 checks on the harvester ant engine, in Node alone
 node tests/hillary.mjs            # talks to Aunt Hillary with a real Claude key (costs a little)
 node tests/labguide.mjs           # a pretend student talks to the Science lab's guide (costs a little)
@@ -174,6 +174,10 @@ They need Node 22 or newer. All but `tests/harvester.mjs` need Chrome, and the f
 - `tests/hillary-harvester.mjs` asks her ten things about the harvester ants, and the lab guide four, and counts the sources named, any that were never given to her, and whether guesses are called guesses. The answers are in `tests/hillary-harvester-transcript.md`.
 - The real-key scripts read the key from the environment variable `ANT-PLAYGROUND-ANTHROPIC-KEY`. It never enters the browser: the page's request is handed to the script, which adds the key (`tests/relay.mjs`).
 - `tests/shot.mjs` takes a picture of the Science lab, for checking the layout by eye (add `--watch` to open a replay).
+
+## Error reports
+
+On toontalk.github.io only (not on localhost, and never in the claude.ai artifact or the Gemini Canvas copy, which the build makes without it), when the page runs into an error that nothing in it catches, a small notice asks whether to send Ken a report through Sentry. Nothing is sent, and Sentry's script is not even fetched, unless the visitor presses Send. "See exactly what would be sent" shows the report first: the error, where in the code it happened, the date of the page (it has no version number), the page's address and the browser. It never contains what the visitor typed, what Aunt Hillary or the lab guide answered, a guess written in the Science lab, or any key, nor anything else the page keeps in the browser. It does not ask about what is not a bug: an AI that isn't there, is still downloading, refuses a key or is busy, the network being away, three.js not loading, a value the Science lab's form can't use, the visitor cancelling. It asks at most once about each kind of error in a visit. "Don't ask again" holds in that browser, and an "Ask me again" line at the foot of the page undoes it. The block is between the `error-reports` markers in `src/index.src.html`, and the address it sends to is `SENTRY_DSN` there, empty until Ken sets it. `node tests/run.mjs "error reports"` checks it.
 
 ## License
 

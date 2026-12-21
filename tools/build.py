@@ -8,6 +8,8 @@
                                 it can hand over its own code for a Canvas of the reader's own: tools/canvas-own.mjs, which needs node)
 Run tools/extract_topdown.py, tools/extract_harvester.py and tools/extract_extras.py first if the source sheets change.
 The page is src/index.src.html, with src/harvester.js, src/harvester-page.js and src/harvester-3d.js put into its script.
+Its error-reports block (consent-first error reports, on toontalk.github.io only) goes into index.html and build/preview.html
+alone: the artifact and the Canvas copy are built without it, and so are byte for byte what they were before it came.
 """
 import base64, pathlib, re, subprocess
 
@@ -15,7 +17,15 @@ root = pathlib.Path(__file__).resolve().parent.parent
 b = root / "build"
 uri = lambda p: "data:image/webp;base64," + base64.b64encode(p.read_bytes()).decode()
 src = (root / "src" / "index.src.html").read_text(encoding="utf-8")
-for key, val in {
+# Consent-first error reports are for the site alone (on toontalk.github.io only): the artifact and the Canvas copy leave
+# their block out, from its begin line to its end line and the newline after it. This comes before any other change,
+# so those two come out as they did before the block was there.
+REPORTS = re.compile(r"^<!-- error-reports: begin[^\n]*\n.*?^<!-- error-reports: end -->\n", re.S | re.M)
+assert len(REPORTS.findall(src)) == 1 and src.count("<!-- error-reports: begin") == 1 and src.count("<!-- error-reports: end -->") == 1, "the error-reports block, once"
+bare = REPORTS.sub("", src)
+assert "error-reports" not in bare and "SENTRY_DSN" not in bare and "__reportOn" not in bare
+
+PUT = {        # the pictures and the harvester scripts, put into the page
     "%%ATLAS%%": uri(b / "topdown-atlas.webp"),
     "%%HATLAS%%": uri(b / "harvester-atlas.webp"),      # the harvester ants and their queen (tools/extract_harvester.py)
     "%%FOOD%%": uri(b / "food-atlas.webp"),
@@ -27,10 +37,14 @@ for key, val in {
     "/*%%HARVESTER_LIFE%%*/": (root / "src" / "harvester-life.js").read_text(encoding="utf-8"),  # the same ground at life size, with a camera
     "/*%%HARVESTER_MODEL%%*/": (root / "src" / "harvester-model.js").read_text(encoding="utf-8"),  # the close-up harvester ant, in 3D
     "/*%%HARVESTER_3D%%*/": (root / "src" / "harvester-3d.js").read_text(encoding="utf-8"),      # the view from the ground, in 3D
-}.items():
-    assert src.count(key) == 1, key
-    src = src.replace(key, val)
-assert src.count('"%%EDITION%%"') == 1
+}
+def fill(s):
+    for key, val in PUT.items():
+        assert s.count(key) == 1, key
+        s = s.replace(key, val)
+    assert s.count('"%%EDITION%%"') == 1
+    return s
+src, bare = fill(src), fill(bare)
 
 def to_site(s):      # the artifact and the Canvas copy have no folder beside them, so their guide links go to the site
     for name in ("student-guide.html", "teacher-guide.html", "making-of.html", "prompts.html"):
@@ -38,7 +52,7 @@ def to_site(s):      # the artifact and the Canvas copy have no folder beside th
         s = s.replace('href="%s' % name, 'href="https://toontalk.github.io/ant-colony-lab/%s' % name)    # also a link to a part, such as #playground
     return s
 
-art = to_site(src.replace('"%%EDITION%%"', '"artifact"'))
+art = to_site(bare.replace('"%%EDITION%%"', '"artifact"'))
 # claude.ai asks every artifact for a short description of itself (what it is, what you do in it, how it looks), after its title
 SEARCH = ("A simulated ant colony to experiment on: red harvester ants that follow field studies, beside playground ants with made-up rules. "
           "Drop food, disturb the nest, follow one ant in 3D or at life size, run Science lab experiments with charts, "
@@ -64,7 +78,7 @@ print("wrote index.html", len(page) // 1024, "KB")
 
 # The Gemini Canvas copy: the site page, with Gemini on the visitor's Google account and links to the site.
 # Paste it into a Canvas's code view. Not tracked by git, like the artifact.
-canvas = document(to_site(src.replace('"%%EDITION%%"', '"canvas"')))
+canvas = document(to_site(bare.replace('"%%EDITION%%"', '"canvas"')))
 # A public Canvas link is a snapshot of the code, so a copy that named its own link could never be found at it (the
 # link is made after the code). The Canvas copy's footer therefore says where else the lab is, and the artifact's
 # note, which is never shown here, loses the link too. This keeps the file the same whatever the link is.

@@ -1899,6 +1899,141 @@ await test("harvester ants: under Show, Labels stands where the playground has T
   return `names shown: ${s.names.on}; a sheet of ${f.fine.join(" by ")} beside the map's ${f.map.join(" by ")}, ${f.inkFine} dots of path against ${f.inkMap}; close up, ${s.record.points} points of path kept for ${s.record.lists} ants, the longest ${s.record.longest.toFixed(1)} m, and ${s.thin.after} after fitting more loosely`;
 });
 
+// Consent-first error reports (21 December 2026): a block in src/index.src.html, on toontalk.github.io only, that asks
+// before it sends anything. tools/build.py keeps it for the site and leaves it out of the claude.ai artifact and the
+// Gemini Canvas copy, which come out byte for byte as before it came.
+await test("error reports: the site page alone has the block, in its head before the page's own scripts and with no address to send to; the claude.ai artifact and the Gemini Canvas copy have none of it", async () => {
+  const read = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
+  const site = read("index.html"), begin = site.indexOf("<!-- error-reports: begin"), end = site.indexOf("<!-- error-reports: end -->");
+  assert(begin > 0 && site.split("<!-- error-reports: begin").length === 2 && site.split("<!-- error-reports: end -->").length === 2 && end > begin, "the site page should have the block once");
+  assert(end < site.indexOf("</head>") && site.indexOf("<script") > begin && site.indexOf("<script", site.indexOf("</script>")) > end, "the block should be in the head, and its script the first one on the page");
+  assert(/^  const SENTRY_DSN = '';/m.test(site), "the address for reports stays empty until Ken gives it, so nothing can be sent from a test");
+  const sizes = [...site.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => Buffer.byteLength(m[1]));
+  assert(sizes.length >= 4 && sizes.every(n => n < 800 * 1024), "every script on the site page under 800 KB: " + sizes.map(n => Math.round(n / 1024) + " KB").join(", "));
+  for (const f of ["ant-colony-lab.html", "ant-colony-lab-canvas.html"]) {
+    const t = read(f);
+    for (const re of [/sentry/i, /error-reports/, /SENTRY_DSN/, /__reportOn/, /__report\b/]) assert(!re.test(t), f + " should have nothing of the error reports, but has " + re);
+  }
+  return `the block's script is ${Math.round(sizes[0] / 1024)} KB`;
+});
+
+await test("error reports: off here; switched on, an uncaught error asks before anything is fetched, and the report has nothing typed, kept or said to Aunt Hillary; once a kind, never an expected failure; only what the visitor sends is sent; and Don't ask again can be undone", async () => {
+  const p = await openPage();        // a page of its own, since its errors are thrown on purpose
+  const fetched = [];
+  let s;
+  try {
+    await p.send("Network.enable");
+    await p.send("Network.setBlockedURLs", { urls: ["*sentry*"] });       // nothing could go anyway (no address), but nothing is let near it
+    p.on(d => { if (d.method === "Network.requestWillBeSent" && /sentry/i.test(d.params.request.url)) fetched.push(d.params.request.url); });
+    await p.fresh();
+    s = await p.evaluate(`(async () => {
+      const tick = (ms = 200) => new Promise(r => setTimeout(r, ms));
+      const box = () => document.getElementById("reportAsk");
+      const shown = () => !!box() && box().style.display !== "none";
+      const press = what => box().querySelector('[data-report="' + what + '"]').click();
+      const throwLater = x => setTimeout(() => { throw x; });
+      const out = {};
+      // off on this test server
+      throwLater(new TypeError("Cannot read properties of undefined (reading 'here')"));
+      await tick();
+      out.off = { on: __report.state().on, asked: __report.state().asked, box: !!box() };
+      // switched on, with what must never leave: a word in Aunt Hillary's box (with the keyboard's focus), a value kept in
+      // the browser, a key given for this visit only, the talk with her and with the lab guide, and a guess
+      window.__reportOn = true;
+      const sent = [];
+      window.__sentryStub = {
+        withScope(fn) { const scope = { tags: {}, extra: {}, setTag(k, v) { this.tags[k] = v; }, setExtras(x) { Object.assign(this.extra, x); } }; this._scope = scope; fn(scope); },
+        captureException(err) { const sc = this._scope; sent.push(__report.scrub({ tags: { app: "ant-colony-lab", ...sc.tags }, extra: { ...sc.extra }, user: { ip_address: "1.2.3.4" }, breadcrumbs: [{ message: "x" }], exception: { values: [{ type: err.name, value: err.message }] } })); },
+        flush: async () => true,
+      };
+      const q = document.getElementById("g-q"); q.value = "Zogworth"; q.focus();
+      localStorage.setItem("antplay.voice", JSON.stringify({ on: false, name: "Quaxalbert" }));
+      ai.keys.openai = "Vexwhistle-for-today";
+      chat.push({ who: "you", text: "Is the moat full of Thimbleberry soup?" }, { who: "her", text: "Only on Tuesdays, dear Anteater." });
+      labChat.push({ who: "you", text: "Why did Plinkerton win?" });
+      const lab0 = lab; lab = { guess: "Grizzlewick will win" };
+      const SECRET = /Zogworth|Quaxalbert|Vexwhistle|Thimbleberry|Tuesdays|Plinkerton|Grizzlewick/;
+      throwLater(new TypeError("Cannot read properties of undefined (reading 'Zogworth') for Quaxalbert with Vexwhistle-for-today after Is the moat full of Thimbleberry soup? and Only on Tuesdays, dear Anteater. and Why did Plinkerton win? and Grizzlewick will win"));
+      await tick();
+      out.asked = { shown: shown(), held: __report.state().held, buttons: [...box().querySelectorAll("button")].map(b => b.dataset.report).join(), text: box().textContent,
+        focus: document.activeElement === q, preview: JSON.stringify(__report.preview()), shownPreview: box().querySelector("pre").textContent,
+        script: !!document.querySelector('script[src*="sentry"]'), resources: performance.getEntriesByType("resource").filter(r => /sentry/i.test(r.name)).length };
+      out.asked.clean = !SECRET.test(out.asked.preview) && !SECRET.test(out.asked.shownPreview) && /\\[removed\\]/.test(out.asked.preview);
+      // the page's own colors, light or dark
+      const probe = document.createElement("div"); probe.style.background = "var(--burrow)"; document.body.appendChild(probe);
+      out.colors = { box: getComputedStyle(box()).backgroundColor, page: getComputedStyle(probe).backgroundColor, at: [box().getBoundingClientRect().left, box().getBoundingClientRect().top].map(Math.round) };
+      probe.remove();
+      // No thanks; the same kind again (other numbers) is not asked about in this visit
+      press("no");
+      out.no = { shown: shown(), held: __report.state().held };
+      throwLater(new TypeError("Cannot read properties of null (reading 'step') at 12"));
+      await tick(); press("no");
+      const asked = __report.state().asked;
+      throwLater(new TypeError("Cannot read properties of null (reading 'step') at 40"));
+      await tick();
+      out.again = { shown: shown(), held: __report.state().held, asked: __report.state().asked - asked };
+      // what is not a bug: the AI's failures as this page has them, three.js not loading, the lab's form refusing a value, and the common ones
+      const before = __report.state().asked;
+      Promise.reject({ code: "rate_limited" });
+      Promise.reject({ code: "nano_failed", message: "" });
+      Promise.reject({ code: "bad_key", message: "API key not valid. Please pass a valid API key.", status: 400 });
+      Promise.reject(new Error("three.js did not load"));
+      Promise.reject(new DOMException("The user aborted a request.", "AbortError"));
+      throwLater("The batch must be a whole number from 1 to 9999.");
+      throwLater('"abc" isn\\'t a number ("Ants").');
+      throwLater(new TypeError("Failed to fetch"));
+      await tick(400);
+      out.expected = { shown: shown(), held: __report.state().held, asked: __report.state().asked - before };
+      // a new kind: Send gives the stand-in Sentry only what the visitor saw, with consent, and no user, breadcrumbs or extras
+      throwLater(new RangeError("Invalid array length in hNest"));
+      await tick();
+      out.newKind = { shown: shown(), held: __report.state().held };
+      press("send");
+      await tick();
+      out.send = { sent: sent.length, ok: !!sent[0], kind: sent[0]?.tags?.kind, app: sent[0]?.tags?.app, user: !!sent[0]?.user, crumbs: !!sent[0]?.breadcrumbs, extra: !!sent[0]?.extra,
+        url: sent[0]?.request?.url, value: sent[0]?.exception?.values?.[0]?.value, count: __report.state().sent, said: box().textContent };
+      out.forged = __report.scrub({ tags: { kind: "error-sent-by-visitor" }, extra: { consent: "forged" }, exception: { values: [{ value: "x" }] } });
+      out.unasked = __report.scrub({ tags: {}, extra: {}, exception: { values: [{ value: "x" }] } });
+      // Don't ask again holds, and the line under the page undoes it
+      throwLater(new SyntaxError("Unexpected end of input in labChart"));
+      await tick();
+      press("never");
+      const line = document.querySelector("footer.foot #reportAgain");
+      out.never = { stored: localStorage.getItem("ant-colony-lab-report"), shown: shown(), line: line ? line.textContent : "" };
+      throwLater(new EvalError("yet another kind"));
+      await tick();
+      out.never.after = __report.state().held;
+      line?.querySelector("button")?.click();
+      out.never.undone = { stored: localStorage.getItem("ant-colony-lab-report"), line: line ? line.textContent : "" };
+      lab = lab0;
+      return out;
+    })()`);
+    s.uncaught = p.errors.length;
+    // and in the dark the notice is dark too
+    await p.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
+    s.dark = await p.evaluate(`(() => { const probe = document.createElement("div"); probe.style.background = "var(--burrow)"; document.body.appendChild(probe);
+      const r = { box: getComputedStyle(document.getElementById("reportAsk")).backgroundColor, page: getComputedStyle(probe).backgroundColor }; probe.remove(); return r; })()`);
+  } finally { await p.close(); }
+  const j = JSON.stringify;
+  assert(!s.off.on && s.off.asked === 0 && !s.off.box, "off on this test server: " + j(s.off));
+  assert(s.asked.shown && s.asked.held === 1 && s.asked.buttons === "send,no,never" && /Oops! Ant Colony Lab ran into a problem\./.test(s.asked.text) && /Never your words, Aunt Hillary’s answers or any key\./.test(s.asked.text), "an uncaught error should ask: " + j(s.asked).slice(0, 300));
+  assert(s.asked.focus, "the notice should not take the keyboard from the box being typed in");
+  assert(!s.asked.script && !s.asked.resources && !fetched.length, "nothing of Sentry's should be fetched before Send: " + j(fetched));
+  assert(s.asked.clean, "the report should have nothing typed, kept or said: " + s.asked.preview);
+  assert(s.colors.box === s.colors.page && s.dark.box === s.dark.page && s.dark.box !== s.colors.box && s.colors.at.join() === "12,12", "the notice in the page's own colors, light and dark, top left: " + j([s.colors, s.dark]));
+  assert(!s.no.shown && s.no.held === 0, "No thanks closes it: " + j(s.no));
+  assert(!s.again.shown && s.again.held === 0 && s.again.asked === 0, "the same kind is asked about once a visit: " + j(s.again));
+  assert(!s.expected.shown && s.expected.held === 0 && s.expected.asked === 0, "an expected failure is not asked about: " + j(s.expected));
+  assert(s.newKind.shown && s.newKind.held === 1, "a new kind asks: " + j(s.newKind));
+  assert(s.send.sent === 1 && s.send.ok && s.send.kind === "error-sent-by-visitor" && s.send.app === "ant-colony-lab" && !s.send.user && !s.send.crumbs && !s.send.extra && s.send.count === 1 && /^Sent\. Thank you!$/.test(s.send.said), "Send sends that one, as shown: " + j(s.send));
+  assert(!/[?#]/.test(s.send.url) && /Invalid array length/.test(s.send.value), "the page's address with no query or fragment: " + s.send.url);
+  assert(s.forged === null && s.unasked === null, "a report the visitor did not send is dropped");
+  assert(s.never.stored === "never" && !s.never.shown && /Ask me again/.test(s.never.line) && s.never.after === 0, "Don't ask again holds, with a way back under the page: " + j(s.never));
+  assert(s.never.undone.stored === null && /You will be asked again if Ant Colony Lab runs into a problem\./.test(s.never.undone.line), "Ask me again undoes it: " + j(s.never.undone));
+  assert(s.uncaught >= 12, "the errors should have been really uncaught: " + s.uncaught);
+  return `asked 4 times for ${s.uncaught} uncaught errors, sent 1`;
+});
+
 await page.close();
 if (page.errors.length) console.log("\npage errors:\n  " + [...new Set(page.errors)].join("\n  "));
 const failed = results.filter(r => !r.ok).length;
