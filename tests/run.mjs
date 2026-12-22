@@ -959,8 +959,8 @@ await test("be an ant: choose one on the map, go down beside it in 3D, and Aunt 
     $("b-be").click(); render();
     const shown = id => getComputedStyle($(id)).display !== "none";
     const choosing = { on: ant3d.choosing, bar: shown("a-choose"), toolbar: getComputedStyle(document.querySelector(".toolbar")).display, scene: shown("scene3d") };
-    // tap an ant on the map
-    const pickMe = colony.world.ants.find(a => a.state === Harvester.S.SEARCH), map = $("world"), r = map.getBoundingClientRect(), crumbs0 = colony.world.seeds.length;
+    // tap an ant on the map (one well away from the nest: in its mouth there is nothing to see but the dark)
+    const pickMe = colony.world.ants.find(a => a.state === Harvester.S.SEARCH && Math.hypot(a.x, a.y) > 0.3), map = $("world"), r = map.getBoundingClientRect(), crumbs0 = colony.world.seeds.length;
     for (const t of ["pointerdown", "pointerup"]) map.dispatchEvent(new PointerEvent(t, { clientX: r.left + hX(pickMe.x), clientY: r.top + hY(pickMe.y), pointerType: "mouse", pointerId: 1, bubbles: true }));
     const picked = { on: ant3d.on, id: ant3d.id === pickMe.id, noDrop: colony.world.seeds.length === crumbs0, speed: hSpeed, clock: hClockSpeed() };
     await ant3d.loading;
@@ -1090,7 +1090,7 @@ await test("be an ant, stones: ants left to themselves are drawn going round the
   return `a ${Math.round(s.stone * 10)} mm stone: ${s.over.over.toFixed(1)} s over, about ${s.over.round.toFixed(1)} s round; ${s.colonyIn} of ${s.places} places were in a stone, ${s.drawnIn} drawn there`;
 });
 
-await test("be an ant, grass: ants left to themselves are drawn going round a bunch, the one you steer slips between solid stems, and thick grass stands where the ground ends", async () => {
+await test("be an ant, grass: ants left to themselves are drawn going round a bunch, the one you steer slips between solid stems, a blade between you and the ant keeps its width, and thick grass stands where the ground ends", async () => {
   const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400); const w = colony.world, S = Harvester.S, me = w.ants.find(a => a.state === S.SEARCH);
     await a3Open(me.id); await ant3d.loading; paused = true; a3Frame(0);
     const G = ant3d.gl, render = G.world.render, step = () => { a3Input(); hFrame(1 / 60); a3Frame(1 / 60); }; G.world.render = () => {};      // the picture itself is not needed until the end
@@ -1108,17 +1108,29 @@ await test("be an ant, grass: ants left to themselves are drawn going round a bu
     // steered at one stem: it is stopped or put aside, never through it, and told so
     a3Steer(true); const said = new Set(), t = big, stem = t.stems.slice().sort((p, q) => p[0] - q[0])[0];
     place(stem[0] - 1.6, stem[1], 0); ant3d.press = null; step(); ant3d.keys = { w: true }; out.lap = 0;
-    // then through the bunch as a person would: turning a little whenever a stem stops it
-    let time = 0, turn = 0, side = 1, slow = 1; const away = t.x + t.rad + 1.2, noise = w.p.piAngleNoise; w.p.piAngleNoise = 0; me.bias = 0.4; me.scale = 1.1;      // a sense of home that is out by a known amount, and stays so
+    // then through the bunch as a person would: turning a little whenever a stem stops it, and farther the same way if it is stopped again at once
+    let time = 0, turn = 0, want = 0.35, since = 9, side = 1, slow = 1; const away = t.x + t.rad + 1.2, noise = w.p.piAngleNoise; w.p.piAngleNoise = 0; me.bias = 0.4; me.scale = 1.1;      // a sense of home that is out by a known amount, and stays so
     const c = Math.cos(0.4), z = Math.sin(0.4), believed = () => [me.hx / 1.1 + (me.x * c - me.y * z), me.hy / 1.1 + (me.x * z + me.y * c)], home = believed(), walk0 = me.walked; let went = 0, last = [me.x, me.y];
-    while (time < 25 && me.x * 100 < away) { const held = ant3d.press ? ant3d.press.held : 0; if (held > 0.6 && turn <= 0) { turn = 0.35; side = -side; } turn -= 1 / 60; me.h += turn > 0 ? side * 0.04 : -Math.max(-0.04, Math.min(0.04, me.h * 0.05)); step(); time += 1 / 60; went += Math.hypot(me.x - last[0], me.y - last[1]); last = [me.x, me.y]; out.lap = Math.max(out.lap, deep()); if (a3InGrass(me.x * 100, -me.y * 100)) slow = Math.min(slow, me.inFwd); if (ant3d.rock) said.add($("a-story").textContent); }
+    while (time < 25 && me.x * 100 < away) { const held = ant3d.press ? ant3d.press.held : 0; since += 1 / 60; if (held > 0.6 && turn <= 0) { if (since < 1.2) want = Math.min(1.2, want + 0.25); else { want = 0.35; side = -side; } turn = want; since = 0; } turn -= 1 / 60; if (turn > 0) me.h += side * 0.04; else if (since > want + 0.5) me.h -= Math.max(-0.04, Math.min(0.04, me.h * 0.05)); step(); time += 1 / 60; went += Math.hypot(me.x - last[0], me.y - last[1]); last = [me.x, me.y]; out.lap = Math.max(out.lap, deep()); if (a3InGrass(me.x * 100, -me.y * 100)) slow = Math.min(slow, me.inFwd); if (ant3d.rock) said.add($("a-story").textContent); }
     out.lostCm = Math.hypot(believed()[0] - home[0], believed()[1] - home[1]) * 100; out.walkedOver = (me.walked - walk0 - went) * 100; w.p.piAngleNoise = noise;
     out.time = time; out.through = me.x * 100 >= away; out.slow = slow; out.over = ant3d.lastRock; out.toast = $("a-toast").textContent;
     // to the edge of the ground
     place(L.ex - 3, 0, 0); ant3d.keys = { w: true }; for (let i = 0; i < 150; i++) { me.h = 0; step(); } out.stopped = me.x * 100; out.edge = $("a-story").textContent; ant3d.keys = {};
     // the window changes shape: the grass moves with the edge
     const was = L.ez, h0 = w.h; w.setArena(w.w, h0 * 0.8); a3Frame(0); out.moved = [was, a3Lie.ez, Math.min(...a3Grass.tufts.filter(q => !q.stems && Math.abs(q.x) < 300).map(q => Math.abs(q.z))) - a3Lie.ez]; w.setArena(w.w, h0);
-    G.world.render = render; a3Frame(0); out.said = [...said]; a3Close(); return out;`);
+    G.world.render = render;
+    // one blade alone, moved step by step across the line from the camera to the ant: the same width at every step, and the ant still to be seen
+    { let q = null; for (let x = 150; !q; x += 7) if (!a3Rocks.open.some(o => !o.off && o.up > 0.2 && Math.hypot(o.x - x, o.z - 90) < o.R + 12) && !solid.some(o => Math.hypot(o.x - x, o.z - 90) < o.rad + 30)) q = { x, z: 90 };
+      place(q.x, q.z, 0); paused = true; ant3d.eyes = false; for (let i = 0; i < 60; i++) { me.h = 0; ant3d.cam.smYaw = 0; Object.assign(ant3d.cam, { fYaw: 0, fPitch: 0.36, fDist: 7 }); a3Frame(0.03); }
+      const near = G.world.grass[0], veil = G.world.veil, gl = G.renderer.getContext(), gw = gl.drawingBufferWidth, gh = gl.drawingBufferHeight, cast = near.castShadow, M = new THREE.Matrix4(), C = new THREE.Vector3(), foot = new THREE.Vector3();
+      const picture = y => { a3Frame(0); const b = new Uint8Array(gw * 4); gl.readPixels(0, y, gw, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+      const spot = new THREE.Vector3(q.x, G.place(me).g + 0.2, q.z).project(G.camera), ay = Math.round((spot.y + 1) / 2 * gh), top = Math.round(gh * 0.93), wide = (p, w) => { let from = -1, to = -2; for (let i = 0; i < gw; i++) if (Math.abs(p[i * 4] - w[i * 4]) + Math.abs(p[i * 4 + 1] - w[i * 4 + 1]) + Math.abs(p[i * 4 + 2] - w[i * 4 + 2]) > 24) { if (from < 0) from = i; to = i; } return to - from + 1; };      // from edge to edge: a streak on the blade can be the color of the sand behind it
+      near.castShadow = false; for (const m of G.world.grass) m.visible = false; near.visible = veil.visible = true; near.count = veil.count = 0; const bare = [picture(top), picture(ay)]; near.count = veil.count = 1;
+      out.widths = []; out.across = [];
+      for (const side of [0, 0.25, 0.5, 0.65, 0.8, 1, 1.4]) { M.set(0, 0, 1, q.x - 3, 0, 25, 0, a3Ground(q.x - 3, q.z + side) - 0.3, 0.35, 0, 0, q.z + side, 0, 0, 0, 1); near.setMatrixAt(0, M); near.instanceMatrix.needsUpdate = true; const p = [picture(top), picture(ay)]; out.widths.push(wide(p[0], bare[0])); out.across.push(wide(p[1], bare[1])); }
+      const c = Math.round((spot.x + 1) / 2 * gw), px = (b, i) => [b[i * 4], b[i * 4 + 1], b[i * 4 + 2]]; M.elements[14] = q.z; near.setMatrixAt(0, M); near.instanceMatrix.needsUpdate = true; const over = picture(ay), diffAt = (a, b) => Math.hypot(...px(a, c).map((v, k) => v - px(b, c)[k])); out.veil = diffAt(over, bare[1]);
+      near.castShadow = cast; paused = false; }
+    a3Frame(0); out.said = [...said]; a3Close(); return out;`);
   assert(s.solid > 40 && s.onMound === 0 && s.drawn > 5000, "bunches on the ground, none on the mound: " + JSON.stringify(s));
   assert(Math.abs(s.ex - s.lx) < 0.01 && Math.abs(s.ez - s.ly) < 0.01 && s.gap < 6 && s.strays === 0, "thick grass should stand all along the edge and not inside it: " + JSON.stringify(s));
   assert(s.colonyIn > 60 && s.drawnIn === 0 && s.worst < 9 && s.caughtUp < 0.5, "an ant left to itself should be drawn round the bunch and catch up: " + JSON.stringify(s));
@@ -1127,8 +1139,10 @@ await test("be an ant, grass: ants left to themselves are drawn going round a bu
   assert(s.said.some(x => /in among grass stems/.test(x)), "and be told where it is: " + JSON.stringify(s));
   assert(Math.abs(s.stopped - s.lx) < 0.1 && /too thick to push through/.test(s.edge), "it should be stopped where the thick grass begins, and told why: " + JSON.stringify(s));
   assert(s.moved[1] < s.moved[0] - 50 && s.moved[2] > 0 && s.moved[2] < 8, "the thick grass should move when the ground changes size: " + JSON.stringify(s));
+  assert(Math.min(...s.widths) > 8 && Math.max(...s.widths) < Math.min(...s.widths) * 1.3, "a blade should be as wide wherever it stands between you and the ant: " + JSON.stringify([s.widths, s.across, s.veil]));
+  assert(s.veil < 110, "and the ant should still be seen through it: " + s.veil);
   assert(!page.errors.length, "errors: " + page.errors.join(" | "));
-  return `${s.solid} bunches; steered through in ${s.time.toFixed(1)} s, deepest in a stem ${(s.lap * 10).toFixed(1)} mm; ${s.colonyIn} of the colony's places in the bunch, ${s.drawnIn} drawn there; nearest thick grass never more than ${s.gap.toFixed(1)} cm from the edge`;
+  return `a blade ${Math.min(...s.widths)} to ${Math.max(...s.widths)} dots wide on its way across (veil ${s.veil.toFixed(0)}); ${s.solid} bunches; steered through in ${s.time.toFixed(1)} s, deepest in a stem ${(s.lap * 10).toFixed(1)} mm; ${s.colonyIn} of the colony's places in the bunch, ${s.drawnIn} drawn there; nearest thick grass never more than ${s.gap.toFixed(1)} cm from the edge`;
 });
 
 await test("be an ant, underground: your ant is marked in the nest, what can't be used says why, and the wait can be skipped", async () => {

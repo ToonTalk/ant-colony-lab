@@ -722,15 +722,15 @@ function a3Pace(a, K) {
   const f = a3Footing(K.x(a), K.z(a), K.h(a)) * (a3InGrass(K.x(a), K.z(a)) ? A3_THICK : 1); ant3d.pace = (ant3d.pace ?? 1) + (f - (ant3d.pace ?? 1)) * 0.35; return ant3d.pace;
 }
 // The colony has moved it, knowing nothing of stems. Go the same way again from where it was, in short steps, slipping
-// past each stem it meets or stopping there, and tell the colony where it got to. held: how much of its way the stems are stopping, 0 to 1.
+// past each stem it meets or stopping there, and tell the colony where it got to. held: how much of its way the stems are stopping, 0 to 1. stuck: for how long, in seconds.
 function a3Press(a, K, sec) {
   const x = K.x(a), z = K.z(a), h = K.h(a), was = ant3d.press;
-  if (!K.nudge || !was || was.a !== a || Math.hypot(x - was.x, z - was.z) > 8) { ant3d.press = { a, x, z, held: 0 }; return; }
+  if (!K.nudge || !was || was.a !== a || Math.hypot(x - was.x, z - was.z) > 8) { ant3d.press = { a, x, z, held: 0, stuck: 0 }; return; }
   const dx = x - was.x, dz = z - was.z, far = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(far / 0.06)), p = { x: was.x, z: was.z };
   for (let i = 0; i < n; i++) { const x0 = p.x, z0 = p.z; p.x += dx / n; p.z += dz / n; if (!a3Slip(p, h)) { const deep = a3Lap(p, h); if (deep >= a3Lap({ x: x0, z: z0 }, h)) { p.x = x0; p.z = z0; } } }
   const got = Math.hypot(p.x - was.x, p.z - was.z), on = far > 1e-6 ? Math.max(0, ((p.x - was.x) * dx + (p.z - was.z) * dz) / far / far) : 1;
   if (Math.hypot(p.x - x, p.z - z) > 1e-6) K.nudge(a, p.x, p.z, Math.max(0, far - got));
-  was.held += ((ant3d.keys.w && far > 1e-6 ? 1 - Math.min(1, on) : 0) - was.held) * (1 - Math.exp(-sec / 0.25)); was.x = p.x; was.z = p.z;
+  was.held += ((ant3d.keys.w && far > 1e-6 ? 1 - Math.min(1, on) : 0) - was.held) * (1 - Math.exp(-sec / 0.25)); was.stuck = was.held > 0.6 ? was.stuck + sec : Math.max(0, was.stuck - sec * 0.7); was.x = p.x; was.z = p.z;
 }
 const a3Secs = t => t < 9.5 ? (Math.round(t * 10) / 10) + (Math.round(t * 10) === 10 ? " second" : " seconds") : Math.round(t) + " seconds";
 function a3Climb(a, K, sec) {
@@ -752,7 +752,7 @@ function a3Climb(a, K, sec) {
 }
 function a3RockStory(a) {
   const R = ant3d.rock, s = ant3d.gl && ant3d.gl.place(a); if (!R || !s || R.a !== a || R.off) return "";
-  if (R.q.stems) return ant3d.press && ant3d.press.held > 0.6 ? "A stem is in your way. Turn a little and slip past it." : `You are in among grass stems, some of them ${Math.round(R.q.h)} cm tall. You cannot see far, and you have to slip between them.`;
+  if (R.q.stems) return ant3d.press && ant3d.press.held > 0.6 ? (ant3d.press.stuck > 2 ? "The stems still hold you. Keep turning the same way until you come free." : "A stem is in your way. Turn a little and slip past it.") : `You are in among grass stems, some of them ${Math.round(R.q.h)} cm tall. You cannot see far, and you have to slip between them.`;
   if (R.up < 0.12) return "";
   const mm = Math.max(1, Math.round(R.q.up * 10));
   if (s.pitch > 0.3) return `You are climbing a stone about ${mm} mm high. Your claws grip the rough rock, but uphill is slow going.`;
@@ -841,7 +841,7 @@ function a3Frame(dt) {
   const cx = ax + rx * e1 - d.x * d.y / side * e2, cy = gy + side * e2, cz = az + rz * e1 - d.z * d.y / side * e2;
   G.sun.target.position.set(cx, cy, cz); G.sun.position.set(cx + d.x * D, cy + d.y * D, cz + d.z * D);
   const sc = G.sun.shadow.camera; sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 1; sc.far = D * 2; sc.updateProjectionMatrix();
-  U.a3Focus.value.set(ax, az); W.plain.position.set(ax, 0, az); W.lay(px, py, pz, back); W.dome.position.set(px, 0, pz);
+  U.a3Focus.value.set(ax, az); U.a3Ant.value.set(ax, gy + 0.9 * m, az); W.plain.position.set(ax, 0, az); W.lay(px, py, pz, back); W.dome.position.set(px, 0, pz);
   const show = ant3d.eyes ? 1 : Math.max(0, Math.min(1, (46 - back) / 14)); W.grains.show(show); W.straw.show(Math.max(0, Math.min(1, (120 - back) / 30)));
   W.render(camera, ant3d.eyes ? 4 : back, ant3d.eyes ? 1.8 : Math.min(7, 30 / back), 0.82);
 }

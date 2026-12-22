@@ -303,7 +303,7 @@ function a3Soil(T, S, tile) {
 // Everything but the animals. fine: a computer with room to spare; otherwise fewer grains, a smaller soil picture and no lens.
 function a3World(T, renderer, scene, fine) {
   const C = hex => new T.Color(hex).convertSRGBToLinear();
-  const U = { a3Nest: { value: new T.Vector3(0, 0, 1) }, a3Focus: { value: new T.Vector2(0, 0) } };
+  const U = { a3Nest: { value: new T.Vector3(0, 0, 1) }, a3Focus: { value: new T.Vector2(0, 0) }, a3Ant: { value: new T.Vector3(0, 0, 0) } };
   const dice = a3Random(99), rndTex = new T.DataTexture(Uint8Array.from({ length: 128 * 128 * 4 }, () => dice() * 256), 128, 128, T.RGBAFormat); rndTex.wrapS = rndTex.wrapT = T.RepeatWrapping; rndTex.magFilter = rndTex.minFilter = T.LinearFilter; rndTex.needsUpdate = true; U.a3Rnd = { value: rndTex };
   const TILE = fine ? 4 : 5, soil = a3Soil(T, 1024, TILE), rnd = a3Random(2026), W = { U, soil, grainsOn: 1 };
   const patch = (mat, change, key) => { mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U, mat.own || {}); change(sh); }; mat.customProgramCacheKey = () => key; return mat; };
@@ -454,20 +454,27 @@ void a3Pick(vec2 uv, vec2 gx, vec2 gy, float k, out vec4 A, out vec4 N) {
     for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = 0.42 + 0.62 * Math.pow(y, 0.6); p.setX(i, p.getX(i) * (1 - Math.pow(y, 1.6) * 0.94)); p.setZ(i, y * y * A3_BEND); c[i * 3] = t * (1 + 0.1 * y); c[i * 3 + 1] = t; c[i * 3 + 2] = t * (1 - 0.12 * y); }
     b.setAttribute("color", new T.BufferAttribute(c, 3)); return b;
   };
-  const grassMat = patch(new T.MeshStandardMaterial({ color: 0xffffff, side: T.DoubleSide, vertexColors: true, roughness: 0.7 }), sh => { swap(sh, "fragmentShader", [["common", `#include <common>
-uniform sampler2D a3Rnd; varying vec3 vBl;`], ["color_fragment", `#include <color_fragment>
+  const grassMat = veil => patch(new T.MeshStandardMaterial({ color: 0xffffff, side: T.DoubleSide, vertexColors: true, roughness: 0.7, transparent: veil, depthWrite: !veil }), sh => { swap(sh, "fragmentShader", [["common", `#include <common>
+uniform sampler2D a3Rnd; varying vec3 vBl, vAnt; float a3Veil = 1.0;`],
+    // A blade that comes between you and the ant you are looking at keeps its size and its place, for it is solid; only the
+    // piece of it that would hide the ant is drawn thinly, as if you could see through it (that is the veil, a second
+    // drawing of the near blades). One that all but touches the lens is left out.
+    ["clipping_planes_fragment", `{ vec3 p = -vViewPosition; float far = length(vAnt), t = max(1e-3, dot(p, vAnt) / far), off = length(p - vAnt * (t / far)) * far / t;
+    bool before = far > 1.5 && t < far - 0.4; float clear = smoothstep(0.6, 0.95, off), lens = smoothstep(0.07, 0.13, t / far);
+    ${veil ? "if (!before || clear > 0.99) discard; a3Veil = mix(0.3, 1.0, clear) * lens;" : "if (before && (clear <= 0.99 || lens < 0.004 + 0.99 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))))) discard;"} }`], ["color_fragment", `#include <color_fragment>
+  diffuseColor.a = a3Veil;
   { float close = 1.0 - smoothstep(5.0, 16.0, length(vViewPosition)), q = texture2D(a3Rnd, vec2(vBl.x * 0.06 + vBl.z, vBl.y * 0.022 + vBl.z)).r, spot = texture2D(a3Rnd, vec2(vBl.x * 0.02 + vBl.z * 3.0, vBl.y * 0.05)).g;      // fine veins along it, streaks and a few brown spots, seen from close by
     diffuseColor.rgb *= 1.0 + close * (0.13 * sin(vBl.x * 58.0) + 0.45 * (q - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.42, 0.32), close * 0.7 * smoothstep(0.74, 0.92, spot)); }`]]); swap(sh, "vertexShader", [["common", `#include <common>
-uniform vec2 a3Focus; varying vec3 vBl;
+uniform vec3 a3Ant; varying vec3 vBl, vAnt;
 float a3Fold(float y) { return mix(2.0, 0.6, smoothstep(0.0, 0.4, y)); }      // a sheath bent half round at the foot, a shallow trough above`],
     ["beginnormal_vertex", `float a3w = length(instanceMatrix[0].xyz), a3h = length(instanceMatrix[2].xyz); vec3 objectNormal = normalize(vec3(2.0 * position.x * a3Fold(position.y) * a3w / a3h, ${a3Num(-2 * A3_BEND)} * position.y, 1.0));`],
     ["begin_vertex", `vec3 transformed = position; vBl = vec3(position.x, position.y * a3h, fract(instanceMatrix[3].x * 7.31 + instanceMatrix[3].z * 3.17)); transformed.z -= position.x * position.x * a3Fold(position.y) * a3w / a3h;
   transformed.x *= max(1.0, distance(cameraPosition, instanceMatrix[3].xyz) * 0.0011 / a3w);      // never thinner than the picture can show
-  { vec2 v = a3Focus - cameraPosition.xz, q = instanceMatrix[3].xz - cameraPosition.xz; float l = max(length(v), 1e-3), t = dot(q, v) / l, off = abs(q.x * v.y - q.y * v.x) / l;      // and none between you and the ant you are looking at
-    if (length(q) < 0.4 * l) transformed *= 0.0; else if (t > 0.0 && t < l - 0.45) transformed *= smoothstep(0.5, 1.0, off); }`]]); }, "a3grass");
+  vAnt = (viewMatrix * vec4(a3Ant, 1.0)).xyz;`]]); }, veil ? "a3veil" : "a3grass");
   // near, middling and far: [how finely made, room for how many, out to how far, whether they throw shadows]
   const RANKS = [[4, 10, 6000, 45, true], [1, 5, 14000, 260, true], [1, 3, 30000, 1e9, false]];
-  const ranks = W.grass = RANKS.map(([across, up, max, , cast]) => { const m = new T.InstancedMesh(blade(across, up), grassMat, max); m.setColorAt(0, new T.Color()); m.count = 0; m.castShadow = cast; m.receiveShadow = cast; m.frustumCulled = false; scene.add(m); return m; });
+  const stems = grassMat(false), ranks = W.grass = RANKS.map(([across, up, max, , cast]) => { const m = new T.InstancedMesh(blade(across, up), stems, max); m.setColorAt(0, new T.Color()); m.count = 0; m.castShadow = cast; m.receiveShadow = cast; m.frustumCulled = false; scene.add(m); return m; });
+  const veil = W.veil = new T.InstancedMesh(ranks[0].geometry, grassMat(true), 1); veil.instanceMatrix = ranks[0].instanceMatrix; veil.instanceColor = ranks[0].instanceColor; veil.count = 0; veil.receiveShadow = true; veil.frustumCulled = false; veil.renderOrder = 2; scene.add(veil);
   const mow = (cx, cy, cz) => {
     const G = a3Grass, n = RANKS.map(() => 0);
     for (const t of G.tufts) {
@@ -478,6 +485,7 @@ float a3Fold(float y) { return mix(2.0, 0.6, smoothstep(0.0, 0.4, y)); }      //
       if (!l && stoneShade < 2300) { M.compose(P.set(t.x, 0, t.z), Q.identity(), Z.set(t.R * 1.25, 1, t.R * 1.25)); shade.setMatrixAt(stoneShade++, M); }
     }
     ranks.forEach((m, l) => { m.count = n[l]; m.visible = n[l] > 0; m.instanceMatrix.updateRange.count = n[l] * 16; m.instanceColor.updateRange.count = n[l] * 3; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; });
+    veil.count = n[0]; veil.visible = n[0] > 0;
   };
 
   // ---- the sky: haze, a little cloud, hills and brush far off
