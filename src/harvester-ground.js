@@ -11,6 +11,7 @@ const a3Mound = r => 2.3 * (1 - a3Step(9, 56, r)) * (1 - 0.42 * Math.exp(-0.28 *
 const A3_WAVES = [[0.34, 97, 0.4], [0.22, 53, 1.9], [0.15, 29, 3.1], [0.08, 15.7, 5.2], [0.05, 9.1, 0.9], [0.032, 6.3, 2.5], [0.02, 4.4, 4.1]]
   .map(([a, l, t], i) => [a, Math.cos(t) * 2 * Math.PI / l, Math.sin(t) * 2 * Math.PI / l, i * 1.7, l]);
 // where the nest is and how big. The playground ants' nest is the same shape, much smaller.
+// (ex, ez: how far the ants' ground reaches east and north of the middle, where thick grass begins. None is given for the playground ants.)
 let a3Lie = { x: 0, z: 0, s: 1 };
 function a3Ground(x, z) {
   let y = 0; for (const w of A3_WAVES) y += w[0] * Math.sin(w[1] * x + w[2] * z + w[3]);
@@ -76,14 +77,15 @@ function a3Stone(rnd, x, z, r) {
   const yaw = rnd() * 6.283, v = (rnd() * 6) | 0, b = r * (0.72 + rnd() * 0.28), c = r * (0.55 + rnd() * 0.3);
   return { x, z, r, a: r, b, c, yaw, co: Math.cos(yaw), si: Math.sin(yaw), v, y: 0, up: c * (A3_SUNK + a3Rocks.shapes[v].peak), R: (r + b) / 2 * 1.02 + 0.3, tone: rnd(), shade: rnd(), off: false };
 }
+// a list for each square of ground of what reaches into it
+function a3Enter(at, q, R) {
+  for (let i = Math.floor((q.x - R) / A3_CELL); i <= Math.floor((q.x + R) / A3_CELL); i++) for (let j = Math.floor((q.z - R) / A3_CELL); j <= Math.floor((q.z + R) / A3_CELL); j++) {
+    const k = a3Cell(i, j); let c = at.get(k); if (!c) at.set(k, c = []); c.push(q);
+  }
+}
 function a3ScatterStones() {
   a3Rocks.shapes = a3StoneShapes();
-  const rnd = a3Random(777), put = (list, at, q) => {
-    list.push(q);
-    for (let i = Math.floor((q.x - q.R) / A3_CELL); i <= Math.floor((q.x + q.R) / A3_CELL); i++) for (let j = Math.floor((q.z - q.R) / A3_CELL); j <= Math.floor((q.z + q.R) / A3_CELL); j++) {
-      const k = a3Cell(i, j); let c = at.get(k); if (!c) at.set(k, c = []); c.push(q);
-    }
-  };
+  const rnd = a3Random(777), put = (list, at, q) => { list.push(q); a3Enter(at, q, q.R); };
   // the open ground: small ones in drifts, and here and there a rock. None where the harvester ants' mound is.
   for (let i = 0; i < 26000; i++) {
     const x = (rnd() - 0.5) * 1500, z = (rnd() - 0.5) * 1500, u = rnd(), r = 0.1 + u * u * u * 1.5;
@@ -100,10 +102,11 @@ function a3ScatterStones() {
 }
 // set every stone on the ground, again whenever the nest is somewhere else (the other kind of ant)
 function a3Settle() {
-  const L = a3Lie, key = [L.x, L.z, L.s].join(); if (a3Rocks.key === key) return false;
+  const L = a3Lie, key = [L.x, L.z, L.s, L.ex, L.ez].join(); if (a3Rocks.key === key) return false;
   a3Rocks.key = key;
   for (const q of a3Rocks.open) { q.y = a3Ground(q.x, q.z) + q.c * A3_SUNK; q.off = Math.hypot(q.x - L.x, q.z - L.z) < 58 * L.s + q.R; }
   for (const q of a3Rocks.nest) q.y = a3Ground(L.x + q.x * L.s, L.z + q.z * L.s) + q.c * L.s * A3_SUNK;
+  a3Grow();
   return true;
 }
 const a3StoneTop = (q, dx, dz) => q.y + q.c * a3Rocks.shapes.at(q.v, (dx * q.co - dz * q.si) / q.a, (dx * q.si + dz * q.co) / q.b);
@@ -118,12 +121,86 @@ function a3Top(x, z) {
   if (L.s === 1 && (x - L.x) ** 2 + (z - L.z) ** 2 < 3200) see(a3Rocks.nestAt.get(a3Cell(Math.floor((x - L.x) / A3_CELL), Math.floor((z - L.z) / A3_CELL))), x - L.x, z - L.z);
   return y;
 }
-// the tall stone in the way at this place, if there is one: the one whose edge is furthest off
+// the tall stone or the bunch of grass in the way at this place, if there is one: the one whose edge is furthest off
 function a3InWay(x, z) {
   let best = null, deep = 0;
   const see = (list, px, pz) => { if (list) for (const q of list) { if (q.off || q.up < A3_TALL) continue; const d = q.R - Math.hypot(px - q.x, pz - q.z); if (d > deep) { deep = d; best = q; } } };
-  see(a3Rocks.openAt.get(a3Cell(Math.floor(x / A3_CELL), Math.floor(z / A3_CELL))), x, z);
+  const k = a3Cell(Math.floor(x / A3_CELL), Math.floor(z / A3_CELL)); see(a3Rocks.openAt.get(k), x, z); see(a3Grass.at.get(k), x, z);
   return best;
+}
+
+// ---- grass ----
+// Bunches of stems. Those on the ants' ground are few, and their stems are solid: ants left to themselves are drawn
+// going round a bunch, and one you steer has to slip between its stems. Where the ants' ground ends, grass
+// grows thick all round, too thick to push into, so that the end of this page's ground is something you can see.
+// tufts: every bunch, { x, z, R (how far out it is walked round), n stems beginning at `from`, h, stems: the solid ones, up }.
+// place, color: every stem's place and color, as the graphics card wants them. at: the bunches with solid stems, by square of ground.
+const a3Grass = { tufts: [], at: new Map(), place: null, color: null };
+const A3_BEND = 0.34, A3_THICK = 0.55;      // how far over a stem's tip hangs, as a share of its height. A steered ant's pace among stems, as a share of its pace in the open: a guess
+function a3Grow() {
+  const L = a3Lie, G = a3Grass, thick = !!L.ex, ex = L.ex || 640, ez = L.ez || 640, rnd = a3Random(2026), beds = [];
+  const bed = (x, z, rad, n, h, dry, solid) => { beds.push({ x, z, rad, n: Math.round(n), h, dry, solid }); };
+  const room = (x, z, rad) => beds.every(b => !b.solid || Math.hypot(b.x - x, b.z - z) > b.rad + rad + 1.8);
+  // here and there on the ground, none on the mound
+  for (let i = 0; i < 90; i++) { const x = (rnd() - 0.5) * 1150, z = (rnd() - 0.5) * 1150, rad = 1.7 + rnd() * 1.5, h = 11 + rnd() * 18; if (Math.abs(x) < ex - 8 && Math.abs(z) < ez - 8 && Math.hypot(x, z) > 95 && Math.hypot(x - L.x, z - L.z) > 58 * L.s + 40 && room(x, z, rad)) bed(x, z, rad, 8 + rad * rad * 2.6, h, 0.85, true); }
+  // a place along the edge of the ground, u from 0 to 1 all the way round, and d outward from it
+  const edge = (u, d) => { const w = 2 * ex, t = 2 * ez; let s = u * 2 * (w + t); if (s < w) return [s - ex, -ez - d]; if ((s -= w) < t) return [ex + d, s - ez]; if ((s -= t) < w) return [ex - s, ez + d]; return [-ex - d, ez - (s - w)]; }, round = 4 * (ex + ez);
+  if (thick) {
+    for (let u = 0; u < round; u += 16 + rnd() * 30) { const rad = 0.9 + rnd() * 1.3, [x, z] = edge(u / round, -3 - rad - rnd() * rnd() * 30); if (room(x, z, rad)) bed(x, z, rad, 6 + rad * rad * 3, 6 + rnd() * 11, 0.8, true); }      // stragglers in front
+    for (const [every, d0, d1, n, h0, h1] of [[4.2, 0, 1.6, 20, 9, 24], [4.6, 4, 8.5, 19, 12, 30], [5.4, 9, 20, 18, 16, 42]]) for (let u = 0; u < round; u += every * (0.7 + rnd() * 0.6)) { const rad = 2.1 + rnd() * 0.9, [x, z] = edge(u / round, 0.75 + rad + d0 + rnd() * (d1 - d0)); bed(x, z, rad, n, h0 + rnd() * (h1 - h0), 0.6, false); }
+    for (let i = 0; i < 700; i++) { const [x, z] = edge(rnd(), 18 + 60 * Math.pow(rnd(), 1.4)); bed(x, z, 4, 14, 20 + rnd() * 30, 0.6, false); }
+  }
+  for (let i = 0; i < 700; i++) { const x = (rnd() - 0.5) * 2600, z = (rnd() - 0.5) * 2600, h = 18 + rnd() * 34, far = thick ? 60 : 0; if (Math.abs(x) > ex + far || Math.abs(z) > ez + far) bed(x, z, 8, 16, h, 0.55, false); }
+  // the stems of each: leaning outward, their feet closer together in the middle
+  const all = beds.reduce((k, b) => k + b.n, 0); G.place = new Float32Array(all * 16); G.color = new Float32Array(all * 3); G.at = new Map(); let k = 0;
+  G.tufts = beds.map((b, i) => {
+    const t = { x: b.x, z: b.z, R: b.rad + 0.35, rad: b.rad, n: b.n, from: k, h: b.h, up: 99, off: false, stems: b.solid ? [] : null }, r = a3Random(9000 + i);
+    for (let j = 0; j < b.n; j++, k++) {
+      const a = r() * 6.2832, q = b.rad * Math.pow(r(), 0.62), x = b.x + Math.cos(a) * q, z = b.z + Math.sin(a) * q, h = b.h * (0.45 + r() * 0.6), w = 0.2 + r() * 0.26;
+      const yaw = Math.PI / 2 - a + (r() - 0.5) * 1.6, lean = 0.05 + 0.24 * q / b.rad + (r() - 0.5) * 0.12, tip = (r() - 0.5) * 0.25;
+      // width along (1, 0, 0), height along (0, 1, 0) and bend along (0, 0, 1), leaned forward, tipped sideways and then turned
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cl = Math.cos(lean), sl = Math.sin(lean), ct = Math.cos(tip), st = Math.sin(tip), at = k * 16, m = G.place;
+      const put = (c, vx, vy, vz, size) => { m[at + c] = (vx * cy + vz * sy) * size; m[at + c + 1] = vy * size; m[at + c + 2] = (vz * cy - vx * sy) * size; };
+      put(0, ct, st, 0, w); put(4, -st * cl, ct * cl, sl, h); put(8, st * sl, -ct * sl, cl, h);
+      m[at + 12] = x; m[at + 13] = a3Ground(x, z) - 0.3; m[at + 14] = z; m[at + 15] = 1;
+      const dry = r() < b.dry, H = dry ? 0.105 + r() * 0.03 : 0.165 + r() * 0.045, S = dry ? 0.34 + r() * 0.16 : 0.26 + r() * 0.14, V = dry ? 0.5 + r() * 0.14 : 0.36 + r() * 0.12;
+      for (let c = 0; c < 3; c++) { const f = (c * 8 + 12 * H) % 12, e = V - S * Math.min(V, 1 - V) * Math.max(-1, Math.min(f - 3, 9 - f, 1)); G.color[k * 3 + c] = Math.pow((e + 0.055) / 1.055, 2.4); }      // from hue, saturation and lightness, for the graphics card
+      if (t.stems) t.stems.push([x, z, w / 2]);
+    }
+    if (t.stems) {
+      a3Enter(G.at, t, t.R + 0.7);
+      for (let i = Math.floor((t.x - 9) / A3_CELL); i <= Math.floor((t.x + 9) / A3_CELL); i++) for (let j = Math.floor((t.z - 9) / A3_CELL); j <= Math.floor((t.z + 9) / A3_CELL); j++) for (const q of a3Rocks.openAt.get(a3Cell(i, j)) || []) if (q.up > A3_TALL && Math.hypot(q.x - t.x, q.z - t.z) < q.R + t.R + 1) q.off = true;      // no tall stone in a bunch or hard by it
+    }
+    return t;
+  });
+}
+const a3Near = (x, z) => a3Grass.at.get(a3Cell(Math.floor(x / A3_CELL), Math.floor(z / A3_CELL)));
+// the bunch this place is in, if any
+function a3InGrass(x, z) { for (const t of a3Near(x, z) || []) if (Math.hypot(x - t.x, z - t.z) < t.rad + 0.1) return t; return null; }
+// An ant's body for this: [cm ahead of its middle, half its width there] at the head, the middle and the gaster. Its legs find their way between.
+const A3_BODY = [[0.33, 0.11], [0.03, 0.08], [-0.36, 0.13]];
+// how deep an ant at p, facing h, is in a stem, cm
+function a3Lap(p, h) {
+  let deep = 0; const fx = Math.cos(h), fz = -Math.sin(h);
+  for (const t of a3Near(p.x, p.z) || []) for (const [sx, sz, r] of t.stems) for (const [f, half] of A3_BODY) deep = Math.max(deep, r + half - Math.hypot(p.x + fx * f - sx, p.z + fz * f - sz));
+  return deep;
+}
+// Move an ant at p, facing h, clear of the stems it touches. False if there is no room for it here.
+function a3Slip(p, h) {
+  const list = a3Near(p.x, p.z); if (!list) return true;
+  const fx = Math.cos(h), fz = -Math.sin(h);
+  for (let n = 0; n < 8; n++) {
+    let worst = 0;
+    for (const t of list) {
+      if ((p.x - t.x) ** 2 + (p.z - t.z) ** 2 > (t.rad + 0.8) ** 2) continue;
+      for (const [sx, sz, r] of t.stems) for (const [f, half] of A3_BODY) {
+        const dx = p.x + fx * f - sx, dz = p.z + fz * f - sz, d = Math.hypot(dx, dz) || 1e-6, lap = r + half - d;
+        if (lap > 0) { if (lap > worst) worst = lap; p.x += dx / d * lap; p.z += dz / d * lap; }
+      }
+    }
+    if (worst < 0.015) return true;
+  }
+  return false;
 }
 
 // ---- how an ant gets along on it ----
@@ -155,6 +232,7 @@ function a3Tread(s, ex, ez, gone, sec, free) {
       const rx = s.x - q.x, rz = s.z - q.z, rl = Math.hypot(rx, rz) || 1e-6, nx = rx / rl, nz = rz / rl;
       if (rl > q.R - 0.2) {                                       // at its edge, not already on it
         if (s.round !== q) { const c = ux * -nz + uz * nx; s.round = q; s.side = Math.abs(c) > 0.08 ? Math.sign(c) : s.lean; }
+        else { const c = rx * (ez - q.z) - rz * (ex - q.x), on = Math.abs(Math.atan2(c, rx * (ex - q.x) + rz * (ez - q.z))); if (c * s.side < 0 && on > 0.3 && on < 2.4) s.side = -s.side; }      // the colony's ant went by on the other side: back that way, if it is clearly shorter
         s.x += -nz * s.side * st; s.z += nx * s.side * st;
         const ox = s.x - q.x, oz = s.z - q.z, ol = Math.hypot(ox, oz); s.x = q.x + ox / ol * (q.R + 0.002); s.z = q.z + oz / ol * (q.R + 0.002);
         continue;
@@ -355,7 +433,7 @@ void a3Pick(vec2 uv, vec2 gx, vec2 gy, float k, out vec4 A, out vec4 N) {
   W.lay = (cx, cy, cz, back) => {                                  // which stones to draw, and how finely, seen from here
     const moved = a3Settle(), step = Math.max(1.5, back * 0.15);
     if (!moved && Math.hypot(cx - lastX, cz - lastZ) < step && Math.abs(cy - lastD) < step) return;
-    lastX = cx; lastZ = cz; lastD = cy; stoneShade = 0;
+    lastX = cx; lastZ = cz; lastD = cy; stoneShade = 0; mow(cx, cy, cz);
     const L = a3Lie, n = LOD.map(() => a3Rocks.shapes.map(() => 0));
     const see = (q, x, z, s) => {
       const d = Math.sqrt((x - cx) ** 2 + (z - cz) ** 2 + (q.y - cy) ** 2) + 0.5, big = q.r * s / d; if (big < 0.0014) return;
@@ -369,22 +447,38 @@ void a3Pick(vec2 uv, vec2 gx, vec2 gy, float k, out vec4 A, out vec4 N) {
     piles.forEach((row, l) => row.forEach((m, v) => { m.count = n[l][v]; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }));
   };
 
-  // ---- grass in tufts, and thick beyond the edge of the ground
-  const blade = new T.PlaneGeometry(1, 1, 2, 9); blade.translate(0, 0.5, 0);
-  { const p = blade.attributes.position, c = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) { const y = p.getY(i), x = p.getX(i), t = 0.42 + 0.62 * Math.pow(y, 0.6); p.setX(i, x * (1 - Math.pow(y, 1.6) * 0.94)); p.setZ(i, y * y * 0.34 + (x === 0 ? 0.004 : 0)); c[i * 3] = t * (1 + 0.1 * y); c[i * 3 + 1] = t; c[i * 3 + 2] = t * (1 - 0.12 * y); }
-    blade.setAttribute("color", new T.BufferAttribute(c, 3)); blade.computeVertexNormals(); }
-  const spots = [], tuft = (x, z, n, h, wide, dry) => { for (let k = 0; k < n; k++) spots.push({ x: x + (rnd() - 0.5) * wide, z: z + (rnd() - 0.5) * wide, h: h * (0.45 + rnd() * 0.75), w: 0.22 + rnd() * 0.3, dry: rnd() < dry }); };
-  for (let t = 0; t < 90; t++) { const x = (rnd() - 0.5) * 1150, z = (rnd() - 0.5) * 1150; if (Math.hypot(x, z) > 95) tuft(x, z, 26, 11 + rnd() * 18, 5, 0.85); }      // none on the mound
-  for (let i = 0; i < 620; i++) { const x = (rnd() - 0.5) * 2600, z = (rnd() - 0.5) * 2600; if (Math.abs(x) > 640 || Math.abs(z) > 640) tuft(x, z, 16, 18 + rnd() * 34, 17, 0.55); }
-  const grassMat = patch(new T.MeshStandardMaterial({ color: 0xffffff, side: T.DoubleSide, vertexColors: true, roughness: 0.7 }), sh => swap(sh, "vertexShader", [["common", "#include <common>\nuniform vec2 a3Focus;"], ["begin_vertex", `vec3 transformed = position; { float d = distance(cameraPosition, instanceMatrix[3].xyz), w = length(instanceMatrix[0].xyz); transformed.x *= max(1.0, d * 0.0011 / w);      // never thinner than the picture can show
-    if (distance(cameraPosition.xz, instanceMatrix[3].xz) < 0.4 * distance(cameraPosition.xz, a3Focus)) transformed *= 0.0; }      // and none in front of the ant you are looking at`]]), "a3grass");
-  const grass = new T.InstancedMesh(blade, grassMat, spots.length), E = new T.Euler();
-  spots.forEach((s, i) => {
-    Q.setFromEuler(E.set((rnd() - 0.5) * 0.5, rnd() * 6.3, (rnd() - 0.5) * 0.5)); grass.setMatrixAt(i, M.compose(P.set(s.x, a3Ground(s.x, s.z) - 0.3, s.z), Q, Z.set(s.w, s.h, s.h)));
-    grass.setColorAt(i, (s.dry ? K.setHSL(0.105 + rnd() * 0.03, 0.34 + rnd() * 0.16, 0.5 + rnd() * 0.14) : K.setHSL(0.18 + rnd() * 0.05, 0.3 + rnd() * 0.16, 0.34 + rnd() * 0.12)).convertSRGBToLinear());
-  });
-  grass.castShadow = grass.receiveShadow = true; grass.frustumCulled = false; scene.add(grass);
+  // ---- grass: the stems near the camera with rounded sheaths, those farther off plain, and the farther the fewer of a bunch
+  const blade = (across, up) => {
+    const b = new T.PlaneGeometry(1, 1, across, up); b.translate(0, 0.5, 0);
+    const p = b.attributes.position, c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = 0.42 + 0.62 * Math.pow(y, 0.6); p.setX(i, p.getX(i) * (1 - Math.pow(y, 1.6) * 0.94)); p.setZ(i, y * y * A3_BEND); c[i * 3] = t * (1 + 0.1 * y); c[i * 3 + 1] = t; c[i * 3 + 2] = t * (1 - 0.12 * y); }
+    b.setAttribute("color", new T.BufferAttribute(c, 3)); return b;
+  };
+  const grassMat = patch(new T.MeshStandardMaterial({ color: 0xffffff, side: T.DoubleSide, vertexColors: true, roughness: 0.7 }), sh => { swap(sh, "fragmentShader", [["common", `#include <common>
+uniform sampler2D a3Rnd; varying vec3 vBl;`], ["color_fragment", `#include <color_fragment>
+  { float close = 1.0 - smoothstep(5.0, 16.0, length(vViewPosition)), q = texture2D(a3Rnd, vec2(vBl.x * 0.06 + vBl.z, vBl.y * 0.022 + vBl.z)).r, spot = texture2D(a3Rnd, vec2(vBl.x * 0.02 + vBl.z * 3.0, vBl.y * 0.05)).g;      // fine veins along it, streaks and a few brown spots, seen from close by
+    diffuseColor.rgb *= 1.0 + close * (0.13 * sin(vBl.x * 58.0) + 0.45 * (q - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.42, 0.32), close * 0.7 * smoothstep(0.74, 0.92, spot)); }`]]); swap(sh, "vertexShader", [["common", `#include <common>
+uniform vec2 a3Focus; varying vec3 vBl;
+float a3Fold(float y) { return mix(2.0, 0.6, smoothstep(0.0, 0.4, y)); }      // a sheath bent half round at the foot, a shallow trough above`],
+    ["beginnormal_vertex", `float a3w = length(instanceMatrix[0].xyz), a3h = length(instanceMatrix[2].xyz); vec3 objectNormal = normalize(vec3(2.0 * position.x * a3Fold(position.y) * a3w / a3h, ${a3Num(-2 * A3_BEND)} * position.y, 1.0));`],
+    ["begin_vertex", `vec3 transformed = position; vBl = vec3(position.x, position.y * a3h, fract(instanceMatrix[3].x * 7.31 + instanceMatrix[3].z * 3.17)); transformed.z -= position.x * position.x * a3Fold(position.y) * a3w / a3h;
+  transformed.x *= max(1.0, distance(cameraPosition, instanceMatrix[3].xyz) * 0.0011 / a3w);      // never thinner than the picture can show
+  { vec2 v = a3Focus - cameraPosition.xz, q = instanceMatrix[3].xz - cameraPosition.xz; float l = max(length(v), 1e-3), t = dot(q, v) / l, off = abs(q.x * v.y - q.y * v.x) / l;      // and none between you and the ant you are looking at
+    if (length(q) < 0.4 * l) transformed *= 0.0; else if (t > 0.0 && t < l - 0.45) transformed *= smoothstep(0.5, 1.0, off); }`]]); }, "a3grass");
+  // near, middling and far: [how finely made, room for how many, out to how far, whether they throw shadows]
+  const RANKS = [[4, 10, 6000, 45, true], [1, 5, 14000, 260, true], [1, 3, 30000, 1e9, false]];
+  const ranks = W.grass = RANKS.map(([across, up, max, , cast]) => { const m = new T.InstancedMesh(blade(across, up), grassMat, max); m.setColorAt(0, new T.Color()); m.count = 0; m.castShadow = cast; m.receiveShadow = cast; m.frustumCulled = false; scene.add(m); return m; });
+  const mow = (cx, cy, cz) => {
+    const G = a3Grass, n = RANKS.map(() => 0);
+    for (const t of G.tufts) {
+      if (t.off) continue;
+      const d = Math.sqrt((t.x - cx) ** 2 + (t.z - cz) ** 2 + cy * cy), k = Math.ceil(t.n * Math.min(1, 190 / d) / (1 + W.level));
+      let l = RANKS.findIndex(q => d < q[3] + t.R); while (l < 3 && n[l] + k > RANKS[l][2]) l++; if (l > 2) continue;
+      ranks[l].instanceMatrix.array.set(G.place.subarray(t.from * 16, (t.from + k) * 16), n[l] * 16); ranks[l].instanceColor.array.set(G.color.subarray(t.from * 3, (t.from + k) * 3), n[l] * 3); n[l] += k;
+      if (!l && stoneShade < 2300) { M.compose(P.set(t.x, 0, t.z), Q.identity(), Z.set(t.R * 1.25, 1, t.R * 1.25)); shade.setMatrixAt(stoneShade++, M); }
+    }
+    ranks.forEach((m, l) => { m.count = n[l]; m.visible = n[l] > 0; m.instanceMatrix.updateRange.count = n[l] * 16; m.instanceColor.updateRange.count = n[l] * 3; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; });
+  };
 
   // ---- the sky: haze, a little cloud, hills and brush far off
   const skyU = { a3Rnd: U.a3Rnd, sun: { value: new T.Vector3(0.5, 1, 0.3).normalize() }, day: { value: 1 }, warm: { value: 0 } };

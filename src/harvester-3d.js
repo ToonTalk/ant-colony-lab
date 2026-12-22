@@ -24,7 +24,7 @@ const a3cm = () => 1 / (ANT_LEN * colony.sizeMul);                       // cent
 const A3_HARVESTER = {
   ants: () => colony.world.ants, out: a => colony.world.isOut(a),
   x: a => a.x * 100, z: a => -a.y * 100, h: a => a.manual || a.face === undefined ? a.h : a.face, walked: a => a.walked * 100,      // face: the way it is drawn to face, see hSync
-  land: () => ({ x: 0, z: 0, s: 1 }),
+  land: () => ({ x: 0, z: 0, s: 1, ex: colony.world.w * 50 - 10, ez: colony.world.h * 50 - 10 }),      // a steered ant is held 10 cm inside the ground's rim: thick grass begins there
   item: "seed",
   pick: a => a.state === Harvester.S.PICK ? Math.max(0, 1 - a.t / colony.world.p.pickTime) : -1,       // 0 to 1 as a seed is lifted; -1 when not
   busy: a => a.state === Harvester.S.SEARCH || a.state === Harvester.S.PICK || a.state === Harvester.S.PATROL,
@@ -46,6 +46,7 @@ const A3_HARVESTER = {
   light() { const w = colony.world; return { light: hLight(w), sun: Math.PI * Math.max(0.04, Math.min(0.96, (w.clock - w.p.sunrise) / (w.p.dusk - w.p.sunrise))) }; },
   clock: () => hClockSpeed(),
   take: a => colony.world.take(a), release: a => colony.world.release(a),
+  nudge: (a, x, z, short) => colony.world.nudge(a, x / 100, -z / 100, short / 100), speed: a => colony.world.p.speed * 100 * a.pace * (a.carrying ? 0.9 : 1),
   input(a, k) { a.inFwd = k.w ? a3Pace(a, this) : 0; a.inTurn = ((k.a ? 1 : 0) - (k.d ? 1 : 0)) * A3.TURN / hClockSpeed(); },     // a turn takes the same time on the screen whatever the clock
   story: a => a3Story(a, colony.world),
   // It has just touched antennae with another ant: what that tells it. Said for meetings since you came to this ant,
@@ -103,6 +104,7 @@ const A3_CLASSIC = {
   words: { start: "Start as the ant nearest the nest", startTip: "Go down beside the ant nearest the nest and steer it yourself", none: "There are no ants left.", choose: "Tap a ringed ant on the map to go down beside it." },
 };
 const A3_GUESS = "An ant here keeps a running sense of the way home that drifts as it walks. That is known for other ants; for these it is a guess.";
+const A3_EDGE = "The grass is too thick to push through here. This page's ground ends at it: turn round.";
 const a3K = () => colony.kind === "harvester" ? A3_HARVESTER : A3_CLASSIC;
 const a3Ant = () => a3K().ants().find(a => a3Key(a) === ant3d.id) || null;
 // how fast the clock may run: every ant must walk while this view is open, and a steered ant needs time to steer
@@ -306,11 +308,12 @@ function a3Build() {
     if (fresh) {
       if (!s) walks.set(a, s = { lean: id % 2 ? 1 : -1 });
       const L = a3Lie, out = Math.hypot(ex - L.x, ez - L.z) / L.s;
-      Object.assign(s, { x: ex, z: ez, h: now, walk: walked, was: walked, still: 0, round: null, side: 1, dx: 0, dz: 0, g: null });
+      Object.assign(s, { x: ex, z: ez, h: now, walk: walked, was: walked, still: 0, round: null, thru: false, side: 1, dx: 0, dz: 0, g: null });
       if (out < 5 && K.item === "seed" && sec < 0.5) { s.x = L.x + (ex - L.x) * 0.2; s.z = L.z + (ez - L.z) * 0.2; }      // it comes up out of the hole
     }
     const gone = Math.max(0, walked - s.was), d2 = (ex - cam.x) ** 2 + (ez - cam.z) ** 2 + (cam.y > 3 ? (cam.y - 1) ** 2 : 0), near = me || d2 < 170 * 170;
-    if (near) a3Tread(s, ex, ez, gone, sec, !!a.manual); else { s.x = ex; s.z = ez; s.dx = s.dz = 0; s.round = null; }
+    if (near || Math.hypot(ex - s.x, ez - s.z) > 0.05) a3Tread(s, ex, ez, gone, sec, !!a.manual); else { s.x = ex; s.z = ez; s.dx = s.dz = 0; s.round = null; }
+    if (near && !a.manual) { const lag = Math.hypot(ex - s.x, ez - s.z); s.thru = lag > 8 || (s.thru && lag > 0.6) || s.still > 0.4; if (!s.thru) { const x0 = s.x, z0 = s.z; if (!a3Slip(s, s.h)) { s.x = x0; s.z = z0; } } }      // past the stems too, if it has gone in after something
     const own = Math.hypot(s.dx, s.dz), off = Math.hypot(ex - s.x, ez - s.z) > 0.12 && own > 1e-5;
     s.walk += off || s.round ? own : gone;
     // it faces the way it is going while it goes round something, and otherwise the way the colony has it
@@ -593,7 +596,7 @@ function a3MaintStory(a, w) {
       case S.CARRY: return a.load === "soil" ? "You have a load of loose soil. Walk a few centimeters from the entrance and you put it down."
         : `You have a load of seed husks. Carry it to the midden, the pale heap on the mound about ${far} cm from the entrance. The needle shows the way.`;
     }
-    return a.atEdge ? "This is as far as the ground on this page goes. Turn round." : "Your load is down. Go back to the entrance and down it: you are not a forager yet, and seeds are not your work.";
+    return a.atEdge ? A3_EDGE : "Your load is down. Go back to the entrance and down it: you are not a forager yet, and seeds are not your work.";
   }
   if (a.flee > 0) return "Running from danger.";
   switch (a.state) {
@@ -654,7 +657,7 @@ function a3StoryNow(a, w) {
       case S.ENTER: return a.carrying ? "Down the tunnel with your seed." : "Down the tunnel.";
       case S.PICK: return "You grip a seed in your jaws.";
     }
-    if (a.atEdge) return "This is as far as the ground on this page goes. Turn round.";
+    if (a.atEdge) return A3_EDGE;
     if (!forager) return "You are a patroller. Look about, then go home down the entrance: foragers go out only when patrollers come back safely.";
     if (a.carrying) return "You have a seed, and one is all you can carry. Take it home. The needle shows your own sense of the way.";
     if (d.over) return "The ground is too hot now. Go home, down the entrance in the middle of the mound.";
@@ -711,15 +714,27 @@ function a3ClassicStory(a) {
   return "Wandering, with nothing to go on. It turns a little at random as it walks.";
 }
 
-// ---- stones, for the ant you steer ----
-// It may climb any stone, but uphill is slow (a3Footing), and when it is over one it is told what that cost.
+// ---- stones and grass, for the ant you steer ----
+// It may climb any stone, but uphill is slow (a3Footing). It may push into a bunch of grass, but the stems are solid and
+// it has to slip between them. When it is over a stone or through the grass it is told what that cost.
 function a3Pace(a, K) {
   if (!ant3d.ready || !K.out(a)) return 1;
-  const f = a3Footing(K.x(a), K.z(a), K.h(a)); ant3d.pace = (ant3d.pace ?? 1) + (f - (ant3d.pace ?? 1)) * 0.35; return ant3d.pace;
+  const f = a3Footing(K.x(a), K.z(a), K.h(a)) * (a3InGrass(K.x(a), K.z(a)) ? A3_THICK : 1); ant3d.pace = (ant3d.pace ?? 1) + (f - (ant3d.pace ?? 1)) * 0.35; return ant3d.pace;
+}
+// The colony has moved it, knowing nothing of stems. Go the same way again from where it was, in short steps, slipping
+// past each stem it meets or stopping there, and tell the colony where it got to. held: how much of its way the stems are stopping, 0 to 1.
+function a3Press(a, K, sec) {
+  const x = K.x(a), z = K.z(a), h = K.h(a), was = ant3d.press;
+  if (!K.nudge || !was || was.a !== a || Math.hypot(x - was.x, z - was.z) > 8) { ant3d.press = { a, x, z, held: 0 }; return; }
+  const dx = x - was.x, dz = z - was.z, far = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(far / 0.06)), p = { x: was.x, z: was.z };
+  for (let i = 0; i < n; i++) { const x0 = p.x, z0 = p.z; p.x += dx / n; p.z += dz / n; if (!a3Slip(p, h)) { const deep = a3Lap(p, h); if (deep >= a3Lap({ x: x0, z: z0 }, h)) { p.x = x0; p.z = z0; } } }
+  const got = Math.hypot(p.x - was.x, p.z - was.z), on = far > 1e-6 ? Math.max(0, ((p.x - was.x) * dx + (p.z - was.z) * dz) / far / far) : 1;
+  if (Math.hypot(p.x - x, p.z - z) > 1e-6) K.nudge(a, p.x, p.z, Math.max(0, far - got));
+  was.held += ((ant3d.keys.w && far > 1e-6 ? 1 - Math.min(1, on) : 0) - was.held) * (1 - Math.exp(-sec / 0.25)); was.x = p.x; was.z = p.z;
 }
 const a3Secs = t => t < 9.5 ? (Math.round(t * 10) / 10) + (Math.round(t * 10) === 10 ? " second" : " seconds") : Math.round(t) + " seconds";
 function a3Climb(a, K, sec) {
-  const x = K.x(a), z = K.z(a), y = a3Top(x, z), q = a3Under && a3Under.up > A3_TALL ? a3Under : null, w = K.walked(a); let R = ant3d.rock;
+  const x = K.x(a), z = K.z(a), y = a3Top(x, z), q = a3Under && a3Under.up > A3_TALL ? a3Under : a3InGrass(x, z), w = K.walked(a); let R = ant3d.rock;
   if (R && R.a !== a) R = ant3d.rock = null;
   if (q && (!R || R.q !== q)) R = ant3d.rock = { a, q, t: 0, flat: 0, w0: w, x0: x, z0: z, high: 0, off: 0 };
   if (!R) return;
@@ -730,13 +745,15 @@ function a3Climb(a, K, sec) {
   ant3d.rock = null;
   // over it, not just across a corner: the way round is the arc from where it went on to where it came off
   const p = R.q, a0 = Math.atan2(R.z0 - p.z, R.x0 - p.x), a1 = Math.atan2(z - p.z, x - p.x), arc = Math.abs(Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)));
-  if (arc < 1.7 || R.flat < 0.05 || R.high < p.up * 0.5) return;
-  const pace = (w - R.w0) / R.flat, round = arc * p.R / pace;
-  ant3d.lastRock = { over: R.t, round };                         // for the checks
-  if (R.t > 1.2) a3Toast(`Over the stone in ${a3Secs(R.t)}. Walking round it would have taken about ${a3Secs(round)}.`);
+  if (arc < 1.7 || R.flat < 0.05 || (!p.stems && R.high < p.up * 0.5)) return;
+  const pace = K.speed ? K.speed(a) : (w - R.w0) / R.flat, round = arc * p.R / pace;
+  ant3d.lastRock = { over: R.t, round, grass: !!p.stems };       // for the checks
+  if (R.t > 1.2) a3Toast(`${p.stems ? "Through the grass" : "Over the stone"} in ${a3Secs(R.t)}. Walking round it would have taken about ${a3Secs(round)}.`);
 }
 function a3RockStory(a) {
-  const R = ant3d.rock, s = ant3d.gl && ant3d.gl.place(a); if (!R || !s || R.a !== a || R.off || R.up < 0.12) return "";
+  const R = ant3d.rock, s = ant3d.gl && ant3d.gl.place(a); if (!R || !s || R.a !== a || R.off) return "";
+  if (R.q.stems) return ant3d.press && ant3d.press.held > 0.6 ? "A stem is in your way. Turn a little and slip past it." : `You are in among grass stems, some of them ${Math.round(R.q.h)} cm tall. You cannot see far, and you have to slip between them.`;
+  if (R.up < 0.12) return "";
   const mm = Math.max(1, Math.round(R.q.up * 10));
   if (s.pitch > 0.3) return `You are climbing a stone about ${mm} mm high. Your claws grip the rough rock, but uphill is slow going.`;
   if (s.pitch < -0.3) return "Down the stone, head first.";
@@ -759,7 +776,7 @@ function a3Frame(dt) {
     if (a.manual && a.state === Harvester.S.DEEP && w.today.nmpOut && !w.today.over) { ant3d.deepT += dt; if (ant3d.deepT > 2) { ant3d.deepT = 0; w.comeUp(a); } }
     if (a.manual && w.today.over && w.isOut(a)) { ant3d.hotT += dt * hClockSpeed(); if (ant3d.hotT > 900) { ant3d.hotT = 0; a3Steer(false); a3Toast("Too hot to stay out any longer: your ant has turned for home by itself."); } } else ant3d.hotT = 0;
   }
-  if (ant3d.steer && a.manual && K.out(a) && ant3d.ready) a3Climb(a, K, paused ? 0 : dt * K.clock()); else ant3d.rock = null;
+  if (ant3d.steer && a.manual && K.out(a) && ant3d.ready) { const sec = paused ? 0 : dt * K.clock(); a3Press(a, K, sec); a3Climb(a, K, sec); } else ant3d.rock = ant3d.press = null;
   $("a-story").textContent = (ant3d.rock && a3RockStory(a)) || K.story(a);
   if (K.touch) { const told = K.touch(a); if (told) a3Toast(told); }
   const out = K.out(a), needle = ant3d.steer && out;

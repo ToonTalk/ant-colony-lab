@@ -1090,6 +1090,47 @@ await test("be an ant, stones: ants left to themselves are drawn going round the
   return `a ${Math.round(s.stone * 10)} mm stone: ${s.over.over.toFixed(1)} s over, about ${s.over.round.toFixed(1)} s round; ${s.colonyIn} of ${s.places} places were in a stone, ${s.drawnIn} drawn there`;
 });
 
+await test("be an ant, grass: ants left to themselves are drawn going round a bunch, the one you steer slips between solid stems, and thick grass stands where the ground ends", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400); const w = colony.world, S = Harvester.S, me = w.ants.find(a => a.state === S.SEARCH);
+    await a3Open(me.id); await ant3d.loading; paused = true; a3Frame(0);
+    const G = ant3d.gl, render = G.world.render, step = () => { a3Input(); hFrame(1 / 60); a3Frame(1 / 60); }; G.world.render = () => {};      // the picture itself is not needed until the end
+    const L = a3Lie, T = a3Grass.tufts, solid = T.filter(t => t.stems), deep = () => a3Lap({ x: me.x * 100, z: -me.y * 100 }, me.h);
+    const out = { ex: L.ex, ez: L.ez, lx: w.w * 50 - 10, ly: w.h * 50 - 10, solid: solid.length, onMound: solid.filter(t => Math.hypot(t.x, t.z) < 90).length, drawn: G.world.grass.reduce((k, m) => k + m.count, 0) };
+    // every place along the edge of the ground has thick grass close behind it, and none of that grass is on the ground
+    const behind = T.filter(t => !t.stems); out.gap = 0;
+    for (let u = -1; u <= 1; u += 0.02) for (const [x, z] of [[u * L.ex, -L.ez], [u * L.ex, L.ez], [-L.ex, u * L.ez], [L.ex, u * L.ez]]) out.gap = Math.max(out.gap, Math.min(...behind.map(t => Math.hypot(t.x - x, t.z - z) - t.rad)));
+    out.strays = behind.filter(t => Math.abs(t.x) < L.ex && Math.abs(t.z) < L.ez).length;
+    // an ant left to itself, sent straight through the middle of a bunch, is drawn going round it
+    const big = solid.filter(t => Math.abs(t.x) < L.ex - 60 && Math.abs(t.z) < L.ez - 40).sort((p, q) => q.rad - p.rad)[0], place = (x, z, h) => { me.x = x / 100; me.y = -z / 100; me.h = h; me.state = S.SEARCH; me.carrying = false; me.searchT0 = w.time; };
+    a3Follow(me.id); paused = false; hSpeed = 1; ant3d.keys = {}; place(big.x - 9, big.z + 0.2, 0); step(); step(); out.colonyIn = out.drawnIn = 0; out.worst = 0;
+    for (let i = 0; i < 400; i++) { const x = big.x - 9 + i * 0.05; me.x = x / 100; me.y = -(big.z + 0.2) / 100; me.h = 0; me.walked += 0.05 / 100; me.state = S.SEARCH; me.searchT0 = w.time; me.seen = null; a3Frame(1 / 60); const p = G.place(me); if (a3InGrass(x, big.z + 0.2)) out.colonyIn++; if (a3InGrass(p.x, p.z)) out.drawnIn++; out.worst = Math.max(out.worst, Math.hypot(p.x - x, p.z - big.z - 0.2)); }
+    { const p = G.place(me); out.caughtUp = Math.hypot(p.x - me.x * 100, p.z + me.y * 100); }
+    // steered at one stem: it is stopped or put aside, never through it, and told so
+    a3Steer(true); const said = new Set(), t = big, stem = t.stems.slice().sort((p, q) => p[0] - q[0])[0];
+    place(stem[0] - 1.6, stem[1], 0); ant3d.press = null; step(); ant3d.keys = { w: true }; out.lap = 0;
+    // then through the bunch as a person would: turning a little whenever a stem stops it
+    let time = 0, turn = 0, side = 1, slow = 1; const away = t.x + t.rad + 1.2, noise = w.p.piAngleNoise; w.p.piAngleNoise = 0; me.bias = 0.4; me.scale = 1.1;      // a sense of home that is out by a known amount, and stays so
+    const c = Math.cos(0.4), z = Math.sin(0.4), believed = () => [me.hx / 1.1 + (me.x * c - me.y * z), me.hy / 1.1 + (me.x * z + me.y * c)], home = believed(), walk0 = me.walked; let went = 0, last = [me.x, me.y];
+    while (time < 25 && me.x * 100 < away) { const held = ant3d.press ? ant3d.press.held : 0; if (held > 0.6 && turn <= 0) { turn = 0.35; side = -side; } turn -= 1 / 60; me.h += turn > 0 ? side * 0.04 : -Math.max(-0.04, Math.min(0.04, me.h * 0.05)); step(); time += 1 / 60; went += Math.hypot(me.x - last[0], me.y - last[1]); last = [me.x, me.y]; out.lap = Math.max(out.lap, deep()); if (a3InGrass(me.x * 100, -me.y * 100)) slow = Math.min(slow, me.inFwd); if (ant3d.rock) said.add($("a-story").textContent); }
+    out.lostCm = Math.hypot(believed()[0] - home[0], believed()[1] - home[1]) * 100; out.walkedOver = (me.walked - walk0 - went) * 100; w.p.piAngleNoise = noise;
+    out.time = time; out.through = me.x * 100 >= away; out.slow = slow; out.over = ant3d.lastRock; out.toast = $("a-toast").textContent;
+    // to the edge of the ground
+    place(L.ex - 3, 0, 0); ant3d.keys = { w: true }; for (let i = 0; i < 150; i++) { me.h = 0; step(); } out.stopped = me.x * 100; out.edge = $("a-story").textContent; ant3d.keys = {};
+    // the window changes shape: the grass moves with the edge
+    const was = L.ez, h0 = w.h; w.setArena(w.w, h0 * 0.8); a3Frame(0); out.moved = [was, a3Lie.ez, Math.min(...a3Grass.tufts.filter(q => !q.stems && Math.abs(q.x) < 300).map(q => Math.abs(q.z))) - a3Lie.ez]; w.setArena(w.w, h0);
+    G.world.render = render; a3Frame(0); out.said = [...said]; a3Close(); return out;`);
+  assert(s.solid > 40 && s.onMound === 0 && s.drawn > 5000, "bunches on the ground, none on the mound: " + JSON.stringify(s));
+  assert(Math.abs(s.ex - s.lx) < 0.01 && Math.abs(s.ez - s.ly) < 0.01 && s.gap < 6 && s.strays === 0, "thick grass should stand all along the edge and not inside it: " + JSON.stringify(s));
+  assert(s.colonyIn > 60 && s.drawnIn === 0 && s.worst < 9 && s.caughtUp < 0.5, "an ant left to itself should be drawn round the bunch and catch up: " + JSON.stringify(s));
+  assert(s.through && s.lap < 0.2 && s.slow < 0.7, "the steered ant should get through, slower, and not through a stem: " + JSON.stringify(s));
+  assert(s.lostCm < 0.01 && Math.abs(s.walkedOver) < 0.5, "being held or put aside by a stem should not muddle its sense of the way home, nor count as walking: " + JSON.stringify(s));
+  assert(s.said.some(x => /in among grass stems/.test(x)), "and be told where it is: " + JSON.stringify(s));
+  assert(Math.abs(s.stopped - s.lx) < 0.1 && /too thick to push through/.test(s.edge), "it should be stopped where the thick grass begins, and told why: " + JSON.stringify(s));
+  assert(s.moved[1] < s.moved[0] - 50 && s.moved[2] > 0 && s.moved[2] < 8, "the thick grass should move when the ground changes size: " + JSON.stringify(s));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `${s.solid} bunches; steered through in ${s.time.toFixed(1)} s, deepest in a stem ${(s.lap * 10).toFixed(1)} mm; ${s.colonyIn} of the colony's places in the bunch, ${s.drawnIn} drawn there; nearest thick grass never more than ${s.gap.toFixed(1)} cm from the edge`;
+});
+
 await test("be an ant, underground: your ant is marked in the nest, what can't be used says why, and the wait can be skipped", async () => {
   const s = await run(`setEngine("harvester"); hSpeed = 10; hShowSpeed(); render();
     const w = colony.world, S = Harvester.S, me = w.ants.find(a => a.role === "trail" && a.state === S.REST), shown = id => getComputedStyle($(id)).display !== "none";
@@ -1159,8 +1200,8 @@ await test("be an ant, playground ants: follow one from the ground, then steer i
     let p0 = at(); for (let i = 0; i < 30; i++) STEP(); const still = Math.hypot(me.x - p0.x, me.y - p0.y);
     key("keydown", "ArrowLeft"); p0 = at(); for (let i = 0; i < 15; i++) STEP(); key("keyup", "ArrowLeft");
     const turned = diff(me.dir, p0.dir);
-    key("keydown", "KeyW"); p0 = at(); for (let i = 0; i < 30; i++) STEP(); key("keyup", "KeyW");
-    const walked = { far: Math.hypot(me.x - p0.x, me.y - p0.y), want: 34 * speedMul * (0.6 + sizeMul * 0.55) * me.pace, grabbed: me.carrying, edge: me.atEdge };
+    key("keydown", "KeyW"); p0 = at(); let slope = 0; for (let i = 0; i < 30; i++) { STEP(); slope += me.inFwd / 30; } key("keyup", "KeyW");
+    const walked = { far: Math.hypot(me.x - p0.x, me.y - p0.y), slope, want: 34 * speedMul * (0.6 + sizeMul * 0.55) * me.pace * slope, grabbed: me.carrying, edge: me.atEdge };
     // as a child would: turn toward the goal, walk when facing it
     const path = [], drive = (goal, done, most) => { let n = 0;
       while (!done() && n++ < most) { const g = goal(), d = diff(angTo(me.x, me.y, g.x, g.y), me.dir);
@@ -1187,7 +1228,7 @@ await test("be an ant, playground ants: follow one from the ground, then steer i
   assert(/Wandering|smells food|Following a scent|Carrying a crumb|edge of the ground|Running/.test(s.view.story), s.view.story);
   assert(s.taken.manual && s.taken.steer && s.taken.pad, JSON.stringify(s.taken));
   assert(s.still === 0 && s.turned > 50 && s.turned < 85, "nothing pressed: stand still; the left arrow: about 69 degrees in half a second. " + JSON.stringify([s.still, s.turned]));
-  assert(s.walked.grabbed || s.walked.edge || Math.abs(s.walked.far - s.walked.want) < s.walked.want * 0.05, "W should walk at the ant's own speed: " + JSON.stringify(s.walked));
+  assert(s.walked.slope > 0.05 && s.walked.slope <= 1.001 && (s.walked.grabbed || s.walked.edge || Math.abs(s.walked.far - s.walked.want) < s.walked.want * 0.05), "W should walk at the ant's own speed, less what a slope costs it: " + JSON.stringify(s.walked));
   assert(s.got.carrying && s.got.taken && /You have a crumb/.test(s.got.story) && s.got.needle && s.got.label === "The way home" && !s.got.guess && /ant-lengths|right here/.test(s.got.far), JSON.stringify(s.got));
   assert(!s.home.carrying && s.home.delivered === 1 && s.home.pantry > 2 && s.home.scent.places >= 5 && s.home.scent.scented >= s.home.scent.places - 1 && s.home.manual, "the crumb should reach the pantry, with scent laid along the way: " + JSON.stringify(s.home));
   assert(s.eaten.choosing && !s.eaten.on && /That ant is gone/.test(s.eaten.toast), JSON.stringify(s.eaten));

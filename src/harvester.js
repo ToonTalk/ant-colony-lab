@@ -1147,6 +1147,11 @@ const Harvester = (() => {
       if (a.role === "maint") { if (a.job) this._letGo(a); if (a.state === S.FETCH) a.state = S.HOME; return; }      // it keeps what it was doing: carrying its load, or going home
       if (this.isOut(a) && a.state !== S.PICK) { a.state = a.carrying ? S.HOME : a.role === "forager" ? S.SEARCH : S.PATROL; a.searchT0 = this.time; }
     }
+    // The 3D view has moved it aside, or held it back, at a grass stem, which the colony knows nothing of. Its sense of the way home goes with it.
+    nudge(a, x, y, short) {
+      const dx = x - a.x, dy = y - a.y, ca = Math.cos(a.bias), sa = Math.sin(a.bias);
+      a.x = x; a.y = y; a.walked -= short; a.hx -= (dx * ca - dy * sa) * a.scale; a.hy -= (dx * sa + dy * ca) * a.scale;
+    }
     release(a) {
       if (!a.manual) return;
       a.manual = false; a.inFwd = 0; a.inTurn = 0; a.atEdge = false;
