@@ -36,6 +36,7 @@ PUT = {        # the pictures and the harvester scripts, put into the page
     "/*%%HARVESTER_PAGE%%*/": (root / "src" / "harvester-page.js").read_text(encoding="utf-8"),  # and how the page uses it
     "/*%%HARVESTER_LIFE%%*/": (root / "src" / "harvester-life.js").read_text(encoding="utf-8"),  # the same ground at life size, with a camera
     "/*%%HARVESTER_MODEL%%*/": (root / "src" / "harvester-model.js").read_text(encoding="utf-8"),  # the close-up harvester ant, in 3D
+    "/*%%HARVESTER_GROUND%%*/": (root / "src" / "harvester-ground.js").read_text(encoding="utf-8"),  # its ground, stones, grass and sky
     "/*%%HARVESTER_3D%%*/": (root / "src" / "harvester-3d.js").read_text(encoding="utf-8"),      # the view from the ground, in 3D
 }
 def fill(s):

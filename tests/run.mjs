@@ -1059,6 +1059,37 @@ await test("be an ant: steer a forager to a seed and home, then wait in the entr
   return `walked ${Math.round(s.walked.far * 100)} cm in two seconds at twice real time; home in ${Math.round(s.frames / 30)} s`;
 });
 
+await test("be an ant, stones: ants left to themselves are drawn going round them, the one you steer climbs over, slower uphill, and the ant's surfaces face outward", async () => {
+  const s = await run(`${HSTEP} setEngine("harvester"); antTime(5400); const w = colony.world, S = Harvester.S, me = w.ants.find(a => a.state === S.SEARCH);
+    await a3Open(me.id); await ant3d.loading; paused = true;
+    const G = ant3d.gl, step = () => { a3Input(); hFrame(1 / 60); a3Frame(1 / 60); };
+    const inside = (x, z) => { const q = a3InWay(x, z); return !!q && Math.hypot(x - q.x, z - q.z) < q.R - 0.25; };
+    // left to themselves, near the camera: the colony's own places against where the ants are drawn
+    hSpeed = 4; paused = false; let colonyIn = 0, drawnIn = 0, places = 0, leap = 0; const last = new Map();
+    for (let f = 0; f < 240; f++) { step(); const cam = G.camera.position;
+      for (const a of w.ants) { if (!w.isOut(a) || Math.hypot(a.x * 100 - cam.x, -a.y * 100 - cam.z) > 160) continue; const p = G.place(a); if (!p) continue; places++;
+        if (inside(a.x * 100, -a.y * 100)) colonyIn++; if (inside(p.x, p.z)) drawnIn++;
+        const l = last.get(a.id); if (l && l[2] === f - 1) leap = Math.max(leap, Math.hypot(p.x - l[0], p.z - l[1])); last.set(a.id, [p.x, p.z, f]); } }
+    // steered straight over a stone with nothing else near it
+    const alone = a3Rocks.open.filter(q => !q.off && q.up > 0.45 && Math.abs(q.x) < 500 && Math.abs(q.z) < 290 && !a3Rocks.open.some(o => o !== q && o.up > 0.2 && Math.abs(o.z - q.z) < o.R && Math.abs(o.x - q.x) < q.R + 2 + o.R)).sort((p, q) => q.up - p.up), q = alone[0];
+    a3Follow(me.id); a3Steer(true); hSpeed = 1;
+    me.x = (q.x - q.R - 1.2) / 100; me.y = -q.z / 100; me.h = 0; me.state = S.SEARCH; me.carrying = false; me.searchT0 = w.time; ant3d.keys = {}; step(); ant3d.keys = { w: true };
+    let t = 0, high = 0, up = 0, down = 0, slowest = 1; const said = new Set();
+    while (t < 25 && me.x * 100 < q.x + q.R + 1.2) { me.h = 0; step(); t += 1 / 60; const p = G.place(me); high = Math.max(high, p.g - a3Ground(p.x, p.z)); up = Math.max(up, p.pitch); down = Math.min(down, p.pitch); slowest = Math.min(slowest, me.inFwd); if (ant3d.rock) said.add($("a-story").textContent); }
+    ant3d.keys = {};
+    // a closed surface that faces outward holds a positive volume; one that faces inward, a negative one
+    const volume = g => { const p = g.attributes.position.array, ix = g.index ? g.index.array : Array.from({ length: p.length / 3 }, (_, i) => i); let v = 0; for (let i = 0; i < ix.length; i += 3) { const [a, b, c] = [ix[i] * 3, ix[i + 1] * 3, ix[i + 2] * 3]; v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]); } return v / 6; };
+    const out = { places, colonyIn, drawnIn, leap, stone: q.up, high, up: up * 57.3, down: down * 57.3, slowest, over: ant3d.lastRock, said: [...said], toast: $("a-toast").textContent, volumes: ["head", "trunk", "gaster"].map(k => volume(G.hi[k].geometry)) };
+    a3Close(); return out;`);
+  assert(s.places > 500 && s.drawnIn <= s.colonyIn && s.drawnIn < s.places * 0.002, "ants left to themselves should be drawn going round tall stones: " + JSON.stringify(s));
+  assert(s.leap < 1, "no ant should jump on its way round: " + JSON.stringify(s));
+  assert(Math.abs(s.high - s.stone) < 0.15 && s.up > 25 && s.down < -25 && s.slowest < 0.6, "the steered ant should climb the stone, tilt with it and slow down: " + JSON.stringify(s));
+  assert(s.over && s.said.some(x => /climbing a stone/.test(x)) && s.said.some(x => /up on the stone/.test(x)) && /Over the stone/.test(s.toast), "and the page should say so: " + JSON.stringify(s));
+  assert(s.volumes.every(v => v > 0), "the close-up ant's surfaces should face outward: " + JSON.stringify(s.volumes));
+  assert(!page.errors.length, "errors: " + page.errors.join(" | "));
+  return `a ${Math.round(s.stone * 10)} mm stone: ${s.over.over.toFixed(1)} s over, about ${s.over.round.toFixed(1)} s round; ${s.colonyIn} of ${s.places} places were in a stone, ${s.drawnIn} drawn there`;
+});
+
 await test("be an ant, underground: your ant is marked in the nest, what can't be used says why, and the wait can be skipped", async () => {
   const s = await run(`setEngine("harvester"); hSpeed = 10; hShowSpeed(); render();
     const w = colony.world, S = Harvester.S, me = w.ants.find(a => a.role === "trail" && a.state === S.REST), shown = id => getComputedStyle($(id)).display !== "none";

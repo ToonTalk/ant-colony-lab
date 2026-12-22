@@ -30,14 +30,14 @@ const A3_HARVESTER = {
   busy: a => a.state === Harvester.S.SEARCH || a.state === Harvester.S.PICK || a.state === Harvester.S.PATROL,
   food(put) {
     const w = colony.world;
-    for (const q of w.seeds) { const x = q.x * 100, z = -q.y * 100; put(x, a3Ground(x, z) + 0.051, z, q.rot, 0, q.variant, "seed"); }
-    for (let i = 0; i < w.debris.length; i++) { const q = w.debris[i]; if (q.at === 1) continue; const x = q.x * 100, z = -q.y * 100; put(x, a3Ground(x, z) + 0.1, z, q.rot, 0, i, "stick"); }
+    for (const q of w.seeds) { const x = q.x * 100, z = -q.y * 100; put(x, a3Top(x, z) + 0.051, z, q.rot, 0, q.variant, "seed"); }
+    for (let i = 0; i < w.debris.length; i++) { const q = w.debris[i]; if (q.at === 1) continue; const x = q.x * 100, z = -q.y * 100; put(x, a3Top(x, z) + 0.1, z, q.rot, 0, i, "stick"); }
     // what the nest maintenance workers have put down: soil by the entrance, husks heaped on the midden
     // (a load here stands for five real ones, so a load of husks is shown as three flakes)
     for (let i = 0; i < w.litter.length; i++) {
       const q = w.litter[i], x = q.x * 100, z = -q.y * 100;
-      if (q.kind === "soil") { put(x, a3Ground(x, z) + 0.04, z, q.rot, 0, i, "soil"); continue; }
-      for (let k = 0; k < 3; k++) { const fx = x + (hash01(i * 3 + k) - 0.5) * 1.6, fz = z + (hash01(i * 7 + k * 5) - 0.5) * 1.6; put(fx, a3Ground(fx, fz) + 0.03 + ((i + k) % 6) * 0.03, fz, q.rot + k * 2.1, (k - 1) * 0.35, i + k, "husk"); }
+      if (q.kind === "soil") { put(x, a3Top(x, z) + 0.04, z, q.rot, 0, i, "soil"); continue; }
+      for (let k = 0; k < 3; k++) { const fx = x + (hash01(i * 3 + k) - 0.5) * 1.6, fz = z + (hash01(i * 7 + k * 5) - 0.5) * 1.6; put(fx, a3Top(fx, fz) + 0.03 + ((i + k) % 6) * 0.03, fz, q.rot + k * 2.1, (k - 1) * 0.35, i + k, "husk"); }
     }
   },
   spiders: () => colony.world.spiders.map(sp => ({ x: sp.x * 100, z: -sp.y * 100, h: sp.h, drop: sp.drop, walked: sp.walked, r: 2.2 })),
@@ -46,7 +46,7 @@ const A3_HARVESTER = {
   light() { const w = colony.world; return { light: hLight(w), sun: Math.PI * Math.max(0.04, Math.min(0.96, (w.clock - w.p.sunrise) / (w.p.dusk - w.p.sunrise))) }; },
   clock: () => hClockSpeed(),
   take: a => colony.world.take(a), release: a => colony.world.release(a),
-  input(a, k) { a.inFwd = k.w ? 1 : 0; a.inTurn = ((k.a ? 1 : 0) - (k.d ? 1 : 0)) * A3.TURN / hClockSpeed(); },     // a turn takes the same time on the screen whatever the clock
+  input(a, k) { a.inFwd = k.w ? a3Pace(a, this) : 0; a.inTurn = ((k.a ? 1 : 0) - (k.d ? 1 : 0)) * A3.TURN / hClockSpeed(); },     // a turn takes the same time on the screen whatever the clock
   story: a => a3Story(a, colony.world),
   // It has just touched antennae with another ant: what that tells it. Said for meetings since you came to this ant,
   // and not more than one every six seconds.
@@ -85,7 +85,7 @@ const A3_CLASSIC = {
       const n = Math.min(Math.ceil(c.amount), 500), of = Math.max(1, Math.min(c.max, 500));
       for (let i = 0; i < n; i++) {
         const rr = R * Math.sqrt((i + 0.5) / of), ang = i * 2.39996 + c.rot, x = cx + Math.cos(ang) * rr, z = cz + Math.sin(ang) * rr;
-        put(x, a3Ground(x, z) + 0.09 + up + hash01(i * 7 + 3) * R * 0.4 * (1 - rr * rr / (R * R)), z, hash01(i * 3 + 1) * 6.3, hash01(i * 5 + 2) - 0.5, i + c.variant, "crumb");
+        put(x, a3Top(x, z) + 0.09 + up + hash01(i * 7 + 3) * R * 0.4 * (1 - rr * rr / (R * R)), z, hash01(i * 3 + 1) * 6.3, hash01(i * 5 + 2) - 0.5, i + c.variant, "crumb");
       }
     }
   },
@@ -95,7 +95,7 @@ const A3_CLASSIC = {
   clock: () => timeMul,
   take(a) { a.manual = true; a.inFwd = 0; a.inTurn = 0; a.flee = 0; a.atEdge = false; },
   release(a) { a.manual = false; a.atEdge = false; },
-  input(a, k) { a.inFwd = k.w ? 1 : 0; a.inTurn = ((k.a ? 1 : 0) - (k.d ? 1 : 0)) * A3.TURN * 180 / Math.PI / timeMul; },
+  input(a, k) { a.inFwd = k.w ? a3Pace(a, this) : 0; a.inTurn = ((k.a ? 1 : 0) - (k.d ? 1 : 0)) * A3.TURN * 180 / Math.PI / timeMul; },
   story: a => a3ClassicStory(a),
   home(a) { const n = nestXY(), far = Math.hypot(n.x - a.x, n.y - a.y) * a3cm(); return { rel: Math.atan2(a.y - n.y, n.x - a.x) - a.dir * Math.PI / 180, words: far < 1.5 ? "the nest is right here" : `about ${Math.round(far)} ant-lengths`, label: "The way home", guess: false }; },
   gone: () => colony.dead ? "The colony has died." : "That ant is gone: eaten, starved or wished away.",
@@ -113,18 +113,6 @@ function hClockSpeed() {
   if (ant3d.rush && a && !out) return H_ANT_TIME;
   return Math.min(hSpeed, ant3d.steer && out ? A3.STEER_SPEED : H_ANT_TIME);
 }
-
-// the mound: a low ring of dug-out soil and gravel round the entrance (cm out from the middle, cm high)
-const A3_MOUND = [[0, 0], [2.2, 0], [2.7, 0.5], [4, 1.3], [7, 2], [12, 2.3], [20, 1.8], [32, 1], [45, 0.3], [56, 0]];
-function a3Mound(r) {
-  const P = A3_MOUND;
-  if (r >= P[P.length - 1][0]) return 0;
-  for (let i = 1; i < P.length; i++) if (r <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (r - P[i - 1][0]) / (P[i][0] - P[i - 1][0]);
-  return 0;
-}
-// how high the ground is: flat, but for the mound round the nest. The playground ants' nest is the same shape, much smaller.
-let a3Lie = { x: 0, z: 0, s: 1 };
-function a3Ground(x, z) { const L = a3Lie; return a3Mound(Math.hypot(x - L.x, z - L.z) / L.s) * L.s; }
 
 function a3Load() {
   if (ant3d.loading) return ant3d.loading;
@@ -146,96 +134,18 @@ function a3Build() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   const C = hex => new T.Color(hex).convertSRGBToLinear();
   const scene = G.scene = new T.Scene();
-  scene.background = new T.Color(0xcfe0ea);
-  scene.fog = new T.Fog(C(0xcfe0ea), 150, 2600);
+  scene.fog = new T.Fog(C(0xcfe0ea), 260, 3000);
   G.camera = new T.PerspectiveCamera(42, 1, 0.05, 6000);
-  G.hemi = new T.HemisphereLight(C(0xe6eef5), C(0x9a7c58), 1); scene.add(G.hemi);
-  const sun = G.sun = new T.DirectionalLight(C(0xfff1dc), 1.25);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  G.hemi = new T.HemisphereLight(new T.Color(0.62, 0.72, 0.9), new T.Color(0.40, 0.29, 0.19), 1); scene.add(G.hemi);
+  const sun = G.sun = new T.DirectionalLight(0xffffff, 3);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.012;
   scene.add(sun); scene.add(sun.target);
-  G.DAY = new T.Color(0xcfe0ea); G.NIGHT = new T.Color(0x10152c); G.sunDir = new T.Vector3(0.5, 1, 0.3).normalize();
+  G.sunDir = new T.Vector3(0.5, 1, 0.3).normalize(); G.day = C(0xfff3e0); G.dawn = C(0xffb478);
+  // the ground, stones, grass and sky (src/harvester-ground.js). A phone gets a plainer one.
+  const world = G.world = a3World(T, renderer, scene, !matchMedia("(pointer: coarse)").matches);
 
-  let sr = 12345;                             // scenery has its own random numbers, so it never touches the colony's
-  const rnd = () => { sr = (sr * 1664525 + 1013904223) >>> 0; return sr / 4294967296; };
   const tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3(), tmpP = new T.Vector3(), tmpE = new T.Euler(), tmpC = new T.Color();
   const Y_AXIS = new T.Vector3(0, 1, 0);
-
-  // desert soil: a picture of grains that repeats every six centimeters
-  (() => {
-    const S = 1024, c = document.createElement("canvas"), b = document.createElement("canvas");
-    c.width = c.height = b.width = b.height = S;
-    const g = c.getContext("2d"), h = b.getContext("2d");
-    g.fillStyle = "#9a7b55"; g.fillRect(0, 0, S, S); h.fillStyle = "#808080"; h.fillRect(0, 0, S, S);
-    const dot = (x, y, r, col, hgt) => {
-      for (let ox = -S; ox <= S; ox += S) for (let oy = -S; oy <= S; oy += S) {
-        if (x + ox < -r || x + ox > S + r || y + oy < -r || y + oy > S + r) continue;
-        g.fillStyle = col; g.beginPath(); g.arc(x + ox, y + oy, r, 0, 6.3); g.fill();
-        h.fillStyle = hgt; h.beginPath(); h.arc(x + ox, y + oy, r, 0, 6.3); h.fill();
-      }
-    };
-    for (let i = 0; i < 26000; i++) {
-      const x = rnd() * S, y = rnd() * S, r = 0.8 + rnd() * rnd() * 7, l = rnd(), v = Math.round(70 + l * 150);
-      dot(x, y, r, `hsla(${28 + rnd() * 12},${24 + rnd() * 20}%,${34 + l * 26}%,0.85)`, `rgba(${v},${v},${v},0.8)`);
-    }
-    for (let i = 0; i < 900; i++) dot(rnd() * S, rnd() * S, 1 + rnd() * 3.5, `hsla(38,${14 + rnd() * 20}%,${62 + rnd() * 22}%,0.9)`, "rgba(235,235,235,0.9)");
-    const map = new T.CanvasTexture(c), bump = new T.CanvasTexture(b);
-    for (const t of [map, bump]) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(600, 600); t.anisotropy = 8; }
-    map.encoding = T.sRGBEncoding;
-    const geo = new T.PlaneGeometry(3600, 3600, 60, 60); geo.rotateX(-Math.PI / 2);
-    const n = geo.attributes.position.count, col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { const v = 0.82 + rnd() * 0.3; col[i * 3] = v; col[i * 3 + 1] = v * (0.96 + rnd() * 0.06); col[i * 3 + 2] = v * (0.92 + rnd() * 0.08); }
-    geo.setAttribute("color", new T.BufferAttribute(col, 3));
-    const ground = new T.Mesh(geo, new T.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 0.05, roughness: 1, metalness: 0, vertexColors: true }));
-    ground.receiveShadow = true; scene.add(ground);
-  })();
-
-  // pebbles all over, thicker on the mound; grass in tufts, and thick beyond the edge of the ground
-  (() => {
-    // The nest's mound, its hole and the grit on it are one group, so that the playground ants' small nest can be the
-    // same thing, moved and shrunk. The pebbles of the open ground keep off where the harvester ants' mound is.
-    const nest = G.nest = new T.Group(); scene.add(nest);
-    const NM = 2600, N = 6400, pebbleMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
-    const grit = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), pebbleMat, NM), pebbles = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), pebbleMat, N);
-    for (let i = 0; i < NM + N; i++) {
-      let x, z, r;
-      if (i < NM) { const a = rnd() * 6.3, d = 2.6 + 52 * Math.sqrt(rnd()); x = Math.cos(a) * d; z = Math.sin(a) * d; r = 0.08 + rnd() * rnd() * 0.5; }
-      else { x = (rnd() - 0.5) * 1500; z = (rnd() - 0.5) * 1500; r = 0.1 + rnd() * rnd() * rnd() * 2.2; if (Math.hypot(x, z) < 60) x += x < 0 ? -70 : 70; }
-      tmpE.set(rnd() * 6, rnd() * 6, rnd() * 6); tmpQ.setFromEuler(tmpE);
-      tmpM.compose(tmpP.set(x, a3Mound(Math.hypot(x, z)) + r * 0.25, z), tmpQ, tmpS.set(r, r * 0.7, r * (0.7 + rnd() * 0.5)));
-      const mesh = i < NM ? grit : pebbles, at = i < NM ? i : i - NM;
-      mesh.setMatrixAt(at, tmpM);
-      const v = 0.42 + rnd() * 0.4; mesh.setColorAt(at, tmpC.setRGB(v, v * 0.93, v * 0.82).convertSRGBToLinear());
-    }
-    for (const m of [grit, pebbles]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; }
-    nest.add(grit); scene.add(pebbles);
-
-    const blade = new T.PlaneGeometry(1, 1, 1, 6); blade.translate(0, 0.5, 0);
-    const pos = blade.attributes.position;
-    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); pos.setX(i, pos.getX(i) * (1 - y * 0.92)); pos.setZ(i, y * y * 0.28); }
-    blade.computeVertexNormals();
-    const spots = [];
-    for (let t = 0; t < 70; t++) {             // tufts on the open ground, none on the mound
-      const x = (rnd() - 0.5) * 1150, z = (rnd() - 0.5) * 1150; if (Math.hypot(x, z) < 90) continue;
-      for (let k = 0; k < 9; k++) spots.push({ x: x + (rnd() - 0.5) * 5, z: z + (rnd() - 0.5) * 5, h: 9 + rnd() * 22, w: 0.5 + rnd() * 0.5, dry: true });
-    }
-    for (let i = 0; i < 5200; i++) {
-      const x = (rnd() - 0.5) * 2600, z = (rnd() - 0.5) * 2600; if (Math.abs(x) < 640 && Math.abs(z) < 640) continue;
-      spots.push({ x, z, h: 14 + rnd() * 40, w: 0.7 + rnd() * 0.9, dry: rnd() < 0.6 });
-    }
-    const grass = new T.InstancedMesh(blade, new T.MeshLambertMaterial({ color: 0xffffff, side: T.DoubleSide }), spots.length);
-    spots.forEach((s, i) => {
-      tmpE.set((rnd() - 0.5) * 0.4, rnd() * 6.3, (rnd() - 0.5) * 0.4); tmpQ.setFromEuler(tmpE);
-      tmpM.compose(tmpP.set(s.x, 0, s.z), tmpQ, tmpS.set(s.w, s.h, s.h)); grass.setMatrixAt(i, tmpM);
-      grass.setColorAt(i, (s.dry ? tmpC.setHSL(0.115 + rnd() * 0.03, 0.3 + rnd() * 0.15, 0.42 + rnd() * 0.14) : tmpC.setHSL(0.19 + rnd() * 0.06, 0.32 + rnd() * 0.18, 0.3 + rnd() * 0.12)).convertSRGBToLinear());
-    });
-    grass.castShadow = true; grass.frustumCulled = false; scene.add(grass);
-
-    const pts = A3_MOUND.slice(1).map(p => new T.Vector2(p[0], p[1]));
-    const mound = new T.Mesh(new T.LatheGeometry(pts, 64), new T.MeshStandardMaterial({ color: C(0xa98a62), roughness: 1 }));
-    mound.castShadow = mound.receiveShadow = true; mound.position.y = 0.02; nest.add(mound);
-    const hole = new T.Mesh(new T.CircleGeometry(2.55, 40), new T.MeshBasicMaterial({ color: 0x000000, fog: false }));
-    hole.rotation.x = -Math.PI / 2; hole.position.y = 0.36; nest.add(hole);
-  })();
 
   // seeds for the harvester ants, crumbs for the playground's ants: half-lengths in centimeters, and shades
   const SEED_W = 0.06, ITEMS = { seed: { l: 0.15, h: 0.058, w: 0.066, shades: [C(0xdcc07c), C(0xcdac66), C(0xe6cd90), C(0xbf9c56)] },
@@ -271,20 +181,16 @@ function a3Build() {
 
   // Scent, drawn as a glow on the ground. Harvester ants lay it only to a dropped pile. The playground's ants lay
   // it whenever they carry food home, in the amber of the map's trails. q: the grid and where it lies (see scent()).
-  let scentTex = null, scentData = null, scentMesh = null, scentKey = "", scentT = 0;
+  let scentTex = null, scentData = null, scentKey = "", scentT = 0;
   G.scent = (q, dt) => {
-    const key = [q.gw, q.gh, q.x0, q.z0, q.w, q.d].join();
+    const key = [q.gw, q.gh, q.x0, q.z0, q.w, q.d].join(), on = world.scent;
     if (scentKey !== key) {
-      if (scentMesh) { scene.remove(scentMesh); scentMesh.geometry.dispose(); scentTex.dispose(); scentMesh.material.dispose(); }
+      if (scentTex) scentTex.dispose();
       scentKey = key; scentData = new Uint8Array(q.gw * q.gh * 4);
       scentTex = new T.DataTexture(scentData, q.gw, q.gh, T.RGBAFormat); scentTex.magFilter = scentTex.minFilter = T.LinearFilter;
-      const geo = new T.BufferGeometry();
-      geo.setAttribute("position", new T.BufferAttribute(new Float32Array([q.x0, 0, q.z0, q.x0 + q.w, 0, q.z0, q.x0 + q.w, 0, q.z0 + q.d, q.x0, 0, q.z0 + q.d]), 3));
-      geo.setAttribute("uv", new T.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
-      scentMesh = new T.Mesh(geo, new T.MeshBasicMaterial({ map: scentTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false }));
-      scentMesh.position.y = 0.12; scentMesh.renderOrder = 2; scentMesh.frustumCulled = false; scene.add(scentMesh); scentT = 1;
+      on.a3Scent.value = scentTex; on.a3ScentBox.value.set(q.x0, q.z0, q.w, q.d); scentT = 1;
     }
-    scentMesh.visible = q.on;
+    on.a3ScentOn.value = q.on ? 1 : 0;
     scentT += dt; if (!q.on || scentT < q.every) return;
     scentT = 0;
     const s = q.grid, d = scentData;
@@ -304,14 +210,16 @@ function a3Build() {
   const limbs = new T.InstancedMesh(new T.CylinderGeometry(1, 0.7, 1, 6, 1), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), A3.MAXA * 18 + 20);
   bodies.castShadow = limbs.castShadow = true; bodies.frustumCulled = limbs.frustumCulled = false; scene.add(bodies); scene.add(limbs);
   // harvester ants near the camera: the close-up ant of src/harvester-model.js, in four batches of its own
-  const HM = a3HarvesterModel(T), hiMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.05, normalMap: HM.grooves, normalScale: new T.Vector2(0.5, 0.5) });
+  // (its colors were chosen before this view had film's way with light, which makes a red redder: `hue` takes that back)
+  const hue = new T.Color(0.74, 1.12, 1.3), HM = a3HarvesterModel(T), hiMat = new T.MeshStandardMaterial({ color: hue, vertexColors: true, roughness: 0.46, metalness: 0, normalMap: HM.grooves, normalScale: new T.Vector2(0.4, 0.4) });
   const hiHead = new T.InstancedMesh(HM.head, hiMat, A3.HI), hiTrunk = new T.InstancedMesh(HM.trunk, hiMat, A3.HI);
-  const hiGaster = new T.InstancedMesh(HM.gaster, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: 0.05 }), A3.HI);   // shining
+  const hiGaster = new T.InstancedMesh(HM.gaster, new T.MeshStandardMaterial({ color: hue, vertexColors: true, roughness: 0.27, metalness: 0, normalMap: HM.grooves, normalScale: new T.Vector2(0.4, 0.4) }), A3.HI);   // shining
   const legMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
   const hiLimbs = new T.InstancedMesh(HM.limb, legMat, A3.HI * 30), hiJoints = new T.InstancedMesh(HM.joint, legMat, A3.HI * 20);
   // (a color store is made the size of the batch when first asked for, so before its count is set to nothing)
   hiLimbs.setColorAt(0, C(0x5c2614)); hiJoints.setColorAt(0, C(0x5c2614));
   for (const k of [hiHead, hiTrunk, hiGaster, hiLimbs, hiJoints]) { k.castShadow = true; k.frustumCulled = false; k.count = 0; scene.add(k); }
+  for (const k of [hiMat, hiGaster.material, legMat, bodies.material, limbs.material, seeds.material, grains.material]) world.under(k);
   G.hi = { head: hiHead, trunk: hiTrunk, gaster: hiGaster, limbs: hiLimbs, joints: hiJoints, triangles: HM.triangles };
   const COL_EYE = C(0x060505), COL_SPIDER = C(0x1b1512), COL_LEG = C(0x3a1710);
   // What an ant looks like. Each rounded part is [forward of its middle, up, half its length, half its height, half its
@@ -329,6 +237,13 @@ function a3Build() {
   let LOOK = LOOK_PLAY;                                                         // set for each batch of ants drawn
   const HIP = [[0.78, 0.2], [0.45, 0.24], [0.12, 0.2]], FOOT = [[2.0, 1.45], [0.35, 2.15], [-1.75, 1.7]], STRIDE = 2.6, STEP = 1.3;
   const vA = new T.Vector3(), vB = new T.Vector3(), vK = new T.Vector3(), vD = new T.Vector3(), yawQ = new T.Quaternion();
+  // the ant being drawn: its forward, up and right, and the middle of its body. at() is a place given along those, in cm.
+  const BX = new T.Vector3(), BY = new T.Vector3(), BZ = new T.Vector3(), BO = new T.Vector3(), vP = new T.Vector3();
+  const stand = (h, pitch, roll, x, g, z) => {
+    yawQ.setFromEuler(tmpE.set(roll, h, pitch, "YZX")); BX.set(1, 0, 0).applyQuaternion(yawQ); BY.set(0, 1, 0).applyQuaternion(yawQ); BZ.set(0, 0, 1).applyQuaternion(yawQ);
+    BO.set(x, g, z).addScaledVector(BY, 0.95 * A3.M);
+  };
+  const at = (v, f, u, r) => v.copy(BO).addScaledVector(BX, f).addScaledVector(BY, u).addScaledVector(BZ, r);
   let nb = 0, nl = 0, limbCol = COL_LEG;
   const putBody = (x, y, z, sx, sy, sz, col) => { tmpM.compose(tmpP.set(x, y, z), yawQ, tmpS.set(sx, sy, sz)); bodies.setMatrixAt(nb, tmpM); bodies.setColorAt(nb, col); nb++; };
   const putLimb = (a, b, radius) => {
@@ -339,10 +254,10 @@ function a3Build() {
   let nh = 0, nhl = 0, nhj = 0, hiCut = 0;                                                 // close-up ants and their pieces this frame
   const vW = new T.Vector3(), vW2 = new T.Vector3();
   // the ant's own units (x forward, y up from its middle, z to its right) to the scene's centimeters
-  const toWorld = (v, p, x, by, z, fx, fz) => v.set(x + (fx * p[0] - fz * p[2]) * A3.M, by + p[1] * A3.M, z + (fz * p[0] + fx * p[2]) * A3.M);
-  const putHi = (mesh, n, x, y, z) => { tmpM.compose(tmpP.set(x, y, z), yawQ, tmpS.set(A3.M, A3.M, A3.M)); mesh.setMatrixAt(n, tmpM); };
-  const putHiLimb = (seg, x, by, z, fx, fz, col) => {
-    toWorld(vW, seg[0], x, by, z, fx, fz); toWorld(vW2, seg[1], x, by, z, fx, fz);
+  const toWorld = (v, p) => at(v, p[0] * A3.M, p[1] * A3.M, p[2] * A3.M);
+  const putHi = (mesh, n, dip) => { tmpM.compose(at(tmpP, 0, -dip, 0), yawQ, tmpS.set(A3.M, A3.M, A3.M)); mesh.setMatrixAt(n, tmpM); };
+  const putHiLimb = (seg, col) => {
+    toWorld(vW, seg[0]); toWorld(vW2, seg[1]);
     if (seg[3]) { const r = seg[2] * A3.M * 0.95; tmpM.compose(vW2, yawQ, tmpS.set(r, r, r)); hiJoints.setMatrixAt(nhj, tmpM); hiJoints.setColorAt(nhj, col); nhj++; }
     vD.subVectors(vW2, vW); if (vD.lengthSq() < 1e-12) return;
     vD.setLength(seg[2] * A3.M * 0.25); vW.sub(vD); vW2.add(vD);                   // each piece reaches a little past its joints, so they close
@@ -351,91 +266,122 @@ function a3Build() {
     tmpM.compose(vW, tmpQ, tmpS.set(seg[2] * A3.M, len, seg[2] * A3.M)); hiLimbs.setMatrixAt(nhl, tmpM); hiLimbs.setColorAt(nhl, col); nhl++;
   };
   // a harvester ant close up: head, trunk and gaster as shaped in src/harvester-model.js, legs and antennae in pieces
-  function drawAntHi(a, h, tNow, K, x, z, g, by, id, dip, own) {
-    const m = A3.M, fx = Math.cos(h), fz = -Math.sin(h), L = LOOK;
-    if (!own) putHi(hiHead, nh, x, by - dip, z); else { tmpM.makeScale(0, 0, 0); hiHead.setMatrixAt(nh, tmpM); }
-    putHi(hiTrunk, nh, x, by, z); putHi(hiGaster, nh, x, by, z); nh++;
-    const phase = K.walked(a) / (STRIDE * m);
+  // Where a foot is: in the ant's own units, along its forward, up and right. Legs move as two tripods: front-left,
+  // middle-right, back-left together, then the other three. side: -1 is the ant's left. A foot on the ground stays
+  // where it was put while the body goes over it, and one in the air comes down on whatever is there: soil or stone.
+  const FT = [0, 0, 0, 0];
+  const footAt = (s, i, side) => {
+    const m = A3.M, phase = s.walk / (STRIDE * m); let c = phase + ((i + (side > 0 ? 0 : 1)) % 2) * 0.5; c -= Math.floor(c);
+    const air = c >= 0.5, t = air ? (c - 0.5) * 2 : 0, along = air ? STEP * (t - 0.5) : STEP * (0.5 - c * 2), lift = air ? Math.sin(t * Math.PI) * 0.55 : 0, f = FOOT[i][0] + along, r = -FOOT[i][1] * side;
+    let u = 0.05 + lift - 0.95;
+    if (s.feet) {
+      const high = f => { const x = s.x + (BX.x * f + BZ.x * r) * m, z = s.z + (BX.z * f + BZ.z * r) * m, y = a3Top(x, z), plane = BO.y - BY.y * 0.95 * m + (BX.y * f + BZ.y * r) * m; return (y - plane) / m; };
+      const up = air ? high(f - STEP * t * 1 - STEP * (t - 0.5) - STEP * 0.5) * (1 - t) + high(FOOT[i][0] + STEP * (1.5 - t)) * t : high(f);
+      u += Math.max(-1.5, Math.min(1.1, up));
+    }
+    FT[0] = f; FT[1] = u; FT[2] = r; FT[3] = lift; return FT;
+  };
+  function drawAntHi(a, tNow, K, s, id, dip, own) {
+    const m = A3.M, L = LOOK;
+    if (!own) putHi(hiHead, nh, dip); else { tmpM.makeScale(0, 0, 0); hiHead.setMatrixAt(nh, tmpM); }
+    putHi(hiTrunk, nh, 0); putHi(hiGaster, nh, 0); nh++;
     for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
-      let c = phase + ((i + (side > 0 ? 0 : 1)) % 2) * 0.5; c -= Math.floor(c);
-      let along, lift = 0;
-      if (c < 0.5) along = STEP * (0.5 - c * 2); else { const s = (c - 0.5) * 2; along = STEP * (s - 0.5); lift = Math.sin(s * Math.PI) * 0.55; }
-      // side: -1 is the ant's left, as in drawAnt; the model's z runs to its right
-      const leg = harvLeg(i, -side, [HARV_BODY.hips[i][0], -0.2, -HARV_BODY.hips[i][1] * side], [FOOT[i][0] + along, (g - by) / m + 0.05 + lift, -FOOT[i][1] * side], lift);
-      for (const seg of leg) putHiLimb(seg, x, by, z, fx, fz, L.leg);
+      const [f, u, r, lift] = footAt(s, i, side), leg = harvLeg(i, -side, [HARV_BODY.hips[i][0], -0.2, -HARV_BODY.hips[i][1] * side], [f, u, r], lift);
+      for (const seg of leg) putHiLimb(seg, L.leg);
     }
     if (own) return;
     for (const side of [-1, 1]) {
       const busy = K.busy(a) ? 1 : 0.35, w = Math.sin(tNow * (busy > 0.5 ? 17 : 6) + id * 1.7 + side) * 0.5 + 0.5;
-      const tipY = (g + (0.25 + (1 - busy) * 0.55 + w * 0.45 * (busy > 0.5 ? 1 : 0.6)) * m - by) / m, dy = -dip / m;
+      const tipY = 0.25 + (1 - busy) * 0.55 + w * 0.45 * (busy > 0.5 ? 1 : 0.6) - 0.95, dy = -dip / m;
       const ant = harvAntenna(-side, [2.35, 0.5 + dy, -0.95 * side], [3.5 + 0.15 * w, tipY, -(1.15 + 0.35 * (1 - w)) * side], dy);
-      for (const seg of ant) putHiLimb(seg, x, by, z, fx, fz, L.leg);
+      for (const seg of ant) putHiLimb(seg, L.leg);
     }
   }
-  function drawAnt(a, h, tNow, K) {
-    const m = A3.M, fx = Math.cos(h), fz = -Math.sin(h), lx = fz, lz = -fx;       // forward and left on the ground
-    const x = K.x(a), z = K.z(a), g = a3Ground(x, z), by = g + 0.95 * m, id = a3Key(a), pick = K.pick(a);
-    yawQ.setFromAxisAngle(Y_AXIS, h);
+  // Where and how each ant stands, kept from frame to frame: x, z where it is drawn, h the way it faces, g the ground
+  // under it, pitch and roll, and walk, how far its legs have carried it.
+  const walks = new WeakMap(); let frameN = 0, nShade = 0;
+  function gait(a, K, sec) {
+    const ex = K.x(a), ez = K.z(a), now = K.h(a), walked = K.walked(a), id = a3Key(a), cam = G.camera.position, me = id === ant3d.id;
+    let s = walks.get(a); const fresh = !s || s.frame !== frameN - 1;
+    if (fresh) {
+      if (!s) walks.set(a, s = { lean: id % 2 ? 1 : -1 });
+      const L = a3Lie, out = Math.hypot(ex - L.x, ez - L.z) / L.s;
+      Object.assign(s, { x: ex, z: ez, h: now, walk: walked, was: walked, still: 0, round: null, side: 1, dx: 0, dz: 0, g: null });
+      if (out < 5 && K.item === "seed" && sec < 0.5) { s.x = L.x + (ex - L.x) * 0.2; s.z = L.z + (ez - L.z) * 0.2; }      // it comes up out of the hole
+    }
+    const gone = Math.max(0, walked - s.was), d2 = (ex - cam.x) ** 2 + (ez - cam.z) ** 2 + (cam.y > 3 ? (cam.y - 1) ** 2 : 0), near = me || d2 < 170 * 170;
+    if (near) a3Tread(s, ex, ez, gone, sec, !!a.manual); else { s.x = ex; s.z = ez; s.dx = s.dz = 0; s.round = null; }
+    const own = Math.hypot(s.dx, s.dz), off = Math.hypot(ex - s.x, ez - s.z) > 0.12 && own > 1e-5;
+    s.walk += off || s.round ? own : gone;
+    // it faces the way it is going while it goes round something, and otherwise the way the colony has it
+    const want = near && (off || s.round) && own > 1e-5 ? Math.atan2(-s.dz, s.dx) : now, turn = Math.atan2(Math.sin(want - s.h), Math.cos(want - s.h));
+    s.h += turn * (a.manual || (Math.abs(turn) > 1.5 && !s.round) ? 1 : sec > 0 ? 1 - Math.exp(-sec / 0.14) : 0);          // turns are smoothed, so ants do not twitch
+    s.was = walked; s.frame = frameN;
+    s.tilt = me || d2 < 50 * 50; s.feet = me || d2 < 18 * 18;
+    if (!s.tilt) { s.g = near ? a3Top(s.x, s.z) : a3Ground(s.x, s.z); s.pitch = s.roll = 0; return s; }
+    const fx = Math.cos(s.h), fz = -Math.sin(s.h), top = (f, r) => a3Top(s.x + fx * f - fz * r, s.z + fz * f + fx * r);
+    const hF = top(0.36, 0), hB = top(-0.32, 0), hL = top(0, -0.26), hR = top(0, 0.26), mid = top(0, 0);
+    const g = Math.max(mid, (hF + hB) / 2, (hL + hR) / 2), pitch = Math.max(-1.15, Math.min(1.15, Math.atan2(hF - hB, 0.68))), roll = Math.max(-0.8, Math.min(0.8, Math.atan2(hL - hR, 0.52)));
+    const k = s.g === null || fresh ? 1 : 1 - Math.exp(-sec / 0.07);
+    s.g = s.g === null ? g : s.g + (g - s.g) * k; s.pitch = fresh ? pitch : s.pitch + (pitch - s.pitch) * k; s.roll = fresh ? roll : s.roll + (roll - s.roll) * k;
+    return s;
+  }
+  function drawAnt(a, tNow, K, sec) {
+    const s = gait(a, K, sec), m = A3.M, id = a3Key(a), pick = K.pick(a), h = s.h;
+    stand(h, s.pitch, s.roll, s.x, s.g, s.z);
+    if (id === ant3d.id) { s.O = BO.toArray(); s.F = BX.toArray(); s.U = BY.toArray(); }
+    if (s.tilt && nShade < 280 && s.g - a3Ground(s.x, s.z) < 0.12) world.putShade(nShade++, s.x - BX.x * 0.05, s.z - BX.z * 0.05, h, 0.72, 0.36);
     const dip = (pick >= 0 ? 0.22 : 0) * m;
     const own = ant3d.eyes && id === ant3d.id;                                   // through its own eyes: no head in the way
     const cam = G.camera.position;
-    const hi = LOOK === LOOK_HARV && nh < A3.HI && (id === ant3d.id || (x - cam.x) ** 2 + (by - cam.y) ** 2 + (z - cam.z) ** 2 < hiCut);
-    if (hi) drawAntHi(a, h, tNow, K, x, z, g, by, id, dip, own);
-    const L = LOOK, part = (p, col, drop = 0) => putBody(x + fx * p[0] * m, by + p[1] * m - drop, z + fz * p[0] * m, p[2] * m, p[3] * m, p[4] * m, col);
+    const hi = LOOK === LOOK_HARV && nh < A3.HI && (id === ant3d.id || BO.distanceToSquared(cam) < hiCut);
+    if (hi) drawAntHi(a, tNow, K, s, id, dip, own);
+    const L = LOOK, part = (p, col, drop = 0) => { at(vP, p[0] * m, p[1] * m - drop, 0); putBody(vP.x, vP.y, vP.z, p[2] * m, p[3] * m, p[4] * m, col); };
     limbCol = L.leg;
     if (!hi) {
-    if (!own) part(L.head, L.body, dip);
-    part(L.thorax, L.body); for (const w of L.waist) part(w, L.body);
-    part(L.gaster, L.tail);
-    }
-    if (!own && !hi) for (const side of [-1, 1]) putBody(x + fx * L.eye[0] * m + lx * L.eye[2] * side * m, by + L.eye[1] * m - dip, z + fz * L.eye[0] * m + lz * L.eye[2] * side * m, 0.1 * m, 0.1 * m, 0.08 * m, COL_EYE);
-    if (L.spines && !hi) for (const side of [-1, 1]) {                                 // two spines at the back of the mesosoma, pointing up
-      const [[tx, ty, to], [bx, by0, bo]] = L.spines;
-      vA.set(x + fx * tx * m + lx * to * side * m, by + ty * m, z + fz * tx * m + lz * to * side * m);
-      vB.set(x + fx * bx * m + lx * bo * side * m, by + by0 * m, z + fz * bx * m + lz * bo * side * m);
-      putLimb(vA, vB, 0.06 * m);
+      if (!own) part(L.head, L.body, dip);
+      part(L.thorax, L.body); for (const w of L.waist) part(w, L.body);
+      part(L.gaster, L.tail);
+      if (!own) for (const side of [-1, 1]) { at(vP, L.eye[0] * m, L.eye[1] * m - dip, L.eye[2] * side * m); putBody(vP.x, vP.y, vP.z, 0.1 * m, 0.1 * m, 0.08 * m, COL_EYE); }
+      if (L.spines) for (const side of [-1, 1]) {                                 // two spines at the back of the mesosoma, pointing up
+        const [[tx, ty, to], [bx, by0, bo]] = L.spines;
+        putLimb(at(vA, tx * m, ty * m, to * side * m), at(vB, bx * m, by0 * m, bo * side * m), 0.06 * m);
+      }
     }
     // the one seed or crumb it can carry, held in its jaws
     // (through its own eyes the load is held a little further out and lower than it is, or it would be under the chin and out of
     // the picture, and it is drawn at about half its size, or a seed a few millimeters from the eye would fill the picture)
     const low = own ? Math.tan(G.camera.fov * Math.PI / 360) * (ant3d.clear ?? 1) * 0.97 * 0.95 : 0;      // at the bottom edge of what shows of the picture: its top half is seen
-    const holdF = (own ? 3.1 : hi ? HARV_BODY.hold : 2.85) * m, holdY = own ? g + Math.max(0.25, 1.25 - low) * m : by - 0.05 * m, held = own ? 0.55 : 1;       // and never sunk into the ground
-    if (own) ant3d.heldAt = a.carrying || a.load ? [x + fx * holdF, holdY, z + fz * holdF] : null;      // for the checks
-    if (a.carrying) putSeed(x + fx * holdF, holdY - (own && K.item === "crumb" ? 0.15 * m : 0), z + fz * holdF, h + Math.PI / 2, 0.1, id, K.item, held);
-    else if (a.load) putSeed(x + fx * holdF, holdY, z + fz * holdF, h + Math.PI / 2, 0.1, id, a.load, a.load === "stick" ? 1 : held);
-    else if (pick >= 0) putSeed(x + fx * 2.6 * m, g + SEED_W * 0.85 + (0.8 * m - SEED_W * 0.85) * pick, z + fz * 2.6 * m, h + Math.PI / 2, 0.1, id, K.item);
-    const phase = K.walked(a) / (STRIDE * m);
+    const holdF = (own ? 3.1 : hi ? HARV_BODY.hold : 2.85) * m, holdU = own ? (Math.max(0.25, 1.25 - low) - 0.95) * m : -0.05 * m, held = own ? 0.55 : 1;       // and never sunk into the ground
+    at(vP, holdF, holdU, 0);
+    if (own) ant3d.heldAt = a.carrying || a.load ? vP.toArray() : null;      // for the checks
+    if (a.carrying) putSeed(vP.x, vP.y - (own && K.item === "crumb" ? 0.15 * m : 0), vP.z, h + Math.PI / 2, 0.1, id, K.item, held);
+    else if (a.load) putSeed(vP.x, vP.y, vP.z, h + Math.PI / 2, 0.1, id, a.load, a.load === "stick" ? 1 : held);
+    else if (pick >= 0) { at(vP, 2.6 * m, 0, 0); putSeed(vP.x, s.g + SEED_W * 0.85 + (0.8 * m - SEED_W * 0.85) * pick, vP.z, h + Math.PI / 2, 0.1, id, K.item); }
     for (let i = 0; i < 3 && !hi; i++) for (const side of [-1, 1]) {                // (close up, its legs are drawn in pieces)
-      // legs move as two tripods: front-left, middle-right, back-left together, then the other three
-      let c = phase + ((i + (side > 0 ? 0 : 1)) % 2) * 0.5; c -= Math.floor(c);
-      let along, lift = 0;
-      if (c < 0.5) along = STEP * (0.5 - c * 2); else { const s = (c - 0.5) * 2; along = STEP * (s - 0.5); lift = Math.sin(s * Math.PI) * 0.55; }
-      const hf = HIP[i][0] * m, hl = HIP[i][1] * side * m, ff = (FOOT[i][0] + along) * m, fl = FOOT[i][1] * side * m;
-      vA.set(x + fx * hf + lx * hl, by - 0.15 * m, z + fz * hf + lz * hl);
-      vB.set(x + fx * ff + lx * fl, g + (0.05 + lift) * m, z + fz * ff + lz * fl);
-      vK.set(vA.x + (vB.x - vA.x) * 0.5, by + (0.32 + lift * 0.3) * m, vA.z + (vB.z - vA.z) * 0.5);
+      const [f, u, r, lift] = footAt(s, i, side);
+      at(vA, HIP[i][0] * m, -0.15 * m, -HIP[i][1] * side * m); at(vB, f * m, u * m, r * m);
+      at(vK, (HIP[i][0] + f) / 2 * m, (0.32 + lift * 0.3) * m, (r - HIP[i][1] * side) / 2 * m);
       putLimb(vA, vK, 0.075 * m); putLimb(vK, vB, 0.055 * m);
     }
     for (const side of [-1, 1]) {          // elbowed antennae, tapping the ground harder while it searches
       const busy = K.busy(a) ? 1 : 0.35;
       const w = Math.sin(tNow * (busy > 0.5 ? 17 : 6) + id * 1.7 + side) * 0.5 + 0.5;
-      const tipY = g + (0.25 + (1 - busy) * 0.55 + w * 0.45 * (busy > 0.5 ? 1 : 0.6)) * m;
+      const tipU = (0.25 + (1 - busy) * 0.55 + w * 0.45 * (busy > 0.5 ? 1 : 0.6) - 0.95) * m;
       if (own) {
         // Seen from between them, real antennae would be out at the edges of what a wide eye takes in. The picture is
         // narrower than an ant's eye, on a phone much narrower, so they are drawn reaching forward where it can show them.
         const cam = G.camera, halfW = Math.tan(cam.fov * Math.PI / 360) * cam.aspect, ahead = 2.3 * m;      // the camera is 2.15 units in front of the ant's middle
         const out = Math.min(1.15 + 0.35 * (1 - w), halfW * 0.5 * 2.3) * side * m, elbow = 0.6 * side * m;
-        vK.set(x + fx * 2.4 * m + lx * elbow, g + 1.12 * m, z + fz * 2.4 * m + lz * elbow);          // beside the eye, a little below it
-        vB.set(x + fx * (2.15 * m + ahead + 0.15 * w * m) + lx * out, tipY, z + fz * (2.15 * m + ahead + 0.15 * w * m) + lz * out);
+        at(vK, 2.4 * m, 0.17 * m, -elbow);          // beside the eye, a little below it
+        at(vB, 2.15 * m + ahead + 0.15 * w * m, tipU, -out);
         putLimb(vK, vB, 0.03 * m);
         (ant3d.tips ||= [])[side > 0 ? 1 : 0] = [vB.x, vB.y, vB.z];             // for the checks: where its antennae end
         continue;
       }
       if (hi) continue;                                                         // close up, drawn in pieces
-      vA.set(x + fx * 1.82 * m + lx * 0.2 * side * m, by + 0.1 * m - dip, z + fz * 1.82 * m + lz * 0.2 * side * m);
-      vK.set(x + fx * 2.35 * m + lx * 0.95 * side * m, by + 0.5 * m - dip, z + fz * 2.35 * m + lz * 0.95 * side * m);
-      const tipF = (3.5 + 0.15 * w) * m, tipL = (1.15 + 0.35 * (1 - w)) * side * m;
-      vB.set(x + fx * tipF + lx * tipL, tipY, z + fz * tipF + lz * tipL);
+      at(vA, 1.82 * m, 0.1 * m - dip, -0.2 * side * m); at(vK, 2.35 * m, 0.5 * m - dip, -0.95 * side * m);
+      at(vB, (3.5 + 0.15 * w) * m, tipU, -(1.15 + 0.35 * (1 - w)) * side * m);
       putLimb(vA, vK, 0.045 * m); putLimb(vK, vB, 0.035 * m);
     }
   }
@@ -453,9 +399,8 @@ function a3Build() {
       putLimb(vA, vK, 0.16 * k); putLimb(vK, vB, 0.11 * k);
     }
   }
-  const renderH = new Map();
   G.draw = (K, tNow, simDt) => {
-    nb = 0; nl = 0; ns = 0; ng = 0; nh = 0; nhl = 0; nhj = 0;
+    nb = 0; nl = 0; ns = 0; ng = 0; nh = 0; nhl = 0; nhj = 0; nShade = 0; frameN++; a3Settle();
     LOOK = K.item === "seed" ? LOOK_HARV : LOOK_PLAY;
     // which ants are near enough to be drawn close up: within HI_DIST of the camera, and if more than HI are, the nearest
     hiCut = A3.HI_DIST ** 2;
@@ -465,23 +410,14 @@ function a3Build() {
       if (d2.length > A3.HI - 1) { d2.sort((p, q) => p - q); hiCut = d2[A3.HI - 2]; }      // room is kept for the ant being followed
     }
     K.food(putSeed);
-    const k = simDt > 0 ? 1 - Math.exp(-simDt / 0.14) : 0, seen = new Set();
     let drawn = 0;
-    for (const a of K.ants()) {
-      const id = a3Key(a);
-      if (!K.out(a)) continue;
-      seen.add(id);
-      const now = K.h(a); let h = renderH.get(id); if (h === undefined) h = now;
-      const d = Math.atan2(Math.sin(now - h), Math.cos(now - h));
-      h += d * (a.manual || Math.abs(d) > 1.5 ? 1 : k); renderH.set(id, h);       // turns are smoothed, so ants do not twitch
-      if (drawn++ < A3.MAXA) drawAnt(a, h, tNow, K);
-    }
-    for (const id of renderH.keys()) if (!seen.has(id)) renderH.delete(id);
+    for (const a of K.ants()) if (K.out(a) && drawn++ < A3.MAXA) drawAnt(a, tNow, K, simDt);
     if (K.intruders) {                                                          // ants of another species: slim and dark
       LOOK = LOOK_ALIEN;
-      for (const q of K.intruders()) if (drawn++ < A3.MAXA) drawAnt(q, q.h, tNow, K);
+      for (const q of K.intruders()) if (drawn++ < A3.MAXA) drawAnt(q, tNow, K, simDt);
     }
     for (const sp of K.spiders()) drawSpider(sp);
+    world.shadeDone(nShade);
     bodies.count = nb; limbs.count = nl; seeds.count = ns; grains.count = ng;
     hiHead.count = hiTrunk.count = hiGaster.count = nh; hiLimbs.count = nhl; hiJoints.count = nhj;
     for (const k of [hiHead, hiTrunk, hiGaster, hiLimbs, hiJoints]) k.instanceMatrix.needsUpdate = true;
@@ -494,12 +430,12 @@ function a3Build() {
     if (seeds.instanceColor) seeds.instanceColor.needsUpdate = true;
     return drawn;
   };
-  G.heading = id => renderH.get(id);
+  G.place = a => { const s = walks.get(a); return s && s.frame === frameN ? s : null; };      // where and how an ant is drawn
 
   // ---- look around by dragging; wheel or pinch to come closer; tap another ant to follow it ----
   const ptrs = {}, proj = new T.Vector3(); let dragMoved = 0, pinch0 = 0;
   const zoom = f => { ant3d.cam.fDist = Math.max(2.5, Math.min(500, ant3d.cam.fDist * f)); };
-  G.screenOf = a => { const r = canvas.getBoundingClientRect(), K = a3K(); proj.set(K.x(a), A3.M, K.z(a)).project(G.camera); return { x: (proj.x + 1) / 2 * r.width + r.left, y: (1 - proj.y) / 2 * r.height + r.top, behind: proj.z > 1 }; };
+  G.screenOf = a => { const r = canvas.getBoundingClientRect(), K = a3K(); const s = G.place(a), x = s ? s.x : K.x(a), z = s ? s.z : K.z(a); proj.set(x, (s ? s.g : a3Ground(x, z)) + A3.M, z).project(G.camera); return { x: (proj.x + 1) / 2 * r.width + r.left, y: (1 - proj.y) / 2 * r.height + r.top, behind: proj.z > 1 }; };
   canvas.addEventListener("pointerdown", e => {
     try { canvas.setPointerCapture(e.pointerId); } catch {}
     ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; dragMoved = 0;
@@ -775,6 +711,38 @@ function a3ClassicStory(a) {
   return "Wandering, with nothing to go on. It turns a little at random as it walks.";
 }
 
+// ---- stones, for the ant you steer ----
+// It may climb any stone, but uphill is slow (a3Footing), and when it is over one it is told what that cost.
+function a3Pace(a, K) {
+  if (!ant3d.ready || !K.out(a)) return 1;
+  const f = a3Footing(K.x(a), K.z(a), K.h(a)); ant3d.pace = (ant3d.pace ?? 1) + (f - (ant3d.pace ?? 1)) * 0.35; return ant3d.pace;
+}
+const a3Secs = t => t < 9.5 ? (Math.round(t * 10) / 10) + (Math.round(t * 10) === 10 ? " second" : " seconds") : Math.round(t) + " seconds";
+function a3Climb(a, K, sec) {
+  const x = K.x(a), z = K.z(a), y = a3Top(x, z), q = a3Under && a3Under.up > A3_TALL ? a3Under : null, w = K.walked(a); let R = ant3d.rock;
+  if (R && R.a !== a) R = ant3d.rock = null;
+  if (q && (!R || R.q !== q)) R = ant3d.rock = { a, q, t: 0, flat: 0, w0: w, x0: x, z0: z, high: 0, off: 0 };
+  if (!R) return;
+  if (ant3d.keys.w) { R.t += sec; R.flat += sec * a.inFwd; }
+  R.up = y - a3Ground(x, z); R.high = Math.max(R.high, R.up);
+  if (q === R.q) { R.off = 0; return; }
+  if ((R.off += sec) < 0.15) return;
+  ant3d.rock = null;
+  // over it, not just across a corner: the way round is the arc from where it went on to where it came off
+  const p = R.q, a0 = Math.atan2(R.z0 - p.z, R.x0 - p.x), a1 = Math.atan2(z - p.z, x - p.x), arc = Math.abs(Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)));
+  if (arc < 1.7 || R.flat < 0.05 || R.high < p.up * 0.5) return;
+  const pace = (w - R.w0) / R.flat, round = arc * p.R / pace;
+  ant3d.lastRock = { over: R.t, round };                         // for the checks
+  if (R.t > 1.2) a3Toast(`Over the stone in ${a3Secs(R.t)}. Walking round it would have taken about ${a3Secs(round)}.`);
+}
+function a3RockStory(a) {
+  const R = ant3d.rock, s = ant3d.gl && ant3d.gl.place(a); if (!R || !s || R.a !== a || R.off || R.up < 0.12) return "";
+  const mm = Math.max(1, Math.round(R.q.up * 10));
+  if (s.pitch > 0.3) return `You are climbing a stone about ${mm} mm high. Your claws grip the rough rock, but uphill is slow going.`;
+  if (s.pitch < -0.3) return "Down the stone, head first.";
+  return `You are up on the stone. You can see farther from here.`;
+}
+
 // ---- every frame ----
 // before the colony steps: what the keys ask of the steered ant
 function a3Input() {
@@ -791,7 +759,8 @@ function a3Frame(dt) {
     if (a.manual && a.state === Harvester.S.DEEP && w.today.nmpOut && !w.today.over) { ant3d.deepT += dt; if (ant3d.deepT > 2) { ant3d.deepT = 0; w.comeUp(a); } }
     if (a.manual && w.today.over && w.isOut(a)) { ant3d.hotT += dt * hClockSpeed(); if (ant3d.hotT > 900) { ant3d.hotT = 0; a3Steer(false); a3Toast("Too hot to stay out any longer: your ant has turned for home by itself."); } } else ant3d.hotT = 0;
   }
-  $("a-story").textContent = K.story(a);
+  if (ant3d.steer && a.manual && K.out(a) && ant3d.ready) a3Climb(a, K, paused ? 0 : dt * K.clock()); else ant3d.rock = null;
+  $("a-story").textContent = (ant3d.rock && a3RockStory(a)) || K.story(a);
   if (K.touch) { const told = K.touch(a); if (told) a3Toast(told); }
   const out = K.out(a), needle = ant3d.steer && out;
   if (ant3d.under === out) a3Hint();                        // it has gone in or come out
@@ -802,47 +771,62 @@ function a3Frame(dt) {
     $("a-far").textContent = home.words;
     if ($("a-home-label").textContent !== home.label) { $("a-home-label").textContent = home.label; $("a-guess").style.display = home.guess ? "" : "none"; $("a-home").title = home.why || (home.guess ? A3_GUESS : "The playground's ants are made up, and they always know the way home."); }
   }
+  // is the picture keeping up? Told by the time between frames, over ninety of them, once it has settled in
+  if (G && !ant3d.looking && dt > 0) { const t = performance.now(), gap = t - (ant3d.paceT || 0); ant3d.paceT = t; if (gap < 300) { ant3d.paceN = (ant3d.paceN || 0) + 1; ant3d.paceSum = (ant3d.paceSum || 0) + (ant3d.paceN > 40 ? gap : 0); if (ant3d.paceN === 130) { if (ant3d.paceSum / 90 > 40) G.world.easier(); ant3d.paceN = ant3d.paceSum = 0; } } }
   if (!G || (hv && !out && !ant3d.looking)) return;         // underground, the nest cut open covers this picture
   // where the nest's mound lies, and how big it is
-  const L = a3Lie = K.land();
-  G.nest.position.set(L.x, 0, L.z); G.nest.scale.setScalar(L.s);
+  const L = a3Lie = K.land(), W = G.world, U = W.U;
+  U.a3Nest.value.set(L.x, L.z, L.s); W.mound.position.set(L.x, 0, L.z); W.mound.scale.setScalar(L.s);
   // light and sky by the time of day
   const { light, sun: ang } = K.light();
   G.sunDir.set(Math.cos(ang), Math.sin(ang) * 0.95 + 0.08, 0.32).normalize();
-  G.sun.intensity = 0.1 + 1.2 * light; G.hemi.intensity = 0.22 + 0.8 * light;
-  G.scene.background.copy(G.NIGHT).lerp(G.DAY, light); G.scene.fog.color.copy(G.scene.background).convertSRGBToLinear();
+  const warm = W.light(light, G.sunDir);
+  G.sun.color.copy(G.day).lerp(G.dawn, warm); G.sun.intensity = 0.05 + 3.1 * light * (1 - 0.35 * warm); G.hemi.intensity = 0.05 + 0.95 * light;
+  G.scene.fog.color.setRGB(0.66, 0.76, 0.86).lerp(G.dawn, warm * 0.45).multiplyScalar(Math.max(0.03, light)); if (!W.fancy) G.scene.fog.color.convertLinearToSRGB();
   ant3d.tNow = (ant3d.tNow || 0) + (paused ? 0 : dt);
   ant3d.drawn = G.draw(K, ant3d.tNow, paused ? 0 : dt * K.clock());
   G.scent(K.scent(), dt);
-  // the camera: behind and above the ant, or just in front of its face
-  const cam = ant3d.cam, m = A3.M, h = out ? (G.heading(ant3d.id) ?? K.h(a)) : cam.smYaw, camera = G.camera;
+  // the camera: behind and above the ant, or just in front of its face. Where the ant is drawn, not where the colony has it.
+  const at = out ? G.place(a) : null;
+  const cam = ant3d.cam, m = A3.M, h = at ? at.h : cam.smYaw, camera = G.camera;
   const dYaw = Math.atan2(Math.sin(h - cam.smYaw), Math.cos(h - cam.smYaw));
   cam.smYaw += dYaw * (1 - Math.exp(-dt / (ant3d.eyes ? 0.07 : ant3d.steer ? 0.16 : 0.45)));
   if (ant3d.eyes) cam.fYaw = Math.max(-1.5, Math.min(1.5, cam.fYaw));          // an ant cannot look at its own face
   if (ant3d.steer && (ant3d.keys.w || ant3d.keys.a || ant3d.keys.d)) cam.fYaw *= Math.exp(-dt / 0.2);     // walking brings the view back to straight ahead
-  const ax = out ? K.x(a) : 0, az = out ? K.z(a) : 0, gy = a3Ground(ax, az), yaw = cam.smYaw + cam.fYaw;
+  const ax = at ? at.x : L.x, az = at ? at.z : L.z, ease = (was, now, t) => was === undefined || !(dt > 0) ? now : was + (now - was) * (1 - Math.exp(-dt / t)), yaw = cam.smYaw + cam.fYaw;
+  const gy = cam.gy = ant3d.camFor === ant3d.id ? ease(cam.gy, at ? at.g : 0, 0.09) : at ? at.g : 0; if (ant3d.camFor !== ant3d.id) { ant3d.camFor = ant3d.id; cam.lift = 0; cam.nod = 0; }
   let px, py, pz, tx, ty, tz;
   if (ant3d.eyes && out) {
-    const front = 2.15 * m;
-    px = ax + Math.cos(cam.smYaw) * front; py = gy + 1.25 * m; pz = az - Math.sin(cam.smYaw) * front;
-    tx = px + Math.cos(yaw) * 10; ty = py - 0.6 - (cam.fPitch - 0.36) * 8; tz = pz - Math.sin(yaw) * 10;
+    // its eyes go up and down with it: on a steep stone it looks at rock, and over the top it looks down
+    cam.nod = ease(cam.nod, at ? at.pitch * 0.85 : 0, 0.12);
+    const O = at.O, F = at.F, V = at.U, front = 2.15 * m, up = 0.3 * m, flat = Math.cos(cam.nod);
+    px = O[0] + F[0] * front + V[0] * up; pz = O[2] + F[2] * front + V[2] * up; py = Math.max(O[1] + F[1] * front + V[1] * up, a3Top(px, pz) + 0.07);
+    const down = -0.06 - (cam.fPitch - 0.36) * 0.8, fwd = Math.cos(cam.fYaw), nx = Math.sin(cam.nod), dirF = fwd * flat - down * nx, dirU = fwd * nx + down * flat, sx = Math.sin(cam.fYaw), cx = Math.cos(cam.smYaw), sz = Math.sin(cam.smYaw);
+    tx = px + (cx * dirF - sz * sx) * 10; ty = py + dirU * 10; tz = pz + (-sz * dirF - cx * sx) * 10;
     camera.fov = camera.aspect < 0.8 ? 92 : 78; camera.near = 0.012;        // a tall, narrow picture (a phone held upright) takes a wider look
   } else {
     const cp = Math.cos(cam.fPitch), sp = Math.sin(cam.fPitch), dist = out ? cam.fDist : Math.max(cam.fDist, 14);
     tx = ax + Math.cos(cam.smYaw) * 2 * m; ty = gy + 1.2 * m; tz = az - Math.sin(cam.smYaw) * 2 * m;
     px = ax - Math.cos(yaw) * dist * cp; py = gy + 1.2 * m + dist * sp; pz = az + Math.sin(yaw) * dist * cp;
     camera.fov = 42; camera.near = Math.max(0.05, dist * 0.02);
+    let lift = 0; for (let i = 1; i <= 8; i++) { const t = i / 8, qx = tx + (px - tx) * t, qz = tz + (pz - tz) * t; lift = Math.max(lift, (a3Top(qx, qz) + 0.14 - (ty + (py - ty) * t)) / Math.max(0.3, t)); }      // over any stone in between
+    cam.lift = ease(cam.lift, lift, 0.18); py += Math.max(cam.lift, a3Top(px, pz) + 0.12 - py);
   }
   camera.far = 6000;
   // where the bar of words and buttons covers the bottom of the picture, the picture is slid up by half of what is
   // covered. On a phone the bar is under the picture and covers none of it.
   const el = $("scene3d"), cw = el.clientWidth, ch = el.clientHeight;
   if (cw && ch) { const covered = Math.max(0, el.getBoundingClientRect().bottom - $("antbar").getBoundingClientRect().top); camera.setViewOffset(cw, ch, 0, covered > 0 ? Math.round((covered + 12) / 2) : 0, cw, ch); ant3d.clear = 1 - covered / ch; }      // clear: how far down from the middle the picture shows, as a share of half its height
-  camera.position.set(px, Math.max(a3Ground(px, pz) + 0.12, py), pz); camera.lookAt(tx, ty, tz); camera.updateProjectionMatrix();
-  const half = Math.max(6, (ant3d.eyes ? 10 : cam.fDist) * 2.4);
-  G.sun.target.position.set(ax, 0, az); G.sun.position.set(ax + G.sunDir.x * 900, G.sunDir.y * 900, az + G.sunDir.z * 900);
-  const sc = G.sun.shadow.camera; sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 100; sc.far = 1800; sc.updateProjectionMatrix();
-  G.renderer.render(G.scene, camera);
+  camera.position.set(px, py, pz); camera.up.set(0, 1, 0); camera.lookAt(tx, ty, tz); camera.updateProjectionMatrix();
+  // the sun's shadows, over as much ground as the picture needs, moved in steps of one dot so that their edges do not crawl
+  const back = Math.hypot(px - ax, py - gy, pz - az), half = Math.max(5, (ant3d.eyes ? 7 : back) * 2.4), D = half * 2 + 40, dot = half / 1024, d = G.sunDir;
+  const side = Math.hypot(d.x, d.z) || 1, rx = d.z / side, rz = -d.x / side, u1 = ax * rx + az * rz, u2 = ax * -d.x * d.y / side + gy * side + az * -d.z * d.y / side, e1 = Math.round(u1 / dot) * dot - u1, e2 = Math.round(u2 / dot) * dot - u2;
+  const cx = ax + rx * e1 - d.x * d.y / side * e2, cy = gy + side * e2, cz = az + rz * e1 - d.z * d.y / side * e2;
+  G.sun.target.position.set(cx, cy, cz); G.sun.position.set(cx + d.x * D, cy + d.y * D, cz + d.z * D);
+  const sc = G.sun.shadow.camera; sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 1; sc.far = D * 2; sc.updateProjectionMatrix();
+  U.a3Focus.value.set(ax, az); W.plain.position.set(ax, 0, az); W.lay(px, py, pz, back); W.dome.position.set(px, 0, pz);
+  const show = ant3d.eyes ? 1 : Math.max(0, Math.min(1, (46 - back) / 14)); W.grains.show(show); W.straw.show(Math.max(0, Math.min(1, (120 - back) / 30)));
+  W.render(camera, ant3d.eyes ? 4 : back, ant3d.eyes ? 1.8 : Math.min(7, 30 / back), 0.82);
 }
 // for the checks: draw now and say how varied the picture is
 ant3d.look = () => {

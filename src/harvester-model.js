@@ -165,9 +165,10 @@ function a3HarvesterModel(T) {
         uv.push(around && top ? i / n * around : along && top && x > along[1] && x < along[2] ? x / along[0] : 0, 0);
       }
     }
+    const outward = rows[ring - 1][0] > rows[0][0];               // a part may be given from back to front or from front to back: either way its faces look outward
     for (let r = 0; r < ring - 1; r++) for (let i = 0; i < n; i++) {
       const a = r * m + i, b = a + 1, c2 = a + m, d = b + m;
-      idx.push(a, c2, b, b, c2, d);
+      if (outward) idx.push(a, c2, b, b, c2, d); else idx.push(a, b, c2, b, d, c2);
     }
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));

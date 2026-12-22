@@ -1828,13 +1828,13 @@ function stepClassic(dt) {
   colony.licks = colony.licks.filter(l => l.t < 0.3);
 }
 
-// An ant steered by hand (Be an ant) walks and turns only as it is told (inFwd: 0 or 1; inTurn: degrees a second).
+// An ant steered by hand (Be an ant) walks and turns only as it is told (inFwd: 0 to 1; inTurn: degrees a second).
 // It keeps the rest of an ant's habits: it picks up a crumb it walks into, leaves scent while it carries one, and
 // gives the crumb to the pantry at the nest. No other ant is steered, so the colony's rules are untouched.
 function stepManual(a, dt, n, speed, reach) {
   a.flee = 0;
   a.dir = norm(a.dir + a.inTurn * dt);
-  const sp = a.inFwd ? speed * a.pace * (a.carrying ? 0.85 : 1) : 0, rad = a.dir * Math.PI / 180, m = 24;
+  const sp = speed * a.pace * a.inFwd * (a.carrying ? 0.85 : 1), rad = a.dir * Math.PI / 180, m = 24;
   const x = a.x + Math.cos(rad) * sp * dt, y = a.y - Math.sin(rad) * sp * dt;
   a.x = Math.max(m, Math.min(colony.W - m, x)); a.y = Math.max(m, Math.min(colony.H - m, y));
   a.atEdge = a.x !== x || a.y !== y;
@@ -4059,6 +4059,7 @@ labFill();
 /*%%HARVESTER_LIFE%%*/
 
 /*%%HARVESTER_MODEL%%*/
+/*%%HARVESTER_GROUND%%*/
 /*%%HARVESTER_3D%%*/
 
 // ---------- routing ----------

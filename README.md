@@ -90,6 +90,8 @@ Press **Be an ant** and tap an ant on the map. It works for both kinds of ants. 
 - The map gives way to the same colony seen from the ground in 3D, with an ant about a centimeter long. For harvester ants that is their true size, and the clock starts at twice real time (the map gets its own speed back when you return).
 - **Playground ants** live in screen pixels, so one ant-length on the map is taken as one centimeter. Their whole ground is then about as big as a sheet of paper. Crumbs and piles lie on it, the scent that laden ants leave glows on the ground, and the spider is as big beside an ant as the map draws it. These ants walk through one another, as they do on the map.
 - **Close up, a harvester ant is drawn from measured workers.** The ant you follow, and up to 120 others within about 26 cm of the camera, get a model of about 5,900 triangles built from the middle of the sizes AntWiki gives for *P. barbatus* workers (a head broader than long, eyes, toothed mandibles, the beard of long hairs under the head, a mesosoma with two spines, two knobs at the waist, legs in four pieces and elbowed antennae) and the species keys of Creighton (1950) and others. The fine ridges on the head and mesosoma are shading, not shape. Farther off they stay the seven rounded parts they always were, now with the same proportions. [tools/ant-model.html](tools/ant-model.html) shows the close-up ant from four sides.
+- **The ground** is bare soil with sand, gravel, stones, bits of dry grass and a low mound around the entrance, seen through a close-up lens: what is nearer or farther than the ant goes soft. It is made by the page as the view opens, with no picture files. A phone gets a plainer version without the lens, and a computer that cannot keep up is given less to draw. The scenery is only scenery: nothing in it changes what the colony does.
+- **Stones** taller than 3 mm are in the ants' way. Ants left to themselves are drawn walking round them; the colony's own reckoning still goes straight on, so for a moment an ant can be drawn a few centimeters from where the map has it. The ant you steer climbs over: slowly up (a quarter of its pace on a 60° slope), a little less slowly down (half), and with a longer view from the top. A small stone is quicker to climb and a big one quicker to walk round, and after a longer climb the page says which it would have been. The paces follow what Seidl and Wehner (2008) measured in desert ants, which run at 0.4 m/s on the level, 0.1 up a 60° slope and 0.23 down one. We found no study of how red harvester ants choose between over and round, so that part is a guess.
 - A line of words says what the ant is doing and why.
 - **Ant's eyes** looks out from just in front of its face.
 - **Underground** there is no 3D picture. The nest cut open takes its place, with your ant in a ring and named. Down there an ant goes by the colony's rules, so the arrows are put away and **Ant's eyes** is switched off (it is dark), and both say so. **Skip the wait** runs the clock at a minute each second until your ant goes out.
@@ -144,12 +146,14 @@ python tools/extract_extras.py    # food + spider -> build/food-atlas.webp, buil
 python tools/build.py             # -> index.html (this site), ant-colony-lab.html (artifact), ant-colony-lab-canvas.html (Gemini Canvas)
 ```
 
-`src/index.src.html` is the page source. The build inlines the atlases, so `index.html` is one self-contained file. The harvester ants are in three more files that the build puts into the page's script:
+`src/index.src.html` is the page source. The build inlines the atlases, so `index.html` is one self-contained file. The harvester ants are in six more files that the build puts into the page's script:
 
 - `src/harvester.js`: the engine, with no page in it, and the table of facts (`Harvester.FACTS`) with their sources.
 - `src/harvester-page.js`: how the page uses the engine.
 - `src/harvester-life.js`: the life-size view.
 - `src/harvester-3d.js`: the view from the ground.
+- `src/harvester-ground.js`: the soil, stones, grass, sky and light in that view, and how ants get round or over a stone.
+- `src/harvester-model.js`: the harvester ant seen close up.
 
 `merge/` has the notes from adding them: the plan, two fact sheets with their sources (foraging and patrolling; tasks and nest maintenance), and what each step did and left undone.
 
@@ -165,7 +169,7 @@ node tests/labguide.mjs           # a pretend student talks to the Science lab's
 node tests/hillary-harvester.mjs  # asks her and the lab guide about the harvester ants: do they name their sources? (costs a little)
 ```
 
-They need Node 22 or newer. All but `tests/harvester.mjs` need Chrome, and the four "be an ant" checks in `tests/run.mjs` need to be online, for three.js.
+They need Node 22 or newer. All but `tests/harvester.mjs` need Chrome, and the "be an ant" checks in `tests/run.mjs` need to be online, for three.js.
 
 - `tests/run.mjs` steps the colony by hand, so minutes of colony time take a moment. It checks that a fed colony grows, an unfed one starves slowly enough to watch her fade, the rules do what they say, resizing keeps the scent, touch gestures work, and Claude's streamed answers are read correctly.
 - `tests/harvester.mjs` starts with the ten things the fact sheet says must hold in the engine, such as "no forager leaves before a patroller has returned" and "a forager's next trip ends within about half a meter of its last find". Every colony in it is seeded, so the numbers are the same each time. Five more are lines from the tasks fact sheet, such as "most rubbish is out the day it comes in" and "more foraging does not clear a larger share".
