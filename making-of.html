@@ -63,6 +63,22 @@ li { margin: 4px 0; }
 .reflect h2 { margin-top: 24px; }
 .sig { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-top: 18px; }
 .cta { display: inline-block; font-family: var(--display); font-weight: 700; text-decoration: none; background: var(--fg); color: var(--loam); padding: 9px 16px; border-radius: 10px; }
+/* two versions of one picture, and a line between them that you can move */
+.cmp { position: relative; overflow: hidden; aspect-ratio: 8 / 5; border-radius: 12px; border: 1px solid var(--line); background: #8a6a43; --at: 50%; }
+.cmp img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; border-radius: 0; }
+.cmp img.after { clip-path: inset(0 0 0 var(--at)); }
+.cmp .bar { position: absolute; top: 0; bottom: 0; left: var(--at); width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 5px rgba(0,0,0,.55); pointer-events: none; }
+.cmp .bar svg { position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; filter: drop-shadow(0 1px 4px rgba(0,0,0,.5)); }
+.cmp .tag { position: absolute; top: 12px; padding: 3px 11px; border-radius: 999px; background: rgba(28,20,14,.78); color: #fff6e8; font-family: var(--display); font-weight: 700; font-size: 15px; pointer-events: none; }
+.cmp .tag.b { left: 12px; } .cmp .tag.a { right: 12px; }
+.cmp input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.cmp:has(input:focus-visible) { outline: 3px solid var(--amber); outline-offset: 3px; }
+.cmp-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; margin-top: 10px; }
+.cmp-row[hidden] { display: none; }
+.cmp-row div { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmp-row button { font: 700 14px var(--display); color: var(--fg); background: var(--chip-bg); border: 1px solid var(--line); border-radius: 999px; padding: 7px 13px; cursor: pointer; }
+.cmp-row button[aria-pressed="true"] { background: var(--fg); color: var(--loam); border-color: var(--fg); }
+.cmp-row button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
 </style>
 </head>
@@ -73,7 +89,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <span><a href="https://docs.google.com/document/d/1rHsDxF82NDB3kSU9WA4jhcpGNCL6ysvq2ey8kTPYesg/edit?usp=sharing">Ken Kahn's post about the app</a> · <a href="prompts.html">Every prompt</a> · <a href="student-guide.html">Student guide</a> · <a href="teacher-guide.html">Teacher guide</a> · <a href="https://github.com/ToonTalk/ant-colony-lab">Source on GitHub</a></span>
   </header>
 
-  <p class="kicker">Making of · 9 to 11 November 2026, and 20 November to 3 December</p>
+  <p class="kicker">Making of · 9 to 11 November 2026, and 20 November to 22 December</p>
   <h1>Making <em>Ant Colony Lab</em></h1>
   <p class="lede">In one day, a single AI-drawn sprite sheet of a walking ant grew into a living colony with scent trails, hunger, a spider, an anteater, and Aunt Hillary: the talking ant colony from <i>Gödel, Escher, Bach</i>, played by an AI. On the second day it gained rules you can change and a science lab for running experiments on the colony. Ken Kahn directed, mostly one short request at a time: <a href="prompts.html">every prompt is listed on a page of its own</a>, each with a line or two on what came of it. Claude, an AI from Anthropic, wrote the code in Claude Code: the Opus 5.5 model on the first day and the Fable 5.2 model on the second. Ten days later it gained a second kind of ant: <a href="#harvester">red harvester ants</a> that follow what field studies have found, with a source beside every number, and a way to go down among them in 3D. It was called <a href="https://toontalk.github.io/ant-playground/">Ant Playground</a>. By 1 December the harvester ants, their lab and their guides were most of it, so Ken gave it a new name, Ant Colony Lab, and a release of its own. The earlier Ant Playground stays as it was. This page tells the story.</p>
 
@@ -433,14 +449,42 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
   <p>So the ant was measured first. AntWiki gives ranges for <i>P. barbatus</i> workers, and the new ant takes the middle of each: a head 2.4 mm wide and 2.2 mm long, so broader than long; a mesosoma 2.6 mm; eyes, waist knobs and the first segment of the antenna to scale; 10 mm in all. The shapes come from the species keys: the close lengthwise ridges on the head, the ridges across the back of the mesosoma, its two spines, the tooth under the first waist knob, the seven teeth on each mandible. The width of the gaster, the color of the beard and the length of the rest of the antenna are guesses, and the code says so. The ridges are painted on as shading; built into the shape they would have cost thousands of triangles more.</p>
   <p>The result is about 5,900 triangles, built once and shared: every near ant uses the same head, trunk and gaster, and its legs and antennae are one short rod and one ball, stretched and turned into place. The ant you follow and up to 120 others near the camera are drawn this way, and the rest stay the seven rounded parts, now with the new ant's proportions so that an ant coming closer changes in detail but not in shape. With 120 drawn close up, a picture costs five million triangles against three and a half, in five more draws, and still came at 60 a second on this computer. On a phone it has not been tried.</p>
 
+  <h3 id="ground">The ground under it</h3>
+  <p>On 22 December Ken asked a newer model, Claude Opus 5.6, to "investigate whether the ant viewpoint can become more realistic and detailed". He went on: "is it possible to avoid pebbles and when driving an ant have some consequences for encountering rocks. Maybe just climbing over?" Until then the ground was a nearly smooth sheet with a picture of gravel on it, and the ants walked straight through the stones.</p>
+  <figure id="ground-compare">
+    <div class="cmp">
+      <img class="before" src="making-of/ground-follow-before.webp" width="1200" height="750" loading="lazy" alt="Before: a red ant on a flat tan surface with a picture of gravel on it, under a plain pale sky">
+      <img class="after" src="making-of/ground-follow-after.webp" width="1200" height="750" loading="lazy" alt="After: the same ant on rough brown soil with grit and small pebbles, casting a shadow, beside a rounded striped stone taller than itself">
+      <span class="tag b">Before</span><span class="tag a">After</span>
+      <div class="bar"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#fff"/><path d="M17 14l-8 8 8 8M27 14l8 8-8 8" fill="none" stroke="#a8431c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <input type="range" min="0" max="100" step="0.5" value="50" aria-label="Where the line between before and after stands" aria-valuetext="Half before, half after">
+    </div>
+    <div class="cmp-row" hidden>
+      <div role="group" aria-label="Which picture">
+        <button type="button" data-pic="follow" aria-pressed="true">Behind an ant</button>
+        <button type="button" data-pic="eyes" aria-pressed="false">Through its eyes</button>
+        <button type="button" data-pic="mound" aria-pressed="false">At the entrance</button>
+      </div>
+      <div role="group" aria-label="How much of each">
+        <button type="button" data-at="100" aria-pressed="false">Before</button>
+        <button type="button" data-at="50" aria-pressed="true">Half of each</button>
+        <button type="button" data-at="0" aria-pressed="false">After</button>
+      </div>
+    </div>
+    <figcaption>Drag the line across the picture, or use the arrow keys. Each pair is the same ant at the same moment, seen from the same place in the old version and the new one. The stones and grass were laid out afresh, so they are not where they were.</figcaption>
+  </figure>
+  <p>Now the soil has bumps, grit and pebbles, the light comes from a sun in a sky with some cloud, and what is nearer or farther than the ant goes soft, as it does through a close-up lens. All of it is worked out by the page as the view opens, with no picture files. The first attempt took seven or eight seconds to show anything, nearly all of it spent preparing the graphics card's instructions for the soil. Taking the soil's roughness from one small picture of random dots, made by the page itself, brought that down to between one and two.</p>
+  <p>Stones taller than 3 mm are now in the way. Ants left to themselves are drawn walking round them. The ant you steer climbs over, slowly up and a little less slowly down, with a longer view from the top, and after a long climb the page says how long walking round would have taken. In a trial a stone 4.5 mm high was quicker to climb, one of 7 mm made little difference, and one of 25 mm was quicker to walk round. How much a slope slows it follows measurements of desert ants (<a href="https://doi.org/10.1186/1742-9994-5-8" title="Walking on inclines: how do desert ants monitor slope and step length. Frontiers in Zoology 5: 8">Seidl and Wehner 2008</a>). No study was found of how red harvester ants choose between over and round, so that part is a guess, and the colony's own sums still know nothing of stones.</p>
+  <p>The new light also showed up a mistake. The close-up ant of 14 December had been built with its trunk and gaster inside out, so that you saw the far wall of each and not the near one. Under the old, even light nobody noticed. It is mended, and a check now looks for it.</p>
+
   <h2><span class="n">11</span>By the numbers</h2>
   <div class="stats">
     <div class="stat"><b>8</b><span>AI-drawn sprite sheets, and a picture of the queen</span></div>
     <div class="stat"><b>135</b><span>messages from Ken, many asking for two or three things: 30 for the playground, 21 in the chat that began with Genie, and 84 for the harvester ants. Every one is on <a href="prompts.html">the page of every prompt</a></span></div>
     <div class="stat"><b>26</b><span>published versions on claude.ai in the playground's first two days, and 78 commits to the code since</span></div>
-    <div class="stat"><b>1.5 MB</b><span>the whole app, art included, in one HTML file</span></div>
+    <div class="stat"><b>1.7 MB</b><span>the whole app, art included, in one HTML file</span></div>
     <div class="stat"><b>1</b><span>JavaScript library, three.js, fetched only when you go down among the ants; the rest is a canvas and plain code</span></div>
-    <div class="stat"><b>107</b><span>automated checks: 61 on the page and 46 on the harvester engine</span></div>
+    <div class="stat"><b>111</b><span>automated checks: 65 on the page and 46 on the harvester engine</span></div>
     <div class="stat"><b>167</b><span>facts in the harvester ants' table, from 38 papers and a talk; 66 are marked as guesses</span></div>
     <div class="stat"><b>19</b><span>steps in building the harvester ants, each with <a href="https://github.com/ToonTalk/ant-colony-lab/tree/main/merge">its notes kept beside the code</a>: what was read, what was built, and what was not checked</span></div>
     <div class="stat"><b>4</b><span>views of one harvester colony: the ground from above, the same ground at life size, among the ants in 3D, and inside the nest</span></div>
@@ -464,6 +508,8 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <li><span class="t">1 December</span>Foragers that go back down; what is known about water, and thirst left out; seeds that stand for five, four directions a day, and a small colony that no longer stops; the guides checked against the program; seed piles the same at both sizes; a night that is skipped once; ants drawn facing the way they travel; ants that no longer pass over a seed; a queen that looks like one, and her room; a new name, Ant Colony Lab, and a release of its own; a real AI asked again, and one wrong source mended; the intruder rule made the same at both sizes; Ken's first try on a phone, and what it showed; harvester ants and their queen drawn from pictures of their own; Aunt Hillary cut to fit Gemini Nano; paths that survive full screen, and can be saved</li>
     <li><span class="t">2 December</span>Paths that keep time with the clock; a page of every prompt; the red harvester ant in the Sprite lab; two other AIs asked to review the app, and seven corrections made from what they found; the conversation with Genie added to this page, and then Ken's recordings of two of its worlds; returning foragers held back, and beads that smell of patrollers, as experiments in the lab; a chart of the morning minute by minute; every ant shown from the start, with an offer of one for five on a slow computer; a fourth view, Life size, to move about in and bring closer</li>
     <li><span class="t">3 December</span>Life size on the live site; the page of every prompt brought up to date; Labels where the harvester ants had Trails; paths that stay sharp between the map and close up; close up, every path kept whole; a heap of seeds in the nest that changes; every number in real ants and real seeds; a book of facts; a first part of each guide, on the Playground, for younger students; a few sentences under the title on what the app is; an edition on claude.ai and a copy for Gemini Canvas; the AI built into Edge named as Edge's own, Aion Instruct, where the page had called it Gemini Nano</li>
+    <li><span class="t">14 December</span>A close-up harvester ant built from measured workers</li>
+    <li><span class="t">22 December</span>Soil, stones, light and sky for the view from the ground; stones that ants go round, or climb if you steer them there</li>
   </ol>
 
   <h2 id="sources"><span class="n">12</span>Sources</h2>
@@ -496,6 +542,7 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <li><a href="https://doi.org/10.1098/rsif.2011.0059">Pinter-Wollman et al. 2011</a>. The effect of individual variation on the structure and function of interaction networks in harvester ants. Journal of the Royal Society Interface 8: 1562.</li>
     <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3767282">Pinter-Wollman et al. 2013</a>. Harvester ants use interactions to regulate forager activation and availability. Animal Behaviour.</li>
     <li><a href="https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1002670">Prabhakar et al. 2012</a>. The regulation of ant colony foraging activity without spatial information. PLOS Computational Biology 8: e1002670.</li>
+    <li><a href="https://doi.org/10.1186/1742-9994-5-8">Seidl &amp; Wehner 2008</a>. Walking on inclines: how do desert ants monitor slope and step length. Frontiers in Zoology 5: 8.</li>
     <li><a href="https://web.stanford.edu/~dmgordon/previous/WagnerGordon1998.pdf">Wagner et al. 1998</a>. Task-related differences in the cuticular hydrocarbon composition of harvester ants, <i>Pogonomyrmex barbatus</i>. Journal of Chemical Ecology 24: 2021.</li>
   </ul>
 
@@ -576,5 +623,32 @@ footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
     <p>Code: MIT. Sprite sheets drawn by an AI image generator at Ken Kahn's request. Aunt Hillary is a character from Douglas Hofstadter's <i>Gödel, Escher, Bach</i> (1979). Source and build scripts: <a href="https://github.com/ToonTalk/ant-colony-lab">github.com/ToonTalk/ant-colony-lab</a>.</p>
   </footer>
 </main>
+<script>
+// The before and after pictures: the line follows a slider laid over the picture, so a drag, a tap and the arrow keys all move it.
+(() => {
+  const fig = document.getElementById("ground-compare"), box = fig.querySelector(".cmp"), line = fig.querySelector("input"), all = q => [...fig.querySelectorAll(q)];
+  const ALT = {
+    follow: [box.querySelector(".before").alt, box.querySelector(".after").alt],
+    eyes: ["Before: the view from an ant's face over a flat surface with a blurry picture of gravel on it, tips of its antennae at the edges, plain sky", "After: the same view over rough soil with rounded pebbles lying on it, a stone towering on the right, clouds in the sky"],
+    mound: ["Before: the nest entrance, a flat black oval in a smooth sheet, with angular gray and white stones round it and a few red ants", "After: the nest entrance as a hole sinking into uneven soil, with rounded pebbles and their shadows, and the same ants"],
+  };
+  const draw = () => {
+    const v = +line.value, b = Math.round(v); box.style.setProperty("--at", v + "%");
+    line.setAttribute("aria-valuetext", b === 100 ? "All before" : b === 0 ? "All after" : b === 50 ? "Half before, half after" : `${b}% before, ${100 - b}% after`);
+    box.querySelector(".tag.b").style.opacity = v < 14 ? 0 : 1; box.querySelector(".tag.a").style.opacity = v > 88 ? 0 : 1;
+    for (const k of all("[data-at]")) k.setAttribute("aria-pressed", +k.dataset.at === v);
+  };
+  line.addEventListener("input", draw);
+  for (const k of all("[data-at]")) k.onclick = () => { line.value = k.dataset.at; draw(); };
+  let want = "follow";
+  for (const k of all("[data-pic]")) k.onclick = async () => {
+    const name = want = k.dataset.pic, srcs = ["before", "after"].map(q => `making-of/ground-${name}-${q}.webp`);
+    for (const o of all("[data-pic]")) o.setAttribute("aria-pressed", o === k);
+    await Promise.all(srcs.map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); }));      // both at once, so that the halves always match
+    if (want === name) ["before", "after"].forEach((q, n) => { const i = box.querySelector("img." + q); i.src = srcs[n]; i.alt = ALT[name][n]; });
+  };
+  fig.querySelector(".cmp-row").hidden = false; draw();
+})();
+</script>
 </body>
 </html>
