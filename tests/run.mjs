@@ -1697,7 +1697,7 @@ await test("the claude.ai artifact opened from its public link (sample withheld)
   const site = await page.evaluate(`({ text: document.getElementById("g-settings").textContent, withheld: sampleWithheld() })`);
   assert(link.edition === "artifact" && link.open && /public link/.test(link.text) && /press Duplicate at the top right/.test(link.text), "the note should be in the open AI settings: " + JSON.stringify(link));
   assert(!link.links.some(h => /^mailto:/.test(h)), "the note should ask for no email: " + link.links);
-  for (const h of ["https://toontalk.github.io/ant-colony-lab/", "https://share.gemini.google/z0Kg7f1Pju0l"]) assert(link.links.includes(h), "the note should link " + h + ": " + link.links);
+  for (const h of ["https://toontalk.github.io/ant-colony-lab/", "https://share.gemini.google/JJxEqLLXeMz1"]) assert(link.links.includes(h), "the note should link " + h + ": " + link.links);
   assert(!/Sign in/.test(link.text), "a link visitor should not be told to sign in: " + link.text);
   assert(link.answer === null && /public link/.test(link.error) && link.errLinks === 2, "asking should give the same note, with its links: " + link.error);
   assert(!named.open && !/public link/.test(named.text) && named.answer === "Hello, Anteater.", "with sample the page should be as before: " + JSON.stringify(named));
